@@ -60,12 +60,12 @@ function HomePage() {
           <h2 id="meals" className="font-display text-lg font-bold">Today's meals</h2>
           <Link to="/diary" onClick={() => setSelectedDate(DEMO_TODAY)} className="text-sm font-semibold text-primary hover:underline">Open diary</Link>
         </div>
-        <ul className="grid gap-3 sm:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {MEALS.map((m) => {
             const items = today.filter((e) => e.meal === m);
             const t = totalForEntries(items);
             return (
-              <li key={m} className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4">
+              <li key={m} className="flex min-w-0 items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4">
                 <div className="min-w-0">
                   <p className="font-semibold">{MEAL_LABELS[m]}</p>
                   <p className="truncate text-xs text-muted-foreground">
