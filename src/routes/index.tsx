@@ -1,24 +1,98 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { Camera, Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { DemoNotice, MacroBars, MacroInline } from "@/components/macro/MacroBits";
+import { DEMO_TODAY } from "@/data/fixtures";
+import { fmtKcal, totalForEntries } from "@/domain/nutrition";
+import { MEALS, MEAL_LABELS } from "@/domain/types";
+import { useDemo } from "@/state/demo-store";
 
-// No head() here: the home route inherits title/description/og/twitter from
-// __root.tsx, and ships no og:image so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
 export const Route = createFileRoute("/")({
-  component: Index,
+  head: () => ({
+    meta: [
+      { title: "MacroLens — Today" },
+      { name: "description", content: "Your daily calories and macros at a glance (demo)." },
+      { property: "og:title", content: "MacroLens — Today" },
+      { property: "og:description", content: "Your daily calories and macros at a glance (demo)." },
+    ],
+  }),
+  component: HomePage,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
-function Index() {
+function HomePage() {
+  const { entries, goals, openAdd, setSelectedDate } = useDemo();
+  const today = entries.filter((e) => e.date === DEMO_TODAY);
+  const total = totalForEntries(today);
+  const remaining = goals.kcal - total.kcal;
+  const pct = goals.kcal > 0 ? Math.min(100, (total.kcal / goals.kcal) * 100) : 0;
+
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
+    <div className="space-y-5">
+      <div>
+        <p className="text-sm font-medium text-muted-foreground">Today · Mon 26 Oct</p>
+        <h1 className="font-display text-3xl font-bold sm:text-4xl">Good evening</h1>
+      </div>
+
+      <section aria-labelledby="sum" className="surface-hero rounded-3xl border border-border p-5 sm:p-7">
+        <h2 id="sum" className="sr-only">Calorie summary</h2>
+        <div className="grid grid-cols-3 gap-2 text-center sm:text-left">
+          <Stat label="Consumed" value={fmtKcal(total.kcal)} />
+          <Stat label="Goal" value={fmtKcal(goals.kcal)} />
+          <Stat label={remaining >= 0 ? "Remaining" : "Over"} value={fmtKcal(Math.abs(remaining))} highlight />
+        </div>
+        <div className="mt-5 h-3 overflow-hidden rounded-full bg-secondary" role="progressbar" aria-label="Calories progress" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
+          <div className="h-full rounded-full bg-primary shadow-glow transition-all" style={{ width: `${pct}%` }} />
+        </div>
+        <div className="mt-6"><MacroBars value={total} goal={goals} /></div>
+      </section>
+
+      <div className="grid grid-cols-2 gap-3">
+        <Button size="lg" className="h-14 rounded-2xl text-base font-bold shadow-glow" onClick={() => openAdd("search")}>
+          <Plus className="size-5" /> Add food
+        </Button>
+        <Button size="lg" variant="secondary" className="h-14 rounded-2xl text-base font-bold" onClick={() => openAdd("scan")}>
+          <Camera className="size-5" /> Scan meal
+        </Button>
+      </div>
+
+      <section aria-labelledby="meals">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 id="meals" className="font-display text-lg font-bold">Today's meals</h2>
+          <Link to="/diary" onClick={() => setSelectedDate(DEMO_TODAY)} className="text-sm font-semibold text-primary hover:underline">Open diary</Link>
+        </div>
+        <ul className="grid gap-3 sm:grid-cols-2">
+          {MEALS.map((m) => {
+            const items = today.filter((e) => e.meal === m);
+            const t = totalForEntries(items);
+            return (
+              <li key={m} className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4">
+                <div className="min-w-0">
+                  <p className="font-semibold">{MEAL_LABELS[m]}</p>
+                  <p className="truncate text-xs text-muted-foreground">
+                    {items.length ? items.map((i) => i.food.name).join(", ") : "Nothing logged yet"}
+                  </p>
+                  {items.length > 0 && <MacroInline n={t} className="mt-1" />}
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  <span className="tabular font-display font-bold">{fmtKcal(t.kcal)}<span className="ml-0.5 text-xs font-medium text-muted-foreground">kcal</span></span>
+                  <Button size="icon" variant="secondary" className="rounded-full" aria-label={`Add to ${MEAL_LABELS[m]}`} onClick={() => openAdd("search", m)}><Plus /></Button>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+      <DemoNotice />
+    </div>
+  );
+}
+
+function Stat({ label, value, highlight }: { label: string; value: string; highlight?: boolean }) {
+  return (
+    <div>
+      <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{label}</p>
+      <p className={`tabular font-display text-2xl font-bold sm:text-4xl ${highlight ? "text-primary" : ""}`}>{value}</p>
+      <p className="text-[11px] text-muted-foreground">kcal</p>
     </div>
   );
 }
