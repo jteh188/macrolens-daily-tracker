@@ -8,3 +8,8 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+## Architecture rules
+- Domain types live in `src/domain/types.ts`; all nutrient math goes through pure helpers in `src/domain/nutrition.ts` so totals stay consistent across screens.
+- Fixture data lives in `src/data/fixtures.ts`, separate from UI; app state is in-memory React context (`src/state/demo-store.tsx`) — Milestone 1 forbids persistence, backend, and network calls.
+- Demo "today" is a fixed date constant so server and browser render identically.
