@@ -12,7 +12,13 @@ const f = (
   fat: number,
   defaultServingGrams: number,
   brand?: string,
-): Food => ({ id, name, ...(brand ? { brand } : {}), defaultServingGrams, per100g: { kcal, protein, carbs, fat } });
+): Food => ({
+  id,
+  name,
+  ...(brand ? { brand } : {}),
+  defaultServingGrams,
+  per100g: { kcal, protein, carbs, fat },
+});
 
 export const FOODS: Food[] = [
   f("oats", "Rolled oats", 379, 13.2, 67.7, 6.5, 40),
@@ -79,7 +85,11 @@ export const RECIPES: Recipe[] = [
       { food: food("tomato"), grams: 150 },
       { food: food("olive-oil"), grams: 10 },
     ],
-    steps: ["Bake salmon at 200°C for 15 min.", "Cook quinoa.", "Assemble bowls with vegetables and oil."],
+    steps: [
+      "Bake salmon at 200°C for 15 min.",
+      "Cook quinoa.",
+      "Assemble bowls with vegetables and oil.",
+    ],
   },
   {
     id: "overnight-oats",
