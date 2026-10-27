@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { it } from "vitest";
 import { liveQuery } from "dexie";
 import { makeTestFactory } from "@/test/test-db";
