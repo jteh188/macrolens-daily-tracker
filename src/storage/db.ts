@@ -10,6 +10,8 @@ import type { DiaryEntry, Goals } from "@/domain/types";
  */
 export const GUEST_DB_NAME = "macrolens-guest";
 export const SEED_VERSION = 1;
+/** Schema version this build declares. */
+export const SCHEMA_VERSION = 1;
 
 export type DiaryEntryRecord = DiaryEntry & { createdAt: number };
 export interface SettingsRecord {
@@ -30,7 +32,7 @@ export class MacroLensDB extends Dexie {
 
   constructor(name: string = GUEST_DB_NAME, options?: DexieOptions) {
     super(name, options);
-    this.version(1).stores({
+    this.version(SCHEMA_VERSION).stores({
       diaryEntries: "id, date, [date+meal]",
       settings: "id",
       meta: "key",

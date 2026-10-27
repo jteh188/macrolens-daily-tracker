@@ -2,7 +2,7 @@ import { DEFAULT_GOALS } from "@/data/fixtures";
 import { isValidDateKey } from "@/domain/dates";
 import { scaleNutrients } from "@/domain/nutrition";
 import { MEALS, type DiaryEntry, type Food, type Goals, type Meal, type Nutrients } from "@/domain/types";
-import { SEED_VERSION, type DiaryEntryRecord, type InitializationRecord, type MacroLensDB, type SettingsRecord } from "./db";
+import { SCHEMA_VERSION, SEED_VERSION, type DiaryEntryRecord, type InitializationRecord, type MacroLensDB, type SettingsRecord } from "./db";
 
 /** Input rejected before any write. Messages never contain diary contents. */
 export class ValidationError extends Error {
@@ -11,6 +11,10 @@ export class ValidationError extends Error {
 /** Stored data is malformed or a required record is missing. Never auto-reset. */
 export class IntegrityError extends Error {
   override name = "IntegrityError";
+}
+/** On-disk database was created by a newer MacroLens. Never downgrade or delete. */
+export class NewerSchemaError extends Error {
+  override name = "VersionError";
 }
 export class NotInitializedError extends Error {
   override name = "NotInitializedError";
@@ -119,8 +123,11 @@ export function createGuestRepository(db: MacroLensDB, now: () => number = Date.
   return {
     /** Idempotent; one transaction over all stores. Never seeds diary entries. */
     initializeGuest: () =>
-      serial(() =>
-        db.transaction("rw", db.diaryEntries, db.settings, db.meta, async () => {
+      serial(async () => {
+        await db.open();
+        // Dexie 4 opens a newer on-disk version without error; refuse to touch it.
+        if (db.verno > SCHEMA_VERSION) throw new NewerSchemaError("Stored data comes from a newer app version.");
+        return db.transaction("rw", db.diaryEntries, db.settings, db.meta, async () => {
           const marker = await db.meta.get("initialization");
           const settings = await db.settings.get("guest");
           const entries = await db.diaryEntries.toArray();
@@ -142,8 +149,8 @@ export function createGuestRepository(db: MacroLensDB, now: () => number = Date.
             await db.settings.put({ id: "guest", goals: { ...DEFAULT_GOALS }, updatedAt: now() });
           }
           await db.meta.put({ key: "initialization", seedVersion: SEED_VERSION, initializedAt: now() });
-        }),
-      ),
+        });
+      }),
 
     /** Reads and validates everything; malformed data raises IntegrityError. */
     readSnapshot: (): Promise<GuestSnapshot> =>

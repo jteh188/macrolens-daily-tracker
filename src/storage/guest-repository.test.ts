@@ -282,7 +282,6 @@ describe("I: failures and integrity", () => {
     newer.close();
     const old = s.client();
     const err = await old.repo.initializeGuest().catch((e) => e);
-    console.log("ERRDBG", err?.name, err?.inner?.name, String(err?.message).slice(0,200));
     expect(describeStorageError(err).kind).toBe("newer-version");
     const check = new Dexie(s.name);
     check.version(5).stores({ diaryEntries: "id", settings: "id", meta: "key", extra: "id" });
