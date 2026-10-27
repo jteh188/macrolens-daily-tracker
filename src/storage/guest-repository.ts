@@ -126,7 +126,8 @@ export function createGuestRepository(db: MacroLensDB, now: () => number = Date.
       serial(async () => {
         await db.open();
         // Dexie 4 opens a newer on-disk version without error; refuse to touch it.
-        if (db.verno > SCHEMA_VERSION) throw new NewerSchemaError("Stored data comes from a newer app version.");
+        // Dexie stores the native version as declared version × 10.
+        if (db.backendDB().version / 10 > SCHEMA_VERSION) throw new NewerSchemaError("Stored data comes from a newer app version.");
         return db.transaction("rw", db.diaryEntries, db.settings, db.meta, async () => {
           const marker = await db.meta.get("initialization");
           const settings = await db.settings.get("guest");
