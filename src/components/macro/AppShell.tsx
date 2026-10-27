@@ -1,7 +1,9 @@
 import { Link } from "@tanstack/react-router";
 import { BookOpen, ChefHat, Home, Settings, Aperture } from "lucide-react";
 import type { ReactNode } from "react";
+import { GuestStatusBanner } from "./GuestGate";
 import { AddFoodSheet } from "./AddFoodSheet";
+import { GUEST_STORAGE_COPY } from "./MacroBits";
 
 const NAV = [
   { to: "/", label: "Home", icon: Home },
@@ -29,7 +31,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           ))}
         </nav>
         <p className="mt-auto rounded-xl border border-border p-3 text-xs text-muted-foreground">
-          Demo data only. Changes reset on refresh.
+          {GUEST_STORAGE_COPY}
         </p>
       </aside>
 
@@ -37,9 +39,10 @@ export function AppShell({ children }: { children: ReactNode }) {
         <header className="flex items-center justify-between border-b border-border px-4 py-3 md:hidden">
           <Brand />
           <span className="rounded-full bg-secondary px-2.5 py-1 text-[11px] font-semibold text-muted-foreground">
-            Demo
+            Guest
           </span>
         </header>
+        <GuestStatusBanner />
         <main className="mx-auto w-full max-w-5xl px-4 pb-28 pt-5 sm:px-6 md:pb-10 md:pt-8">
           {children}
         </main>

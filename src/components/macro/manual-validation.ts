@@ -1,5 +1,7 @@
 import type { Food } from "@/domain/types";
 
+export type FoodDraft = Omit<Food, "id">;
+
 export interface ManualForm {
   name: string;
   grams: string;
@@ -23,9 +25,9 @@ export function validateManual(form: ManualForm) {
     nums[k] = v;
   }
   const ok = Object.keys(errors).length === 0;
-  const food: Food | null = ok
+  // No id here: a UUID is assigned once at submission, keeping validation pure.
+  const food: FoodDraft | null = ok
     ? {
-        id: `custom-${form.name.trim().toLowerCase()}`,
         name: form.name.trim(),
         isCustom: true,
         defaultServingGrams: grams,
