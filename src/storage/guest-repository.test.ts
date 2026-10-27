@@ -276,14 +276,14 @@ describe("I: failures and integrity", () => {
     await repo.addEntry(entry());
     db.close();
     const Dexie = (await import("dexie")).default;
-    const newer = new Dexie(s.name, { indexedDB: s.factory, IDBKeyRange: (await import("fake-indexeddb")).IDBKeyRange });
+    const newer = new Dexie(s.name);
     newer.version(5).stores({ diaryEntries: "id, date, [date+meal]", settings: "id", meta: "key", extra: "id" });
     await newer.open();
     newer.close();
     const old = s.client();
     const err = await old.repo.initializeGuest().catch((e) => e);
     expect(describeStorageError(err).kind).toBe("newer-version");
-    const check = new Dexie(s.name, { indexedDB: s.factory, IDBKeyRange: (await import("fake-indexeddb")).IDBKeyRange });
+    const check = new Dexie(s.name);
     check.version(5).stores({ diaryEntries: "id", settings: "id", meta: "key", extra: "id" });
     expect(await check.table("diaryEntries").count()).toBe(1);
     check.close();
@@ -298,7 +298,7 @@ describe("I: failures and integrity", () => {
     });
     db.on("versionchange", onChange);
     const Dexie = (await import("dexie")).default;
-    const newer = new Dexie(s.name, { indexedDB: s.factory, IDBKeyRange: (await import("fake-indexeddb")).IDBKeyRange });
+    const newer = new Dexie(s.name);
     newer.version(2).stores({ diaryEntries: "id, date, [date+meal]", settings: "id", meta: "key" });
     await newer.open();
     expect(onChange).toHaveBeenCalled();

@@ -1,4 +1,5 @@
 import "@testing-library/jest-dom/vitest";
+import "fake-indexeddb/auto";
 
 // Some test files run in the node environment (SSR checks) where window is absent.
 if (typeof window !== "undefined") {

@@ -1,13 +1,14 @@
-import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
 import { MacroLensDB } from "@/storage/db";
 
 let n = 0;
-/** Disposable TEST database on its own fake IndexedDB factory. Never touches the real guest DB name. */
+/**
+ * Disposable TEST database with a unique "test-" name on the fake IndexedDB
+ * installed by src/test/setup.ts. Never touches the real guest DB name.
+ */
 export function makeTestFactory() {
-  const factory = new IDBFactory();
   const name = `test-macrolens-${++n}-${Date.now()}`;
-  const open = () => new MacroLensDB(name, { indexedDB: factory, IDBKeyRange });
-  return { factory, name, open };
+  const open = () => new MacroLensDB(name);
+  return { name, open };
 }
 
 export async function deleteTestDb(db: MacroLensDB) {
