@@ -17,6 +17,7 @@ const dbs: MacroLensDB[] = [];
 afterEach(async () => {
   vi.restoreAllMocks();
   vi.useRealTimers();
+  vi.clearAllMocks();
   for (const db of dbs.splice(0)) await deleteTestDb(db).catch(() => undefined);
 });
 
@@ -226,7 +227,7 @@ describe("GuestStoreProvider", () => {
 });
 
 describe("useLocalToday", () => {
-  it("is null on first render, then updates at local midnight and on focus", () => {
+  it("computes today after mount, then updates at local midnight and on focus", () => {
     vi.useFakeTimers();
     let now = new Date(2026, 9, 26, 23, 59, 30);
     const { result } = renderHook(() => useLocalToday(() => now));
