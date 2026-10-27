@@ -1,22 +1,60 @@
 # MacroLens Daily Tracker
 
-Build MacroLens Milestone 1 only, a polished responsive mobile-first calorie and macro tracker prototype. Name project MacroLens. This is an authorized implementation, not planning.
+## Current milestone: 2.1 — browser-local guest storage
 
-STRICT SCOPE: React/TypeScript UI with Tailwind/shadcn; dark charcoal background, lime accents, high contrast readable cards, refined spacing and typography. Bottom navigation on mobile and appropriate desktop navigation: Home, Diary, Recipes, Settings. Fixture-only food/recipe/diary/goals data and React in-memory state. NO live AI or model calls, USDA API, authentication (not even guest auth provisioning), cloud database, Supabase/Lovable Cloud activation, backend services, external service initialization, persistence, localStorage, IndexedDB, cookies, service workers, or public deployment. Do not connect GitHub or initialize an external repository. Do not implement later milestones. Label demo data and explain changes reset on refresh.
+MacroLens saves a guest diary and goals in this browser using IndexedDB (via Dexie). Guest data is saved in this browser. It is not synced or backed up. Clearing site data removes it.
 
-Screens and interactions:
-Home: daily calorie consumed/goal/remaining summary and protein/carbs/fat progress; today's meal overview; prominent Add Food and Scan meal actions.
-Diary: date navigation, breakfast/lunch/dinner/snacks sections with item portions/calories/macros, meal and day totals, add buttons and removal in memory.
-Add Food flow: accessible sheet/modal with fixture search, food selection, amount in grams and meal choice, live nutrient preview, add to diary; cancel/back. Empty search state.
-Manual entry: name, serving grams, calories and protein/carbs/fat per 100g; validate required name, finite nonnegative nutrients and positive grams; choose meal and add temporary entry.
-AI scan: explicit "Coming soon — demo placeholder" screen/sheet; no camera permission, image uploads, simulated AI results or network calls. CTA to manual entry and back.
-Recipes: fixture recipe cards, detail ingredients, servings and calculated nutrient totals/per serving. No recipe database or AI generation.
-Settings: demo daily calorie/macro goal editing in memory, clear demo/reset capability, demo-only/refresh-reset notice. No sign-in.
-Ensure navigation, sheet dismissal, focused labels, keyboard access, visible focus, validation, no overflow at 375px and coherent tablet/desktop layouts.
+- No account, sign-in, backend, cloud database, sync, AI, camera, uploads, USDA or other network integrations, analytics or service worker.
+- Foods in search and recipes are bundled read-only examples. Recipes are not saved. Meal scan is "Coming soon".
+- Diary entries keep a full copy of the food (nutrients per 100 g) when logged, so later example-food changes don't alter history.
+- Home always logs to today (browser local date). Diary logs to the date being viewed. The sheet shows the destination date.
+- Settings: edit goals (saved in this browser) and "Clear guest data" (confirmation; deletes the diary and restores default goals 2200 kcal / 150 g protein / 240 g carbs / 70 g fat).
+- Partial offline: once the app is loaded, adding, deleting and saving goals work without network. Opening or refreshing the app offline is not supported, and in-app navigation to a page that hasn't been loaded may need network.
 
-Architecture: separate typed domain models for nutrients (kcal/protein/carbs/fat), Food with per100g nutrients, DiaryEntry with date/meal/grams/food, Recipe ingredients and servings, Goals. Typed fixtures separate from UI. Reusable pure nutrient calculation utility for grams scaling, summation and recipe per-serving calculation, with deterministic unit tests covering 100g/150g/zero, multiple entries, recipe servings and invalid negative/nonfinite/zero servings inputs. Avoid premature backend abstractions. Reuse calculation utility throughout UI to prevent inconsistent totals.
+### Storage schema (database `macrolens-guest`, version 1)
 
-Acceptance: all four destinations work, fixture search/portion preview/manual logging update home/diary in memory, delete updates totals, scan is clearly placeholder, recipe values computed, refresh restores fixtures, no network integrations/persistence. Run unit tests and production build; perform browser checks of main flows and mobile/desktop if available. Finish with actual files implemented, tests/checks performed and results, any gaps and preview URL. Keep project UNPUBLISHED.
+```
+diaryEntries: "id, date, [date+meal]"   DiaryEntry + createdAt (epoch ms)
+settings:     "id"                      { id: "guest", goals, updatedAt }
+meta:         "key"                     { key: "initialization", seedVersion: 1, initializedAt }
+```
+
+Initialization runs in one read/write transaction over all three stores. Without the marker it validates existing records, fills only missing defaults and writes the marker; it never adds diary entries. With the marker it never reseeds or overwrites. Malformed or missing records show an error; nothing is reset or deleted automatically.
+
+Future schema changes: add `db.version(n)` with additive stores/indexes and, if needed, a transactional `.upgrade()`. Never delete or recreate the database to recover.
+
+### Checks
+
+```sh
+bun run test      # vitest (unit, repository on fake-indexeddb, React integration, SSR)
+bun run build
+bun run lint
+bunx tsgo --noEmit
+```
+
+There is no CI workflow in this repository.
+
+## History: Milestone 1 brief (superseded)
+
+The original Milestone 1 brief below is kept for history. Its restrictions on persistence/IndexedDB and its "resets on refresh" wording no longer apply.
+
+> Build MacroLens Milestone 1 only, a polished responsive mobile-first calorie and macro tracker prototype. Name project MacroLens. This is an authorized implementation, not planning.
+> 
+> STRICT SCOPE: React/TypeScript UI with Tailwind/shadcn; dark charcoal background, lime accents, high contrast readable cards, refined spacing and typography. Bottom navigation on mobile and appropriate desktop navigation: Home, Diary, Recipes, Settings. Fixture-only food/recipe/diary/goals data and React in-memory state. NO live AI or model calls, USDA API, authentication (not even guest auth provisioning), cloud database, Supabase/Lovable Cloud activation, backend services, external service initialization, persistence, localStorage, IndexedDB, cookies, service workers, or public deployment. Do not connect GitHub or initialize an external repository. Do not implement later milestones. Label demo data and explain changes reset on refresh.
+> 
+> Screens and interactions:
+> Home: daily calorie consumed/goal/remaining summary and protein/carbs/fat progress; today's meal overview; prominent Add Food and Scan meal actions.
+> Diary: date navigation, breakfast/lunch/dinner/snacks sections with item portions/calories/macros, meal and day totals, add buttons and removal in memory.
+> Add Food flow: accessible sheet/modal with fixture search, food selection, amount in grams and meal choice, live nutrient preview, add to diary; cancel/back. Empty search state.
+> Manual entry: name, serving grams, calories and protein/carbs/fat per 100g; validate required name, finite nonnegative nutrients and positive grams; choose meal and add temporary entry.
+> AI scan: explicit "Coming soon — demo placeholder" screen/sheet; no camera permission, image uploads, simulated AI results or network calls. CTA to manual entry and back.
+> Recipes: fixture recipe cards, detail ingredients, servings and calculated nutrient totals/per serving. No recipe database or AI generation.
+> Settings: demo daily calorie/macro goal editing in memory, clear demo/reset capability, demo-only/refresh-reset notice. No sign-in.
+> Ensure navigation, sheet dismissal, focused labels, keyboard access, visible focus, validation, no overflow at 375px and coherent tablet/desktop layouts.
+> 
+> Architecture: separate typed domain models for nutrients (kcal/protein/carbs/fat), Food with per100g nutrients, DiaryEntry with date/meal/grams/food, Recipe ingredients and servings, Goals. Typed fixtures separate from UI. Reusable pure nutrient calculation utility for grams scaling, summation and recipe per-serving calculation, with deterministic unit tests covering 100g/150g/zero, multiple entries, recipe servings and invalid negative/nonfinite/zero servings inputs. Avoid premature backend abstractions. Reuse calculation utility throughout UI to prevent inconsistent totals.
+> 
+> Acceptance: all four destinations work, fixture search/portion preview/manual logging update home/diary in memory, delete updates totals, scan is clearly placeholder, recipe values computed, refresh restores fixtures, no network integrations/persistence. Run unit tests and production build; perform browser checks of main flows and mobile/desktop if available. Finish with actual files implemented, tests/checks performed and results, any gaps and preview URL. Keep project UNPUBLISHED.
 
 This project was built with [Lovable](https://lovable.dev).
 
