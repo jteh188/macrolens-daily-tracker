@@ -17,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { GuestGate } from "@/components/macro/GuestGate";
 import { GuestNotice } from "@/components/macro/MacroBits";
+import { DEFAULT_GOALS } from "@/data/fixtures";
 import type { Goals } from "@/domain/types";
 import { useGuest } from "@/state/guest-store";
 import { describeStorageError } from "@/storage/guest-repository";
@@ -139,7 +140,7 @@ function SettingsContent() {
             <AlertDialogHeader>
               <AlertDialogTitle>Clear guest data?</AlertDialogTitle>
               <AlertDialogDescription>
-                This permanently deletes your diary saved in this browser and restores the default goals (2200 kcal, 150g protein, 240g carbs, 70g fat). It can't be undone.
+                This permanently deletes your diary saved in this browser and restores the default goals ({DEFAULT_GOALS.kcal} kcal, {DEFAULT_GOALS.protein}g protein, {DEFAULT_GOALS.carbs}g carbs, {DEFAULT_GOALS.fat}g fat). It can't be undone.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
