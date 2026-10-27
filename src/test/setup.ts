@@ -1,5 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 
+// Some test files run in the node environment (SSR checks) where window is absent.
+if (typeof window !== "undefined") {
 Object.defineProperty(window, "scrollTo", {
   writable: true,
   value: () => {},
@@ -18,3 +20,4 @@ Object.defineProperty(window, "matchMedia", {
     dispatchEvent: () => {},
   }),
 });
+}
