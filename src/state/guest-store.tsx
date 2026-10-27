@@ -1,10 +1,24 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { DEFAULT_GOALS } from "@/data/fixtures";
 import { localDateKey, msUntilNextLocalMidnight, systemClock, type Clock } from "@/domain/dates";
 import type { DiaryEntry, Goals, Meal } from "@/domain/types";
 import { MacroLensDB, type DiaryEntryRecord } from "@/storage/db";
-import { createGuestRepository, describeStorageError, type GuestRepository, type StorageErrorKind } from "@/storage/guest-repository";
+import {
+  createGuestRepository,
+  describeStorageError,
+  type GuestRepository,
+  type StorageErrorKind,
+} from "@/storage/guest-repository";
 
 export type AddMode = "search" | "manual" | "scan";
 export type GuestStatus = "loading" | "ready" | "error";
@@ -73,7 +87,8 @@ export function useLocalToday(clock: Clock): string | null {
   return today;
 }
 
-type Live = { ok: true; entries: DiaryEntryRecord[]; goals: Goals } | { ok: false; error: GuestError };
+type Live =
+  { ok: true; entries: DiaryEntryRecord[]; goals: Goals } | { ok: false; error: GuestError };
 
 /**
  * IndexedDB is the source of truth. Nothing touches browser storage until after mount,
@@ -95,7 +110,12 @@ export function GuestStoreProvider({
   const [notice, setNotice] = useState<string | null>(null);
   const today = useLocalToday(clock);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
-  const [sheet, setSheet] = useState<SheetState>({ open: false, mode: "search", meal: "breakfast", date: null });
+  const [sheet, setSheet] = useState<SheetState>({
+    open: false,
+    mode: "search",
+    meal: "breakfast",
+    date: null,
+  });
 
   useEffect(() => {
     if (today && selectedDate === null) setSelectedDate(today);
@@ -115,12 +135,19 @@ export function GuestStoreProvider({
       db.close();
       if (!cancelled) {
         setRepo(null);
-        setOpenError({ kind: "version-change", message: "MacroLens was updated in another tab. Refresh this tab to continue. Nothing was deleted." });
+        setOpenError({
+          kind: "version-change",
+          message:
+            "MacroLens was updated in another tab. Refresh this tab to continue. Nothing was deleted.",
+        });
       }
       return false;
     });
     db.on("blocked", () => {
-      if (!cancelled) setNotice("Another MacroLens tab is blocking an update. Close other MacroLens tabs, then refresh.");
+      if (!cancelled)
+        setNotice(
+          "Another MacroLens tab is blocking an update. Close other MacroLens tabs, then refresh.",
+        );
     });
     const r = createGuestRepository(db);
     r.initializeGuest().then(
@@ -153,7 +180,8 @@ export function GuestStoreProvider({
   const ready = status === "ready" ? repo : null;
 
   const guard = useCallback(
-    <T,>(fn: (r: GuestRepository) => Promise<T>) => (ready ? fn(ready) : Promise.reject(new NotReadyError("Guest data is not ready."))),
+    <T,>(fn: (r: GuestRepository) => Promise<T>) =>
+      ready ? fn(ready) : Promise.reject(new NotReadyError("Guest data is not ready.")),
     [ready],
   );
 
@@ -173,7 +201,8 @@ export function GuestStoreProvider({
       clearGuestData: () => guard((r) => r.clearGuestData()),
       retry: () => setAttempt((a) => a + 1),
       sheet,
-      openAdd: (mode, { date, meal }) => setSheet((s) => ({ open: true, mode, meal: meal ?? s.meal, date })),
+      openAdd: (mode, { date, meal }) =>
+        setSheet((s) => ({ open: true, mode, meal: meal ?? s.meal, date })),
       setSheetOpen: (open) => setSheet((s) => ({ ...s, open })),
       setSheetMode: (mode) => setSheet((s) => ({ ...s, mode })),
     }),

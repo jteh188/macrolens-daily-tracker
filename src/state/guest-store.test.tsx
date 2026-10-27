@@ -47,7 +47,9 @@ function Probe() {
       <p data-testid="status">{g.status}</p>
       <p data-testid="today">{g.today ?? "-"}</p>
       <p data-testid="count">{g.status === "ready" ? g.entries.length : "-"}</p>
-      <button onClick={() => g.today && g.openAdd("manual", { date: g.today, meal: "lunch" })}>open manual</button>
+      <button onClick={() => g.today && g.openAdd("manual", { date: g.today, meal: "lunch" })}>
+        open manual
+      </button>
     </div>
   );
 }
@@ -93,7 +95,11 @@ describe("GuestStoreProvider", () => {
     );
     await waitFor(() => expect(screen.getByTestId("status")).toHaveTextContent("ready"));
     const db = h.inspect();
-    expect([await db.settings.count(), await db.meta.count(), await db.diaryEntries.count()]).toEqual([1, 1, 0]);
+    expect([
+      await db.settings.count(),
+      await db.meta.count(),
+      await db.diaryEntries.count(),
+    ]).toEqual([1, 1, 0]);
   });
 
   it("keeps the captured sheet date across midnight and saves once on double submit", async () => {
@@ -133,7 +139,9 @@ describe("GuestStoreProvider", () => {
       </GuestStoreProvider>,
     );
     await waitFor(() => expect(screen.getByTestId("status")).toHaveTextContent("ready"));
-    vi.spyOn(h.created.at(-1)!.diaryEntries, "add").mockRejectedValueOnce(Object.assign(new Error("x"), { name: "QuotaExceededError" }));
+    vi.spyOn(h.created.at(-1)!.diaryEntries, "add").mockRejectedValueOnce(
+      Object.assign(new Error("x"), { name: "QuotaExceededError" }),
+    );
     fireEvent.click(screen.getByText("open manual"));
     await screen.findByLabelText("Food name");
     fillManual("Keep me");
@@ -153,7 +161,11 @@ describe("GuestStoreProvider", () => {
     };
     const seed = h.inspect();
     await seed.open();
-    await seed.settings.put({ id: "guest", goals: { kcal: 1700, protein: 1, carbs: 1, fat: 1 }, updatedAt: 1 });
+    await seed.settings.put({
+      id: "guest",
+      goals: { kcal: 1700, protein: 1, carbs: 1, fat: 1 },
+      updatedAt: 1,
+    });
     await seed.meta.put({ key: "initialization", seedVersion: 1, initializedAt: 1 });
     let api: ReturnType<typeof useGuest> | null = null;
     const Grab = () => {
@@ -181,7 +193,19 @@ describe("GuestStoreProvider", () => {
     const seed = h.inspect();
     await seed.open();
     await seed.meta.put({ key: "initialization", seedVersion: 1, initializedAt: 1 });
-    await seed.diaryEntries.put({ id: "x", date: "2026-10-26", meal: "lunch", grams: 10, food: { id: "f", name: "", per100g: { kcal: 1, protein: 1, carbs: 1, fat: 1 }, defaultServingGrams: 1 }, createdAt: 1 });
+    await seed.diaryEntries.put({
+      id: "x",
+      date: "2026-10-26",
+      meal: "lunch",
+      grams: 10,
+      food: {
+        id: "f",
+        name: "",
+        per100g: { kcal: 1, protein: 1, carbs: 1, fat: 1 },
+        defaultServingGrams: 1,
+      },
+      createdAt: 1,
+    });
     render(
       <GuestStoreProvider createDb={h.createDb} clock={h.clock}>
         <GuestGate>
@@ -211,7 +235,9 @@ describe("GuestStoreProvider", () => {
     expect((await h.inspect().settings.get("guest"))!.goals.kcal).toBe(2200);
 
     fireEvent.click(screen.getByRole("button", { name: "Save goals" }));
-    await waitFor(async () => expect((await h.inspect().settings.get("guest"))!.goals.kcal).toBe(1800));
+    await waitFor(async () =>
+      expect((await h.inspect().settings.get("guest"))!.goals.kcal).toBe(1800),
+    );
 
     fireEvent.click(screen.getByRole("button", { name: /clear guest data/i }));
     fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
@@ -220,7 +246,9 @@ describe("GuestStoreProvider", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /clear guest data/i }));
     fireEvent.click(await screen.findByRole("button", { name: "Delete and restore defaults" }));
-    await waitFor(async () => expect((await h.inspect().settings.get("guest"))!.goals).toEqual(DEFAULT_GOALS));
+    await waitFor(async () =>
+      expect((await h.inspect().settings.get("guest"))!.goals).toEqual(DEFAULT_GOALS),
+    );
     await waitFor(() => expect(screen.getByLabelText("Calories (kcal)")).toHaveValue(2200));
     expect(await h.inspect().meta.count()).toBe(1);
   });

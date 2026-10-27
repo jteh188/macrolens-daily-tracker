@@ -26,9 +26,13 @@ export function GuestGate({ children }: { children: ReactNode }) {
             <h2 className="font-display text-lg font-bold">Guest data unavailable</h2>
             <p className="mt-1 text-sm text-muted-foreground">{error.message}</p>
             {needsRefresh ? (
-              <Button className="mt-4" onClick={() => window.location.reload()}><RefreshCw /> Refresh page</Button>
+              <Button className="mt-4" onClick={() => window.location.reload()}>
+                <RefreshCw /> Refresh page
+              </Button>
             ) : error.kind !== "unavailable" ? (
-              <Button className="mt-4" onClick={retry}><RefreshCw /> Try again</Button>
+              <Button className="mt-4" onClick={retry}>
+                <RefreshCw /> Try again
+              </Button>
             ) : null}
           </div>
         </div>

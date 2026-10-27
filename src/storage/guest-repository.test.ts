@@ -23,9 +23,25 @@ function setup() {
   return { ...t, client: open };
 }
 
-const testFood = (): Food => ({ id: "test-bar", name: "Test bar", per100g: { kcal: 380, protein: 13, carbs: 60, fat: 7 }, defaultServingGrams: 50 });
-const entry = (over: Partial<DiaryEntry> = {}): DiaryEntry => ({ id: crypto.randomUUID(), date: "2026-10-26", meal: "lunch", grams: 150, food: testFood(), ...over });
-const counts = async (db: MacroLensDB) => ({ entries: await db.diaryEntries.count(), settings: await db.settings.count(), meta: await db.meta.count() });
+const testFood = (): Food => ({
+  id: "test-bar",
+  name: "Test bar",
+  per100g: { kcal: 380, protein: 13, carbs: 60, fat: 7 },
+  defaultServingGrams: 50,
+});
+const entry = (over: Partial<DiaryEntry> = {}): DiaryEntry => ({
+  id: crypto.randomUUID(),
+  date: "2026-10-26",
+  meal: "lunch",
+  grams: 150,
+  food: testFood(),
+  ...over,
+});
+const counts = async (db: MacroLensDB) => ({
+  entries: await db.diaryEntries.count(),
+  settings: await db.settings.count(),
+  meta: await db.meta.count(),
+});
 
 describe("A: initialization", () => {
   it("fresh init creates one settings row with defaults, one marker, zero entries", async () => {
@@ -39,7 +55,11 @@ describe("A: initialization", () => {
     const s = setup();
     const a = s.client();
     const b = s.client();
-    await Promise.all([a.repo.initializeGuest(), a.repo.initializeGuest(), b.repo.initializeGuest()]);
+    await Promise.all([
+      a.repo.initializeGuest(),
+      a.repo.initializeGuest(),
+      b.repo.initializeGuest(),
+    ]);
     await a.repo.saveGoals({ kcal: 1800, protein: 120, carbs: 200, fat: 60 });
     await a.repo.addEntry(entry());
     const marker = await a.db.meta.get("initialization");
@@ -76,7 +96,12 @@ describe("B: snapshot persistence", () => {
     expect(first.grams).toBe(150);
     expect(first.food.per100g).toEqual({ kcal: 380, protein: 13, carbs: 60, fat: 7 });
     expect(first.food.name).toBe("Test bar");
-    expect(roundNutrients(entryNutrients(first))).toEqual({ kcal: 570, protein: 19.5, carbs: 90, fat: 10.5 });
+    expect(roundNutrients(entryNutrients(first))).toEqual({
+      kcal: 570,
+      protein: 19.5,
+      carbs: 90,
+      fat: 10.5,
+    });
   });
 });
 
@@ -84,7 +109,13 @@ describe("C: identity", () => {
   it("same-named manual foods with different nutrients persist independently", async () => {
     const { repo } = setup().client();
     await repo.initializeGuest();
-    const mk = (kcal: number): Food => ({ id: crypto.randomUUID(), name: "Bar", isCustom: true, defaultServingGrams: 50, per100g: { kcal, protein: 1, carbs: 1, fat: 1 } });
+    const mk = (kcal: number): Food => ({
+      id: crypto.randomUUID(),
+      name: "Bar",
+      isCustom: true,
+      defaultServingGrams: 50,
+      per100g: { kcal, protein: 1, carbs: 1, fat: 1 },
+    });
     await repo.addEntry(entry({ food: mk(100) }));
     await repo.addEntry(entry({ food: mk(200) }));
     const snap = await repo.readSnapshot();
@@ -125,7 +156,12 @@ describe("D: delete and goals", () => {
     await repo.initializeGuest();
     const g = { kcal: 1999.5, protein: 0, carbs: 123.4, fat: 55.55 };
     await repo.saveGoals(g);
-    for (const bad of [{ ...g, kcal: 0 }, { ...g, fat: -1 }, { ...g, protein: NaN }, { ...g, carbs: Infinity }]) {
+    for (const bad of [
+      { ...g, kcal: 0 },
+      { ...g, fat: -1 },
+      { ...g, protein: NaN },
+      { ...g, carbs: Infinity },
+    ]) {
       await expect(repo.saveGoals(bad)).rejects.toThrow();
     }
     db.close();
@@ -205,7 +241,9 @@ describe("F: input validation", () => {
   it("accepts zero macros", async () => {
     const { db, repo } = setup().client();
     await repo.initializeGuest();
-    await repo.addEntry(entry({ food: { ...f, per100g: { kcal: 0, protein: 0, carbs: 0, fat: 0 } } }));
+    await repo.addEntry(
+      entry({ food: { ...f, per100g: { kcal: 0, protein: 0, carbs: 0, fat: 0 } } }),
+    );
     expect(await db.diaryEntries.count()).toBe(1);
   });
 });
@@ -216,7 +254,11 @@ describe("H: multiple clients", () => {
     const a = s.client();
     const b = s.client();
     await a.repo.initializeGuest();
-    await Promise.all([a.repo.addEntry(entry({ id: "a1" })), b.repo.addEntry(entry({ id: "b1" })), a.repo.addEntry(entry({ id: "a2" }))]);
+    await Promise.all([
+      a.repo.addEntry(entry({ id: "a1" })),
+      b.repo.addEntry(entry({ id: "b1" })),
+      a.repo.addEntry(entry({ id: "a2" })),
+    ]);
     await a.repo.saveGoals({ kcal: 1000, protein: 1, carbs: 1, fat: 1 });
     await b.repo.saveGoals({ kcal: 2000, protein: 2, carbs: 2, fat: 2 });
     const snap = await a.repo.readSnapshot();
@@ -229,7 +271,9 @@ describe("H: multiple clients", () => {
     const b = s.client();
     await a.repo.initializeGuest();
     const seen: { n: number; kcal: number }[] = [];
-    const sub = liveQuery(() => a.repo.readSnapshot()).subscribe((v) => seen.push({ n: v.entries.length, kcal: v.goals.kcal }));
+    const sub = liveQuery(() => a.repo.readSnapshot()).subscribe((v) =>
+      seen.push({ n: v.entries.length, kcal: v.goals.kcal }),
+    );
     const waitFor = async (pred: () => boolean) => {
       for (let i = 0; i < 200 && !pred(); i++) await new Promise((r) => setTimeout(r, 5));
       expect(pred()).toBe(true);
@@ -279,7 +323,9 @@ describe("I: failures and integrity", () => {
     db.close();
     const Dexie = (await import("dexie")).default;
     const newer = new Dexie(s.name);
-    newer.version(5).stores({ diaryEntries: "id, date, [date+meal]", settings: "id", meta: "key", extra: "id" });
+    newer
+      .version(5)
+      .stores({ diaryEntries: "id, date, [date+meal]", settings: "id", meta: "key", extra: "id" });
     await newer.open();
     newer.close();
     const old = s.client();
@@ -308,8 +354,17 @@ describe("I: failures and integrity", () => {
     newer.close();
   });
   it("error descriptions never contain diary contents", () => {
-    for (const name of ["VersionError", "MissingAPIError", "SecurityError", "QuotaExceededError", "IntegrityError", "Other"]) {
-      expect(describeStorageError({ name, message: "Secret Food 123" }).message).not.toContain("Secret");
+    for (const name of [
+      "VersionError",
+      "MissingAPIError",
+      "SecurityError",
+      "QuotaExceededError",
+      "IntegrityError",
+      "Other",
+    ]) {
+      expect(describeStorageError({ name, message: "Secret Food 123" }).message).not.toContain(
+        "Secret",
+      );
     }
   });
 });

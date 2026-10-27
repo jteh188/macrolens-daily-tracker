@@ -1,8 +1,22 @@
 import { DEFAULT_GOALS } from "@/data/fixtures";
 import { isValidDateKey } from "@/domain/dates";
 import { scaleNutrients } from "@/domain/nutrition";
-import { MEALS, type DiaryEntry, type Food, type Goals, type Meal, type Nutrients } from "@/domain/types";
-import { SCHEMA_VERSION, SEED_VERSION, type DiaryEntryRecord, type InitializationRecord, type MacroLensDB, type SettingsRecord } from "./db";
+import {
+  MEALS,
+  type DiaryEntry,
+  type Food,
+  type Goals,
+  type Meal,
+  type Nutrients,
+} from "@/domain/types";
+import {
+  SCHEMA_VERSION,
+  SEED_VERSION,
+  type DiaryEntryRecord,
+  type InitializationRecord,
+  type MacroLensDB,
+  type SettingsRecord,
+} from "./db";
 
 /** Input rejected before any write. Messages never contain diary contents. */
 export class ValidationError extends Error {
@@ -22,7 +36,8 @@ export class NotInitializedError extends Error {
 
 const isFiniteNum = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n);
 const isEpoch = (n: unknown): n is number => Number.isSafeInteger(n) && (n as number) >= 0;
-const isMeal = (m: unknown): m is Meal => typeof m === "string" && (MEALS as readonly string[]).includes(m);
+const isMeal = (m: unknown): m is Meal =>
+  typeof m === "string" && (MEALS as readonly string[]).includes(m);
 const NUTRIENT_KEYS = ["kcal", "protein", "carbs", "fat"] as const;
 
 function nutrientsProblem(n: unknown): string | null {
@@ -38,10 +53,13 @@ export function foodProblem(f: unknown): string | null {
   if (!f || typeof f !== "object") return "food missing";
   const food = f as Partial<Food>;
   if (typeof food.id !== "string" || !food.id) return "food id missing";
-  if (typeof food.name !== "string" || !food.name.trim() || food.name !== food.name.trim()) return "food name must be trimmed and non-empty";
+  if (typeof food.name !== "string" || !food.name.trim() || food.name !== food.name.trim())
+    return "food name must be trimmed and non-empty";
   if (food.brand !== undefined && typeof food.brand !== "string") return "brand must be text";
-  if (food.isCustom !== undefined && typeof food.isCustom !== "boolean") return "isCustom must be boolean";
-  if (!isFiniteNum(food.defaultServingGrams) || food.defaultServingGrams <= 0) return "default serving must be > 0";
+  if (food.isCustom !== undefined && typeof food.isCustom !== "boolean")
+    return "isCustom must be boolean";
+  if (!isFiniteNum(food.defaultServingGrams) || food.defaultServingGrams <= 0)
+    return "default serving must be > 0";
   return nutrientsProblem(food.per100g);
 }
 
@@ -79,7 +97,11 @@ const settingsProblem = (s: unknown): string | null =>
       : goalsProblem((s as SettingsRecord).goals);
 
 const markerProblem = (m: unknown): string | null =>
-  !m || typeof m !== "object" || (m as InitializationRecord).key !== "initialization" || (m as InitializationRecord).seedVersion !== SEED_VERSION || !isEpoch((m as InitializationRecord).initializedAt)
+  !m ||
+  typeof m !== "object" ||
+  (m as InitializationRecord).key !== "initialization" ||
+  (m as InitializationRecord).seedVersion !== SEED_VERSION ||
+  !isEpoch((m as InitializationRecord).initializedAt)
     ? "initialization marker invalid"
     : null;
 
@@ -91,13 +113,21 @@ const pickFood = (f: Food): Food => ({
   id: f.id,
   name: f.name,
   ...(f.brand !== undefined ? { brand: f.brand } : {}),
-  per100g: { kcal: f.per100g.kcal, protein: f.per100g.protein, carbs: f.per100g.carbs, fat: f.per100g.fat } as Nutrients,
+  per100g: {
+    kcal: f.per100g.kcal,
+    protein: f.per100g.protein,
+    carbs: f.per100g.carbs,
+    fat: f.per100g.fat,
+  } as Nutrients,
   defaultServingGrams: f.defaultServingGrams,
   ...(f.isCustom !== undefined ? { isCustom: f.isCustom } : {}),
 });
 
 const sameEntry = (a: DiaryEntry, b: DiaryEntry) =>
-  a.date === b.date && a.meal === b.meal && a.grams === b.grams && JSON.stringify(pickFood(a.food)) === JSON.stringify(pickFood(b.food));
+  a.date === b.date &&
+  a.meal === b.meal &&
+  a.grams === b.grams &&
+  JSON.stringify(pickFood(a.food)) === JSON.stringify(pickFood(b.food));
 
 export interface GuestSnapshot {
   entries: DiaryEntryRecord[];
@@ -127,7 +157,8 @@ export function createGuestRepository(db: MacroLensDB, now: () => number = Date.
         await db.open();
         // Dexie 4 opens a newer on-disk version without error; refuse to touch it.
         // Dexie stores the native version as declared version × 10.
-        if (db.backendDB().version / 10 > SCHEMA_VERSION) throw new NewerSchemaError("Stored data comes from a newer app version.");
+        if (db.backendDB().version / 10 > SCHEMA_VERSION)
+          throw new NewerSchemaError("Stored data comes from a newer app version.");
         return db.transaction("rw", db.diaryEntries, db.settings, db.meta, async () => {
           const marker = await db.meta.get("initialization");
           const settings = await db.settings.get("guest");
@@ -149,7 +180,11 @@ export function createGuestRepository(db: MacroLensDB, now: () => number = Date.
           } else {
             await db.settings.put({ id: "guest", goals: { ...DEFAULT_GOALS }, updatedAt: now() });
           }
-          await db.meta.put({ key: "initialization", seedVersion: SEED_VERSION, initializedAt: now() });
+          await db.meta.put({
+            key: "initialization",
+            seedVersion: SEED_VERSION,
+            initializedAt: now(),
+          });
         });
       }),
 
@@ -195,7 +230,8 @@ export function createGuestRepository(db: MacroLensDB, now: () => number = Date.
 
     /** Deleting a missing entry is an idempotent success. */
     removeEntry: (id: string) => {
-      if (typeof id !== "string" || !id) return Promise.reject(new ValidationError("Entry id missing."));
+      if (typeof id !== "string" || !id)
+        return Promise.reject(new ValidationError("Entry id missing."));
       return serial(() =>
         db.transaction("rw", db.diaryEntries, db.meta, async () => {
           await requireMarker();
@@ -207,7 +243,12 @@ export function createGuestRepository(db: MacroLensDB, now: () => number = Date.
     saveGoals: (goals: Goals) => {
       const p = goalsProblem(goals);
       if (p) return Promise.reject(new ValidationError(`Goals rejected: ${p}.`));
-      const g: Goals = { kcal: goals.kcal, protein: goals.protein, carbs: goals.carbs, fat: goals.fat };
+      const g: Goals = {
+        kcal: goals.kcal,
+        protein: goals.protein,
+        carbs: goals.carbs,
+        fat: goals.fat,
+      };
       return serial(() =>
         db.transaction("rw", db.settings, db.meta, async () => {
           await requireMarker();
@@ -230,7 +271,16 @@ export function createGuestRepository(db: MacroLensDB, now: () => number = Date.
 
 export type GuestRepository = ReturnType<typeof createGuestRepository>;
 
-export type StorageErrorKind = "unavailable" | "security" | "quota" | "blocked" | "newer-version" | "version-change" | "integrity" | "validation" | "unknown";
+export type StorageErrorKind =
+  | "unavailable"
+  | "security"
+  | "quota"
+  | "blocked"
+  | "newer-version"
+  | "version-change"
+  | "integrity"
+  | "validation"
+  | "unknown";
 
 /** Map storage failures to user-facing messages. Never includes diary contents. */
 export function describeStorageError(err: unknown): { kind: StorageErrorKind; message: string } {
@@ -238,15 +288,41 @@ export function describeStorageError(err: unknown): { kind: StorageErrorKind; me
   const names = [e?.name, e?.inner?.name].filter(Boolean) as string[];
   const has = (n: string) => names.includes(n);
   if (has("IntegrityError") || has("NotInitializedError"))
-    return { kind: "integrity", message: "Saved guest data in this browser looks damaged or incomplete. Nothing was deleted. Try again, or clear site data for this site in your browser settings to start over." };
-  if (has("ValidationError")) return { kind: "validation", message: "That entry has invalid values. Check the numbers and try again." };
+    return {
+      kind: "integrity",
+      message:
+        "Saved guest data in this browser looks damaged or incomplete. Nothing was deleted. Try again, or clear site data for this site in your browser settings to start over.",
+    };
+  if (has("ValidationError"))
+    return {
+      kind: "validation",
+      message: "That entry has invalid values. Check the numbers and try again.",
+    };
   if (has("VersionError"))
-    return { kind: "newer-version", message: "This browser has data from a newer version of MacroLens. Refresh the page to load the latest version. Nothing was deleted." };
+    return {
+      kind: "newer-version",
+      message:
+        "This browser has data from a newer version of MacroLens. Refresh the page to load the latest version. Nothing was deleted.",
+    };
   if (has("MissingAPIError"))
-    return { kind: "unavailable", message: "This browser can't save guest data (storage is unavailable, for example in some private modes)." };
+    return {
+      kind: "unavailable",
+      message:
+        "This browser can't save guest data (storage is unavailable, for example in some private modes).",
+    };
   if (has("SecurityError"))
-    return { kind: "security", message: "Your browser blocked local storage for this site. Allow site data in browser settings, then try again." };
+    return {
+      kind: "security",
+      message:
+        "Your browser blocked local storage for this site. Allow site data in browser settings, then try again.",
+    };
   if (has("QuotaExceededError"))
-    return { kind: "quota", message: "Your browser's storage is full. Free up space, then try again." };
-  return { kind: "unknown", message: "Couldn't access guest data in this browser. Please try again." };
+    return {
+      kind: "quota",
+      message: "Your browser's storage is full. Free up space, then try again.",
+    };
+  return {
+    kind: "unknown",
+    message: "Couldn't access guest data in this browser. Please try again.",
+  };
 }

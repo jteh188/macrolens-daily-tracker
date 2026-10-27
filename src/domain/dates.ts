@@ -25,6 +25,10 @@ export function msUntilNextLocalMidnight(now: Date): number {
 }
 
 /** Where a new entry goes: Home always logs to today; Diary logs to the date being viewed. */
-export function addDestination(source: "home" | "diary", today: string, selectedDate: string): string {
+export function addDestination(
+  source: "home" | "diary",
+  today: string,
+  selectedDate: string,
+): string {
   return source === "home" ? today : selectedDate;
 }

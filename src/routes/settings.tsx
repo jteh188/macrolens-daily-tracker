@@ -26,9 +26,17 @@ export const Route = createFileRoute("/settings")({
   head: () => ({
     meta: [
       { title: "Settings — MacroLens" },
-      { name: "description", content: "Adjust daily calorie and macro goals and manage guest data saved in this browser." },
+      {
+        name: "description",
+        content:
+          "Adjust daily calorie and macro goals and manage guest data saved in this browser.",
+      },
       { property: "og:title", content: "Settings — MacroLens" },
-      { property: "og:description", content: "Adjust daily calorie and macro goals and manage guest data saved in this browser." },
+      {
+        property: "og:description",
+        content:
+          "Adjust daily calorie and macro goals and manage guest data saved in this browser.",
+      },
     ],
   }),
   component: SettingsPage,
@@ -41,7 +49,8 @@ const FIELDS: { k: keyof Goals; label: string }[] = [
   { k: "fat", label: "Fat (g)" },
 ];
 
-const toForm = (g: Goals) => Object.fromEntries(FIELDS.map((f) => [f.k, String(g[f.k])])) as Record<keyof Goals, string>;
+const toForm = (g: Goals) =>
+  Object.fromEntries(FIELDS.map((f) => [f.k, String(g[f.k])])) as Record<keyof Goals, string>;
 
 export function SettingsPage() {
   return (
@@ -98,7 +107,8 @@ function SettingsContent() {
           const next = {} as Goals;
           for (const { k } of FIELDS) {
             const v = form[k].trim() === "" ? NaN : Number(form[k]);
-            if (!Number.isFinite(v) || v < 0 || (k === "kcal" && v <= 0)) errs[k] = k === "kcal" ? "Enter calories above 0." : "Enter a number ≥ 0.";
+            if (!Number.isFinite(v) || v < 0 || (k === "kcal" && v <= 0))
+              errs[k] = k === "kcal" ? "Enter calories above 0." : "Enter a number ≥ 0.";
             next[k] = v;
           }
           setErrors(errs);
@@ -120,27 +130,60 @@ function SettingsContent() {
         <div className="grid grid-cols-2 gap-3">
           {FIELDS.map(({ k, label }) => (
             <div key={k}>
-              <Label htmlFor={`goal-${k}`} className="mb-1.5 block text-sm">{label}</Label>
-              <Input id={`goal-${k}`} type="number" inputMode="decimal" min={0} value={form[k]} onChange={(e) => { setDirty(true); setForm({ ...form, [k]: e.target.value }); }} aria-invalid={!!errors[k]} aria-describedby={errors[k] ? `goal-${k}-err` : undefined} className="h-11" />
-              {errors[k] && <p id={`goal-${k}-err`} className="mt-1 text-xs text-destructive">{errors[k]}</p>}
+              <Label htmlFor={`goal-${k}`} className="mb-1.5 block text-sm">
+                {label}
+              </Label>
+              <Input
+                id={`goal-${k}`}
+                type="number"
+                inputMode="decimal"
+                min={0}
+                value={form[k]}
+                onChange={(e) => {
+                  setDirty(true);
+                  setForm({ ...form, [k]: e.target.value });
+                }}
+                aria-invalid={!!errors[k]}
+                aria-describedby={errors[k] ? `goal-${k}-err` : undefined}
+                className="h-11"
+              />
+              {errors[k] && (
+                <p id={`goal-${k}-err`} className="mt-1 text-xs text-destructive">
+                  {errors[k]}
+                </p>
+              )}
             </div>
           ))}
         </div>
-        {saveError && <p role="alert" className="text-sm text-destructive">{saveError}</p>}
-        <Button type="submit" disabled={saving || status !== "ready"}>{saving ? "Saving…" : "Save goals"}</Button>
+        {saveError && (
+          <p role="alert" className="text-sm text-destructive">
+            {saveError}
+          </p>
+        )}
+        <Button type="submit" disabled={saving || status !== "ready"}>
+          {saving ? "Saving…" : "Save goals"}
+        </Button>
       </form>
       <section className="rounded-3xl border border-border bg-card p-5" aria-labelledby="clear">
-        <h2 id="clear" className="font-display text-lg font-bold">Clear guest data</h2>
-        <p className="mt-1 text-sm text-muted-foreground">Delete every diary entry saved in this browser and restore the default goals.</p>
+        <h2 id="clear" className="font-display text-lg font-bold">
+          Clear guest data
+        </h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Delete every diary entry saved in this browser and restore the default goals.
+        </p>
         <AlertDialog open={confirmOpen} onOpenChange={(o) => !clearing && setConfirmOpen(o)}>
           <AlertDialogTrigger asChild>
-            <Button variant="destructive" className="mt-4" disabled={status !== "ready"}>Clear guest data…</Button>
+            <Button variant="destructive" className="mt-4" disabled={status !== "ready"}>
+              Clear guest data…
+            </Button>
           </AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogTitle>Clear guest data?</AlertDialogTitle>
               <AlertDialogDescription>
-                This permanently deletes your diary saved in this browser and restores the default goals ({DEFAULT_GOALS.kcal} kcal, {DEFAULT_GOALS.protein}g protein, {DEFAULT_GOALS.carbs}g carbs, {DEFAULT_GOALS.fat}g fat). It can't be undone.
+                This permanently deletes your diary saved in this browser and restores the default
+                goals ({DEFAULT_GOALS.kcal} kcal, {DEFAULT_GOALS.protein}g protein,{" "}
+                {DEFAULT_GOALS.carbs}g carbs, {DEFAULT_GOALS.fat}g fat). It can't be undone.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
@@ -159,7 +202,9 @@ function SettingsContent() {
           </AlertDialogContent>
         </AlertDialog>
       </section>
-      <p className="text-xs text-muted-foreground">No account or sign-in. Data stays on this device.</p>
+      <p className="text-xs text-muted-foreground">
+        No account or sign-in. Data stays on this device.
+      </p>
     </div>
   );
 }
