@@ -1,7 +1,7 @@
 import type { DiaryEntry, Food, Goals, Recipe } from "@/domain/types";
 
-/** Fixed demo date keeps server and browser rendering identical. */
-export const DEMO_TODAY = "2026-10-26";
+/** Fixed date used only by test fixtures. Production uses the browser local date. */
+export const FIXTURE_DATE = "2026-10-26";
 
 const f = (
   id: string,
@@ -12,7 +12,7 @@ const f = (
   fat: number,
   defaultServingGrams: number,
   brand?: string,
-): Food => ({ id, name, brand, defaultServingGrams, per100g: { kcal, protein, carbs, fat } });
+): Food => ({ id, name, ...(brand ? { brand } : {}), defaultServingGrams, per100g: { kcal, protein, carbs, fat } });
 
 export const FOODS: Food[] = [
   f("oats", "Rolled oats", 379, 13.2, 67.7, 6.5, 40),
@@ -38,7 +38,7 @@ export const FOODS: Food[] = [
   f("tomato", "Tomato", 18, 0.9, 3.9, 0.2, 120),
   f("feta", "Feta cheese", 264, 14.2, 4.1, 21.3, 30),
   f("blueberries", "Blueberries", 57, 0.7, 14.5, 0.3, 80),
-  f("whey", "Whey protein powder", 400, 80, 8, 6, 30, "Demo Nutrition"),
+  f("whey", "Whey protein powder", 400, 80, 8, 6, 30, "Example Nutrition"),
 ];
 
 const food = (id: string) => {
@@ -49,14 +49,15 @@ const food = (id: string) => {
 
 export const DEFAULT_GOALS: Goals = { kcal: 2200, protein: 150, carbs: 240, fat: 70 };
 
+/** Test fixtures only — never seeded into guest storage. */
 export const INITIAL_ENTRIES: DiaryEntry[] = [
-  { id: "d1", date: DEMO_TODAY, meal: "breakfast", grams: 60, food: food("oats") },
-  { id: "d2", date: DEMO_TODAY, meal: "breakfast", grams: 120, food: food("banana") },
-  { id: "d3", date: DEMO_TODAY, meal: "breakfast", grams: 170, food: food("greek-yogurt") },
-  { id: "d4", date: DEMO_TODAY, meal: "lunch", grams: 150, food: food("chicken-breast") },
-  { id: "d5", date: DEMO_TODAY, meal: "lunch", grams: 180, food: food("rice") },
-  { id: "d6", date: DEMO_TODAY, meal: "lunch", grams: 90, food: food("broccoli") },
-  { id: "d7", date: DEMO_TODAY, meal: "snacks", grams: 28, food: food("almonds") },
+  { id: "d1", date: FIXTURE_DATE, meal: "breakfast", grams: 60, food: food("oats") },
+  { id: "d2", date: FIXTURE_DATE, meal: "breakfast", grams: 120, food: food("banana") },
+  { id: "d3", date: FIXTURE_DATE, meal: "breakfast", grams: 170, food: food("greek-yogurt") },
+  { id: "d4", date: FIXTURE_DATE, meal: "lunch", grams: 150, food: food("chicken-breast") },
+  { id: "d5", date: FIXTURE_DATE, meal: "lunch", grams: 180, food: food("rice") },
+  { id: "d6", date: FIXTURE_DATE, meal: "lunch", grams: 90, food: food("broccoli") },
+  { id: "d7", date: FIXTURE_DATE, meal: "snacks", grams: 28, food: food("almonds") },
   { id: "y1", date: "2026-10-25", meal: "breakfast", grams: 100, food: food("egg") },
   { id: "y2", date: "2026-10-25", meal: "breakfast", grams: 80, food: food("bread") },
   { id: "y3", date: "2026-10-25", meal: "dinner", grams: 140, food: food("salmon") },

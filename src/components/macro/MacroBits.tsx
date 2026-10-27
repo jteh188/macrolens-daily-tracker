@@ -1,3 +1,4 @@
+import type React from "react";
 import { cn } from "@/lib/utils";
 import { fmtG, fmtKcal } from "@/domain/nutrition";
 import type { Nutrients } from "@/domain/types";
@@ -74,17 +75,21 @@ export function NutrientGrid({ n, className }: { n: Nutrients; className?: strin
   );
 }
 
-export function DemoNotice({ className }: { className?: string }) {
+export const GUEST_STORAGE_COPY =
+  "Guest data is saved in this browser. It is not synced or backed up. Clearing site data removes it.";
+
+export function GuestNotice({ className }: { className?: string }) {
   return (
-    <p
-      role="note"
-      className={cn(
-        "rounded-xl border border-dashed border-border bg-card px-3 py-2 text-xs text-muted-foreground",
-        className,
-      )}
-    >
-      <span className="font-semibold text-accent-foreground">Demo data.</span> Everything lives in memory —
-      changes reset when you refresh.
+    <p role="note" className={cn("rounded-xl border border-dashed border-border bg-card px-3 py-2 text-xs text-muted-foreground", className)}>
+      <span className="font-semibold text-accent-foreground">Guest mode.</span> {GUEST_STORAGE_COPY}
+    </p>
+  );
+}
+
+export function ExampleNotice({ children, className }: { children: React.ReactNode; className?: string }) {
+  return (
+    <p role="note" className={cn("rounded-xl border border-dashed border-border bg-card px-3 py-2 text-xs text-muted-foreground", className)}>
+      <span className="font-semibold text-accent-foreground">Examples.</span> {children}
     </p>
   );
 }

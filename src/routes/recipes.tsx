@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Clock, Users } from "lucide-react";
-import { DemoNotice, MacroInline } from "@/components/macro/MacroBits";
+import { ExampleNotice, MacroInline } from "@/components/macro/MacroBits";
 import { RECIPES } from "@/data/fixtures";
 import { fmtKcal, recipePerServing } from "@/domain/nutrition";
 
@@ -8,9 +8,9 @@ export const Route = createFileRoute("/recipes")({
   head: () => ({
     meta: [
       { title: "Recipes — MacroLens" },
-      { name: "description", content: "Demo recipes with calculated calories and macros per serving." },
+      { name: "description", content: "Example recipes with calculated calories and macros per serving." },
       { property: "og:title", content: "Recipes — MacroLens" },
-      { property: "og:description", content: "Demo recipes with calculated calories and macros per serving." },
+      { property: "og:description", content: "Example recipes with calculated calories and macros per serving." },
     ],
   }),
   component: RecipesPage,
@@ -41,7 +41,7 @@ function RecipesPage() {
           );
         })}
       </ul>
-      <DemoNotice />
+      <ExampleNotice>Recipes are bundled examples and are not saved.</ExampleNotice>
     </div>
   );
 }

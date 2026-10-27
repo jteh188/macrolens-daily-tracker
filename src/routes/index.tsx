@@ -1,27 +1,40 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Camera, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { DemoNotice, MacroBars, MacroInline } from "@/components/macro/MacroBits";
-import { DEMO_TODAY } from "@/data/fixtures";
+import { format, parseISO } from "date-fns";
+import { GuestGate } from "@/components/macro/GuestGate";
+import { GuestNotice, MacroBars, MacroInline } from "@/components/macro/MacroBits";
+import { addDestination } from "@/domain/dates";
 import { fmtKcal, totalForEntries } from "@/domain/nutrition";
 import { MEALS, MEAL_LABELS } from "@/domain/types";
-import { useDemo } from "@/state/demo-store";
+import { useGuest } from "@/state/guest-store";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "MacroLens — Today" },
-      { name: "description", content: "Your daily calories and macros at a glance (demo)." },
+      { name: "description", content: "Your daily calories and macros at a glance. Guest data is saved in this browser." },
       { property: "og:title", content: "MacroLens — Today" },
-      { property: "og:description", content: "Your daily calories and macros at a glance (demo)." },
+      { property: "og:description", content: "Your daily calories and macros at a glance. Guest data is saved in this browser." },
     ],
   }),
   component: HomePage,
 });
 
 function HomePage() {
-  const { entries, goals, openAdd, setSelectedDate } = useDemo();
-  const today = entries.filter((e) => e.date === DEMO_TODAY);
+  return (
+    <GuestGate>
+      <HomeContent />
+    </GuestGate>
+  );
+}
+
+function HomeContent() {
+  const { entries, goals, openAdd, today: todayKey, selectedDate } = useGuest();
+  if (!todayKey) return null;
+  // Home always logs to today, even after browsing a past day in the Diary.
+  const dest = addDestination("home", todayKey, selectedDate ?? todayKey);
+  const today = entries.filter((e) => e.date === todayKey);
   const total = totalForEntries(today);
   const remaining = goals.kcal - total.kcal;
   const pct = goals.kcal > 0 ? Math.min(100, (total.kcal / goals.kcal) * 100) : 0;
@@ -29,8 +42,8 @@ function HomePage() {
   return (
     <div className="space-y-5">
       <div>
-        <p className="text-sm font-medium text-muted-foreground">Today · Mon 26 Oct</p>
-        <h1 className="font-display text-3xl font-bold sm:text-4xl">Good evening</h1>
+        <p className="text-sm font-medium text-muted-foreground" data-testid="home-date">Today · {format(parseISO(todayKey), "EEE d MMM")}</p>
+        <h1 className="font-display text-3xl font-bold sm:text-4xl">Your day</h1>
       </div>
 
       <section aria-labelledby="sum" className="surface-hero rounded-3xl border border-border p-5 sm:p-7">
@@ -47,10 +60,10 @@ function HomePage() {
       </section>
 
       <div className="grid grid-cols-2 gap-3">
-        <Button size="lg" className="h-14 rounded-2xl text-base font-bold shadow-glow" onClick={() => openAdd("search")}>
+        <Button size="lg" className="h-14 rounded-2xl text-base font-bold shadow-glow" onClick={() => openAdd("search", { date: dest })}>
           <Plus className="size-5" /> Add food
         </Button>
-        <Button size="lg" variant="secondary" className="h-14 rounded-2xl text-base font-bold" onClick={() => openAdd("scan")}>
+        <Button size="lg" variant="secondary" className="h-14 rounded-2xl text-base font-bold" onClick={() => openAdd("scan", { date: dest })}>
           <Camera className="size-5" /> Scan meal
         </Button>
       </div>
@@ -58,7 +71,7 @@ function HomePage() {
       <section aria-labelledby="meals">
         <div className="mb-3 flex items-center justify-between">
           <h2 id="meals" className="font-display text-lg font-bold">Today's meals</h2>
-          <Link to="/diary" onClick={() => setSelectedDate(DEMO_TODAY)} className="text-sm font-semibold text-primary hover:underline">Open diary</Link>
+          <Link to="/diary" className="text-sm font-semibold text-primary hover:underline">Open diary</Link>
         </div>
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {MEALS.map((m) => {
@@ -75,14 +88,14 @@ function HomePage() {
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   <span className="tabular font-display font-bold">{fmtKcal(t.kcal)}<span className="ml-0.5 text-xs font-medium text-muted-foreground">kcal</span></span>
-                  <Button size="icon" variant="secondary" className="rounded-full" aria-label={`Add to ${MEAL_LABELS[m]}`} onClick={() => openAdd("search", m)}><Plus /></Button>
+                  <Button size="icon" variant="secondary" className="rounded-full" aria-label={`Add to ${MEAL_LABELS[m]}`} onClick={() => openAdd("search", { date: dest, meal: m })}><Plus /></Button>
                 </div>
               </li>
             );
           })}
         </ul>
       </section>
-      <DemoNotice />
+      <GuestNotice />
     </div>
   );
 }

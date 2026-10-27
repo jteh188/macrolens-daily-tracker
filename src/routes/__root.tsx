@@ -14,7 +14,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AppShell } from "@/components/macro/AppShell";
 import { Toaster } from "@/components/ui/sonner";
-import { DemoStoreProvider } from "@/state/demo-store";
+import { GuestStoreProvider } from "@/state/guest-store";
 
 function NotFoundComponent() {
   return (
@@ -82,7 +82,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "MacroLens" },
-      { name: "description", content: "MacroLens — calorie and macro tracker prototype." },
+      {
+        name: "description",
+        content: "MacroLens — calorie and macro tracker. Guest data is saved in this browser.",
+      },
       { name: "theme-color", content: "#1f2125" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -122,12 +125,12 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <DemoStoreProvider>
+      <GuestStoreProvider>
         <AppShell>
           <Outlet />
         </AppShell>
         <Toaster theme="dark" position="top-center" />
-      </DemoStoreProvider>
+      </GuestStoreProvider>
     </QueryClientProvider>
   );
 }
