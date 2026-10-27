@@ -2,7 +2,13 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { format, parseISO } from "date-fns";
 import { ArrowLeft, Camera, PencilLine, Search } from "lucide-react";
 import { toast } from "sonner";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -23,7 +29,13 @@ export function AddFoodSheet() {
   }, [sheet.open]);
 
   const title =
-    sheet.mode === "scan" ? "Scan meal" : sheet.mode === "manual" ? "Manual entry" : selected ? selected.name : "Add food";
+    sheet.mode === "scan"
+      ? "Scan meal"
+      : sheet.mode === "manual"
+        ? "Manual entry"
+        : selected
+          ? selected.name
+          : "Add food";
 
   return (
     <Sheet open={sheet.open} onOpenChange={setSheetOpen}>
@@ -34,18 +46,33 @@ export function AddFoodSheet() {
         <SheetHeader className="border-b border-border px-5 pb-4 pt-5 text-left">
           <SheetTitle className="font-display text-xl">{title}</SheetTitle>
           <SheetDescription className="text-xs">
-            {sheet.date && <span className="block font-semibold text-foreground" data-testid="sheet-destination">Adding to {sheet.date === today ? "Today" : ""}{sheet.date === today ? " · " : ""}{format(parseISO(sheet.date), "EEE d MMM yyyy")}</span>}
+            {sheet.date && (
+              <span className="block font-semibold text-foreground" data-testid="sheet-destination">
+                Adding to {sheet.date === today ? "Today" : ""}
+                {sheet.date === today ? " · " : ""}
+                {format(parseISO(sheet.date), "EEE d MMM yyyy")}
+              </span>
+            )}
             {GUEST_STORAGE_COPY}
           </SheetDescription>
         </SheetHeader>
         <div className="flex-1 overflow-y-auto px-5 py-4">
-          {sheet.mode === "scan" && <ScanPlaceholder onManual={() => setSheetMode("manual")} onBack={() => setSheetMode("search")} />}
+          {sheet.mode === "scan" && (
+            <ScanPlaceholder
+              onManual={() => setSheetMode("manual")}
+              onBack={() => setSheetMode("search")}
+            />
+          )}
           {sheet.mode === "manual" && <ManualEntry onBack={() => setSheetMode("search")} />}
           {sheet.mode === "search" &&
             (selected ? (
               <FoodDetail food={selected} onBack={() => setSelected(null)} />
             ) : (
-              <FoodSearch onPick={setSelected} onManual={() => setSheetMode("manual")} onScan={() => setSheetMode("scan")} />
+              <FoodSearch
+                onPick={setSelected}
+                onManual={() => setSheetMode("manual")}
+                onScan={() => setSheetMode("scan")}
+              />
             ))}
         </div>
       </SheetContent>
@@ -53,7 +80,15 @@ export function AddFoodSheet() {
   );
 }
 
-function FoodSearch({ onPick, onManual, onScan }: { onPick: (f: Food) => void; onManual: () => void; onScan: () => void }) {
+function FoodSearch({
+  onPick,
+  onManual,
+  onScan,
+}: {
+  onPick: (f: Food) => void;
+  onManual: () => void;
+  onScan: () => void;
+}) {
   const [q, setQ] = useState("");
   const results = useMemo(() => {
     const t = q.trim().toLowerCase();
@@ -62,32 +97,63 @@ function FoodSearch({ onPick, onManual, onScan }: { onPick: (f: Food) => void; o
   return (
     <div className="space-y-4">
       <div>
-        <Label htmlFor="food-search" className="mb-1.5 block text-sm">Search example foods</Label>
+        <Label htmlFor="food-search" className="mb-1.5 block text-sm">
+          Search example foods
+        </Label>
         <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <Input id="food-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="e.g. oats, salmon…" className="h-11 pl-9" autoComplete="off" />
+          <Search
+            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+            aria-hidden
+          />
+          <Input
+            id="food-search"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="e.g. oats, salmon…"
+            className="h-11 pl-9"
+            autoComplete="off"
+          />
         </div>
       </div>
       <div className="flex gap-2">
-        <Button variant="secondary" size="sm" onClick={onManual}><PencilLine /> Manual entry</Button>
-        <Button variant="secondary" size="sm" onClick={onScan}><Camera /> Scan meal</Button>
+        <Button variant="secondary" size="sm" onClick={onManual}>
+          <PencilLine /> Manual entry
+        </Button>
+        <Button variant="secondary" size="sm" onClick={onScan}>
+          <Camera /> Scan meal
+        </Button>
       </div>
       {results.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-border p-6 text-center" role="status">
+        <div
+          className="rounded-2xl border border-dashed border-border p-6 text-center"
+          role="status"
+        >
           <p className="font-semibold">No foods match “{q}”</p>
           <p className="mt-1 text-sm text-muted-foreground">Try another term or add it manually.</p>
-          <Button className="mt-4" size="sm" onClick={onManual}>Add manually</Button>
+          <Button className="mt-4" size="sm" onClick={onManual}>
+            Add manually
+          </Button>
         </div>
       ) : (
-        <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border" aria-label="Search results">
+        <ul
+          className="divide-y divide-border overflow-hidden rounded-2xl border border-border"
+          aria-label="Search results"
+        >
           {results.map((f) => (
             <li key={f.id}>
-              <button type="button" onClick={() => onPick(f)} className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-secondary focus-visible:bg-secondary">
+              <button
+                type="button"
+                onClick={() => onPick(f)}
+                className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-secondary focus-visible:bg-secondary"
+              >
                 <span className="min-w-0">
                   <span className="block truncate font-semibold">{f.name}</span>
                   <MacroInline n={f.per100g} />
                 </span>
-                <span className="tabular shrink-0 text-right text-sm"><span className="font-bold">{fmtKcal(f.per100g.kcal)}</span><span className="block text-[11px] text-muted-foreground">kcal/100g</span></span>
+                <span className="tabular shrink-0 text-right text-sm">
+                  <span className="font-bold">{fmtKcal(f.per100g.kcal)}</span>
+                  <span className="block text-[11px] text-muted-foreground">kcal/100g</span>
+                </span>
               </button>
             </li>
           ))}
@@ -103,8 +169,18 @@ function MealPicker({ value, onChange }: { value: Meal; onChange: (m: Meal) => v
       <legend className="mb-1.5 text-sm font-medium">Meal</legend>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {MEALS.map((m) => (
-          <label key={m} className="cursor-pointer rounded-xl border border-border px-3 py-2 text-center text-sm font-semibold has-[:checked]:border-primary has-[:checked]:bg-accent has-[:checked]:text-accent-foreground has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring">
-            <input type="radio" name="meal" value={m} checked={value === m} onChange={() => onChange(m)} className="sr-only" />
+          <label
+            key={m}
+            className="cursor-pointer rounded-xl border border-border px-3 py-2 text-center text-sm font-semibold has-[:checked]:border-primary has-[:checked]:bg-accent has-[:checked]:text-accent-foreground has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring"
+          >
+            <input
+              type="radio"
+              name="meal"
+              value={m}
+              checked={value === m}
+              onChange={() => onChange(m)}
+              className="sr-only"
+            />
             {MEAL_LABELS[m]}
           </label>
         ))}
@@ -137,11 +213,24 @@ function useSubmit() {
       setPending(false);
     }
   };
-  return { submit, pending, error, disabled: pending || status !== "ready" || !sheet.date, resetOp: op.reset };
+  return {
+    submit,
+    pending,
+    error,
+    disabled: pending || status !== "ready" || !sheet.date,
+    resetOp: op.reset,
+  };
 }
 
 function SubmitError({ error }: { error: string | null }) {
-  return error ? <p role="alert" className="rounded-xl border border-destructive/60 px-3 py-2 text-sm text-destructive">{error}</p> : null;
+  return error ? (
+    <p
+      role="alert"
+      className="rounded-xl border border-destructive/60 px-3 py-2 text-sm text-destructive"
+    >
+      {error}
+    </p>
+  ) : null;
 }
 
 function FoodDetail({ food, onBack }: { food: Food; onBack: () => void }) {
@@ -164,21 +253,60 @@ function FoodDetail({ food, onBack }: { food: Food; onBack: () => void }) {
       }}
       aria-busy={pending}
     >
-      <Button type="button" variant="ghost" size="sm" onClick={onBack} className="-ml-2"><ArrowLeft /> Back to search</Button>
+      <Button type="button" variant="ghost" size="sm" onClick={onBack} className="-ml-2">
+        <ArrowLeft /> Back to search
+      </Button>
       <div>
-        <Label htmlFor={`${id}-g`} className="mb-1.5 block text-sm">Amount (grams)</Label>
-        <Input id={`${id}-g`} inputMode="decimal" type="number" min={0} step="any" value={grams} onChange={(e) => { resetOp(); setGrams(e.target.value); }} className="h-11" aria-invalid={!valid} aria-describedby={`${id}-err`} />
-        {!valid && <p id={`${id}-err`} className="mt-1 text-sm text-destructive">Enter a positive amount in grams.</p>}
+        <Label htmlFor={`${id}-g`} className="mb-1.5 block text-sm">
+          Amount (grams)
+        </Label>
+        <Input
+          id={`${id}-g`}
+          inputMode="decimal"
+          type="number"
+          min={0}
+          step="any"
+          value={grams}
+          onChange={(e) => {
+            resetOp();
+            setGrams(e.target.value);
+          }}
+          className="h-11"
+          aria-invalid={!valid}
+          aria-describedby={`${id}-err`}
+        />
+        {!valid && (
+          <p id={`${id}-err`} className="mt-1 text-sm text-destructive">
+            Enter a positive amount in grams.
+          </p>
+        )}
       </div>
-      <MealPicker value={meal} onChange={(m) => { resetOp(); setMeal(m); }} />
+      <MealPicker
+        value={meal}
+        onChange={(m) => {
+          resetOp();
+          setMeal(m);
+        }}
+      />
       <div aria-live="polite">
-        <p className="mb-2 text-sm font-medium text-muted-foreground">Nutrients for {valid ? g : 0}g</p>
+        <p className="mb-2 text-sm font-medium text-muted-foreground">
+          Nutrients for {valid ? g : 0}g
+        </p>
         <NutrientGrid n={preview} />
       </div>
       <SubmitError error={error} />
       <div className="flex gap-2">
-        <Button type="button" variant="secondary" className="flex-1" onClick={() => setSheetOpen(false)}>Cancel</Button>
-        <Button type="submit" className="flex-1" disabled={!valid || disabled}>{pending ? "Saving…" : "Add to diary"}</Button>
+        <Button
+          type="button"
+          variant="secondary"
+          className="flex-1"
+          onClick={() => setSheetOpen(false)}
+        >
+          Cancel
+        </Button>
+        <Button type="submit" className="flex-1" disabled={!valid || disabled}>
+          {pending ? "Saving…" : "Add to diary"}
+        </Button>
       </div>
     </form>
   );
@@ -188,7 +316,14 @@ function ManualEntry({ onBack }: { onBack: () => void }) {
   const { sheet, setSheetOpen } = useGuest();
   const { submit, pending, error, disabled, resetOp } = useSubmit();
   const foodId = useRef<string | null>(null);
-  const [form, setForm] = useState<ManualForm>({ name: "", grams: "100", kcal: "", protein: "", carbs: "", fat: "" });
+  const [form, setForm] = useState<ManualForm>({
+    name: "",
+    grams: "100",
+    kcal: "",
+    protein: "",
+    carbs: "",
+    fat: "",
+  });
   const [meal, setMeal] = useState<Meal>(sheet.meal);
   const [touched, setTouched] = useState(false);
   const { errors, food, grams } = validateManual(form);
@@ -196,17 +331,27 @@ function ManualEntry({ onBack }: { onBack: () => void }) {
 
   const field = (k: keyof ManualForm, label: string, props: Record<string, unknown> = {}) => (
     <div>
-      <Label htmlFor={`${id}-${k}`} className="mb-1.5 block text-sm">{label}</Label>
+      <Label htmlFor={`${id}-${k}`} className="mb-1.5 block text-sm">
+        {label}
+      </Label>
       <Input
         id={`${id}-${k}`}
         value={form[k]}
-        onChange={(e) => { resetOp(); foodId.current = null; setForm({ ...form, [k]: e.target.value }); }}
+        onChange={(e) => {
+          resetOp();
+          foodId.current = null;
+          setForm({ ...form, [k]: e.target.value });
+        }}
         aria-invalid={touched && !!errors[k]}
         aria-describedby={errors[k] ? `${id}-${k}-err` : undefined}
         className="h-11"
         {...props}
       />
-      {touched && errors[k] && <p id={`${id}-${k}-err`} className="mt-1 text-xs text-destructive">{errors[k]}</p>}
+      {touched && errors[k] && (
+        <p id={`${id}-${k}-err`} className="mt-1 text-xs text-destructive">
+          {errors[k]}
+        </p>
+      )}
     </div>
   );
   const num = { type: "number", inputMode: "decimal", step: "any", min: 0 };
@@ -224,7 +369,9 @@ function ManualEntry({ onBack }: { onBack: () => void }) {
       }}
       aria-busy={pending}
     >
-      <Button type="button" variant="ghost" size="sm" onClick={onBack} className="-ml-2"><ArrowLeft /> Back to search</Button>
+      <Button type="button" variant="ghost" size="sm" onClick={onBack} className="-ml-2">
+        <ArrowLeft /> Back to search
+      </Button>
       {field("name", "Food name", { autoComplete: "off" })}
       {field("grams", "Serving (grams)", num)}
       <p className="text-sm font-medium text-muted-foreground">Per 100g</p>
@@ -234,7 +381,13 @@ function ManualEntry({ onBack }: { onBack: () => void }) {
         {field("carbs", "Carbs (g)", num)}
         {field("fat", "Fat (g)", num)}
       </div>
-      <MealPicker value={meal} onChange={(m) => { resetOp(); setMeal(m); }} />
+      <MealPicker
+        value={meal}
+        onChange={(m) => {
+          resetOp();
+          setMeal(m);
+        }}
+      />
       {food && grams !== null && (
         <div aria-live="polite">
           <p className="mb-2 text-sm font-medium text-muted-foreground">Nutrients for {grams}g</p>
@@ -243,8 +396,17 @@ function ManualEntry({ onBack }: { onBack: () => void }) {
       )}
       <SubmitError error={error} />
       <div className="flex gap-2">
-        <Button type="button" variant="secondary" className="flex-1" onClick={() => setSheetOpen(false)}>Cancel</Button>
-        <Button type="submit" className="flex-1" disabled={disabled}>{pending ? "Saving…" : "Add entry"}</Button>
+        <Button
+          type="button"
+          variant="secondary"
+          className="flex-1"
+          onClick={() => setSheetOpen(false)}
+        >
+          Cancel
+        </Button>
+        <Button type="submit" className="flex-1" disabled={disabled}>
+          {pending ? "Saving…" : "Add entry"}
+        </Button>
       </div>
     </form>
   );
@@ -257,14 +419,21 @@ function ScanPlaceholder({ onManual, onBack }: { onManual: () => void; onBack: (
         <Camera className="h-9 w-9 text-accent-foreground" aria-hidden />
       </div>
       <div>
-        <p className="inline-block rounded-full bg-accent px-3 py-1 text-xs font-bold uppercase tracking-wider text-accent-foreground">Coming soon</p>
+        <p className="inline-block rounded-full bg-accent px-3 py-1 text-xs font-bold uppercase tracking-wider text-accent-foreground">
+          Coming soon
+        </p>
         <p className="mx-auto mt-3 max-w-sm text-sm text-muted-foreground">
-          Meal scanning isn't available yet. No camera access, photo upload or AI analysis happens here.
+          Meal scanning isn't available yet. No camera access, photo upload or AI analysis happens
+          here.
         </p>
       </div>
       <div className="flex flex-col gap-2 sm:flex-row">
-        <Button variant="secondary" className="flex-1" onClick={onBack}><ArrowLeft /> Back</Button>
-        <Button className="flex-1" onClick={onManual}><PencilLine /> Enter manually</Button>
+        <Button variant="secondary" className="flex-1" onClick={onBack}>
+          <ArrowLeft /> Back
+        </Button>
+        <Button className="flex-1" onClick={onManual}>
+          <PencilLine /> Enter manually
+        </Button>
       </div>
     </div>
   );

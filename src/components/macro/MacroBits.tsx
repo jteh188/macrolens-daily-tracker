@@ -31,7 +31,10 @@ export function MacroBars({ value, goal }: { value: Nutrients; goal: Nutrients }
               aria-valuemin={0}
               aria-valuemax={100}
             >
-              <div className={cn("h-full rounded-full transition-all", m.bar)} style={{ width: `${pct}%` }} />
+              <div
+                className={cn("h-full rounded-full transition-all", m.bar)}
+                style={{ width: `${pct}%` }}
+              />
             </div>
           </div>
         );
@@ -42,7 +45,9 @@ export function MacroBars({ value, goal }: { value: Nutrients; goal: Nutrients }
 
 export function MacroInline({ n, className }: { n: Nutrients; className?: string }) {
   return (
-    <span className={cn("tabular flex flex-wrap gap-x-2.5 text-xs text-muted-foreground", className)}>
+    <span
+      className={cn("tabular flex flex-wrap gap-x-2.5 text-xs text-muted-foreground", className)}
+    >
       <span>
         <span className="text-protein">P</span> {fmtG(n.protein)}
       </span>
@@ -80,15 +85,33 @@ export const GUEST_STORAGE_COPY =
 
 export function GuestNotice({ className }: { className?: string }) {
   return (
-    <p role="note" className={cn("rounded-xl border border-dashed border-border bg-card px-3 py-2 text-xs text-muted-foreground", className)}>
+    <p
+      role="note"
+      className={cn(
+        "rounded-xl border border-dashed border-border bg-card px-3 py-2 text-xs text-muted-foreground",
+        className,
+      )}
+    >
       <span className="font-semibold text-accent-foreground">Guest mode.</span> {GUEST_STORAGE_COPY}
     </p>
   );
 }
 
-export function ExampleNotice({ children, className }: { children: React.ReactNode; className?: string }) {
+export function ExampleNotice({
+  children,
+  className,
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
   return (
-    <p role="note" className={cn("rounded-xl border border-dashed border-border bg-card px-3 py-2 text-xs text-muted-foreground", className)}>
+    <p
+      role="note"
+      className={cn(
+        "rounded-xl border border-dashed border-border bg-card px-3 py-2 text-xs text-muted-foreground",
+        className,
+      )}
+    >
       <span className="font-semibold text-accent-foreground">Examples.</span> {children}
     </p>
   );
