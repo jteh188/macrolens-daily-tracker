@@ -3,26 +3,56 @@ import { addDays, format, parseISO } from "date-fns";
 import { ChevronLeft, ChevronRight, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { DemoNotice, MacroInline, NutrientGrid } from "@/components/macro/MacroBits";
-import { DEMO_TODAY } from "@/data/fixtures";
+import { useState } from "react";
+import { GuestGate } from "@/components/macro/GuestGate";
+import { GuestNotice, MacroInline, NutrientGrid } from "@/components/macro/MacroBits";
+import { addDestination } from "@/domain/dates";
+import { describeStorageError } from "@/storage/guest-repository";
 import { entryNutrients, fmtKcal, totalForEntries } from "@/domain/nutrition";
 import { MEALS, MEAL_LABELS } from "@/domain/types";
-import { useDemo } from "@/state/demo-store";
+import { useGuest } from "@/state/guest-store";
 
 export const Route = createFileRoute("/diary")({
   head: () => ({
     meta: [
       { title: "Diary — MacroLens" },
-      { name: "description", content: "Log meals and review daily calorie and macro totals." },
+      { name: "description", content: "Log meals and review daily calorie and macro totals, saved in this browser." },
       { property: "og:title", content: "Diary — MacroLens" },
-      { property: "og:description", content: "Log meals and review daily calorie and macro totals." },
+      { property: "og:description", content: "Log meals and review daily calorie and macro totals, saved in this browser." },
     ],
   }),
   component: DiaryPage,
 });
 
 function DiaryPage() {
-  const { entries, selectedDate, setSelectedDate, removeEntry, openAdd, goals } = useDemo();
+  return (
+    <GuestGate>
+      <DiaryContent />
+    </GuestGate>
+  );
+}
+
+function DiaryContent() {
+  const { entries, selectedDate: sel, setSelectedDate, removeEntry, openAdd, goals, today } = useGuest();
+  const [removing, setRemoving] = useState<Set<string>>(() => new Set());
+  if (!sel || !today) return null;
+  const selectedDate = sel;
+  const remove = async (id: string, name: string) => {
+    if (removing.has(id)) return;
+    setRemoving((s) => new Set(s).add(id));
+    try {
+      await removeEntry(id);
+      toast(`Removed ${name}`);
+    } catch (err) {
+      toast.error(`Couldn't remove ${name}. ${describeStorageError(err).message}`);
+    } finally {
+      setRemoving((s) => {
+        const n = new Set(s);
+        n.delete(id);
+        return n;
+      });
+    }
+  };
   const day = entries.filter((e) => e.date === selectedDate);
   const total = totalForEntries(day);
   const d = parseISO(selectedDate);
@@ -33,7 +63,7 @@ function DiaryPage() {
       <div className="flex items-center justify-between gap-2">
         <Button variant="secondary" size="icon" className="rounded-full" aria-label="Previous day" onClick={() => shift(-1)}><ChevronLeft /></Button>
         <div className="text-center">
-          <h1 className="font-display text-2xl font-bold">{selectedDate === DEMO_TODAY ? "Today" : format(d, "EEEE")}</h1>
+          <h1 className="font-display text-2xl font-bold">{selectedDate === today ? "Today" : format(d, "EEEE")}</h1>
           <p className="text-sm text-muted-foreground" aria-live="polite">{format(d, "d MMMM yyyy")}</p>
         </div>
         <Button variant="secondary" size="icon" className="rounded-full" aria-label="Next day" onClick={() => shift(1)}><ChevronRight /></Button>
@@ -60,7 +90,7 @@ function DiaryPage() {
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="tabular font-bold">{fmtKcal(t.kcal)} <span className="text-xs font-medium text-muted-foreground">kcal</span></span>
-                  <Button size="sm" variant="secondary" className="rounded-full" onClick={() => openAdd("search", m)} aria-label={`Add food to ${MEAL_LABELS[m]}`}><Plus /> Add</Button>
+                  <Button size="sm" variant="secondary" className="rounded-full" onClick={() => openAdd("search", { date: addDestination("diary", today, selectedDate), meal: m })} aria-label={`Add food to ${MEAL_LABELS[m]}`}><Plus /> Add</Button>
                 </div>
               </header>
               {items.length === 0 ? (
@@ -78,7 +108,7 @@ function DiaryPage() {
                         </div>
                         <div className="flex shrink-0 items-center gap-1">
                           <span className="tabular text-sm font-bold">{fmtKcal(n.kcal)}</span>
-                          <Button size="icon" variant="ghost" className="text-muted-foreground hover:text-destructive" aria-label={`Remove ${e.food.name}`} onClick={() => { removeEntry(e.id); toast(`Removed ${e.food.name}`); }}><Trash2 /></Button>
+                          <Button size="icon" variant="ghost" className="text-muted-foreground hover:text-destructive" aria-label={`Remove ${e.food.name}`} disabled={removing.has(e.id)} onClick={() => void remove(e.id, e.food.name)}><Trash2 /></Button>
                         </div>
                       </li>
                     );
@@ -89,7 +119,7 @@ function DiaryPage() {
           );
         })}
       </div>
-      <DemoNotice />
+      <GuestNotice />
     </div>
   );
 }
