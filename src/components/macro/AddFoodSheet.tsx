@@ -1,4 +1,5 @@
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { format, parseISO } from "date-fns";
 import { ArrowLeft, Camera, PencilLine, Search } from "lucide-react";
 import { toast } from "sonner";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -8,12 +9,13 @@ import { Label } from "@/components/ui/label";
 import { FOODS } from "@/data/fixtures";
 import { fmtKcal, scaleNutrients } from "@/domain/nutrition";
 import { MEALS, MEAL_LABELS, type Food, type Meal } from "@/domain/types";
-import { useDemo } from "@/state/demo-store";
+import { useGuest, useOperationId } from "@/state/guest-store";
+import { describeStorageError } from "@/storage/guest-repository";
 import { validateManual, type ManualForm } from "./manual-validation";
-import { MacroInline, NutrientGrid } from "./MacroBits";
+import { GUEST_STORAGE_COPY, MacroInline, NutrientGrid } from "./MacroBits";
 
 export function AddFoodSheet() {
-  const { sheet, setSheetOpen, setSheetMode } = useDemo();
+  const { sheet, setSheetOpen, setSheetMode, today } = useGuest();
   const [selected, setSelected] = useState<Food | null>(null);
 
   useEffect(() => {
@@ -31,7 +33,10 @@ export function AddFoodSheet() {
       >
         <SheetHeader className="border-b border-border px-5 pb-4 pt-5 text-left">
           <SheetTitle className="font-display text-xl">{title}</SheetTitle>
-          <SheetDescription className="text-xs">Demo fixtures only · resets on refresh</SheetDescription>
+          <SheetDescription className="text-xs">
+            {sheet.date && <span className="block font-semibold text-foreground" data-testid="sheet-destination">Adding to {sheet.date === today ? "Today" : ""}{sheet.date === today ? " · " : ""}{format(parseISO(sheet.date), "EEE d MMM yyyy")}</span>}
+            {GUEST_STORAGE_COPY}
+          </SheetDescription>
         </SheetHeader>
         <div className="flex-1 overflow-y-auto px-5 py-4">
           {sheet.mode === "scan" && <ScanPlaceholder onManual={() => setSheetMode("manual")} onBack={() => setSheetMode("search")} />}
@@ -57,7 +62,7 @@ function FoodSearch({ onPick, onManual, onScan }: { onPick: (f: Food) => void; o
   return (
     <div className="space-y-4">
       <div>
-        <Label htmlFor="food-search" className="mb-1.5 block text-sm">Search foods</Label>
+        <Label htmlFor="food-search" className="mb-1.5 block text-sm">Search example foods</Label>
         <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
           <Input id="food-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="e.g. oats, salmon…" className="h-11 pl-9" autoComplete="off" />
@@ -108,8 +113,40 @@ function MealPicker({ value, onChange }: { value: Meal; onChange: (m: Meal) => v
   );
 }
 
+/** Await commit before success; keep form on failure; one in-flight submission at a time. */
+function useSubmit() {
+  const { addEntry, setSheetOpen, sheet, status } = useGuest();
+  const op = useOperationId();
+  const inFlight = useRef(false);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const submit = async (food: Food, grams: number, meal: Meal) => {
+    if (inFlight.current || !sheet.date) return;
+    inFlight.current = true;
+    setPending(true);
+    setError(null);
+    try {
+      await addEntry({ id: op.get(), date: sheet.date, meal, grams, food });
+      op.reset();
+      toast.success(`Added ${food.name} to ${MEAL_LABELS[meal]}`);
+      setSheetOpen(false);
+    } catch (e) {
+      setError(`Couldn't save this entry. ${describeStorageError(e).message}`);
+    } finally {
+      inFlight.current = false;
+      setPending(false);
+    }
+  };
+  return { submit, pending, error, disabled: pending || status !== "ready" || !sheet.date, resetOp: op.reset };
+}
+
+function SubmitError({ error }: { error: string | null }) {
+  return error ? <p role="alert" className="rounded-xl border border-destructive/60 px-3 py-2 text-sm text-destructive">{error}</p> : null;
+}
+
 function FoodDetail({ food, onBack }: { food: Food; onBack: () => void }) {
-  const { sheet, addEntry, setSheetOpen } = useDemo();
+  const { sheet, setSheetOpen } = useGuest();
+  const { submit, pending, error, disabled, resetOp } = useSubmit();
   const [grams, setGrams] = useState(String(food.defaultServingGrams));
   const [meal, setMeal] = useState<Meal>(sheet.meal);
   const id = useId();
@@ -123,32 +160,34 @@ function FoodDetail({ food, onBack }: { food: Food; onBack: () => void }) {
       onSubmit={(e) => {
         e.preventDefault();
         if (!valid) return;
-        addEntry(food, g, meal);
-        toast.success(`Added ${food.name} to ${MEAL_LABELS[meal]}`);
-        setSheetOpen(false);
+        void submit(food, g, meal);
       }}
+      aria-busy={pending}
     >
       <Button type="button" variant="ghost" size="sm" onClick={onBack} className="-ml-2"><ArrowLeft /> Back to search</Button>
       <div>
         <Label htmlFor={`${id}-g`} className="mb-1.5 block text-sm">Amount (grams)</Label>
-        <Input id={`${id}-g`} inputMode="decimal" type="number" min={0} step="any" value={grams} onChange={(e) => setGrams(e.target.value)} className="h-11" aria-invalid={!valid} aria-describedby={`${id}-err`} />
+        <Input id={`${id}-g`} inputMode="decimal" type="number" min={0} step="any" value={grams} onChange={(e) => { resetOp(); setGrams(e.target.value); }} className="h-11" aria-invalid={!valid} aria-describedby={`${id}-err`} />
         {!valid && <p id={`${id}-err`} className="mt-1 text-sm text-destructive">Enter a positive amount in grams.</p>}
       </div>
-      <MealPicker value={meal} onChange={setMeal} />
+      <MealPicker value={meal} onChange={(m) => { resetOp(); setMeal(m); }} />
       <div aria-live="polite">
         <p className="mb-2 text-sm font-medium text-muted-foreground">Nutrients for {valid ? g : 0}g</p>
         <NutrientGrid n={preview} />
       </div>
+      <SubmitError error={error} />
       <div className="flex gap-2">
         <Button type="button" variant="secondary" className="flex-1" onClick={() => setSheetOpen(false)}>Cancel</Button>
-        <Button type="submit" className="flex-1" disabled={!valid}>Add to diary</Button>
+        <Button type="submit" className="flex-1" disabled={!valid || disabled}>{pending ? "Saving…" : "Add to diary"}</Button>
       </div>
     </form>
   );
 }
 
 function ManualEntry({ onBack }: { onBack: () => void }) {
-  const { sheet, addEntry, setSheetOpen } = useDemo();
+  const { sheet, setSheetOpen } = useGuest();
+  const { submit, pending, error, disabled, resetOp } = useSubmit();
+  const foodId = useRef<string | null>(null);
   const [form, setForm] = useState<ManualForm>({ name: "", grams: "100", kcal: "", protein: "", carbs: "", fat: "" });
   const [meal, setMeal] = useState<Meal>(sheet.meal);
   const [touched, setTouched] = useState(false);
@@ -161,7 +200,7 @@ function ManualEntry({ onBack }: { onBack: () => void }) {
       <Input
         id={`${id}-${k}`}
         value={form[k]}
-        onChange={(e) => setForm({ ...form, [k]: e.target.value })}
+        onChange={(e) => { resetOp(); foodId.current = null; setForm({ ...form, [k]: e.target.value }); }}
         aria-invalid={touched && !!errors[k]}
         aria-describedby={errors[k] ? `${id}-${k}-err` : undefined}
         className="h-11"
@@ -180,10 +219,10 @@ function ManualEntry({ onBack }: { onBack: () => void }) {
         e.preventDefault();
         setTouched(true);
         if (!food || grams === null) return;
-        addEntry(food, grams, meal);
-        toast.success(`Added ${food.name} to ${MEAL_LABELS[meal]}`);
-        setSheetOpen(false);
+        // UUID assigned once at submission and kept for retries of this same entry.
+        void submit({ ...food, id: (foodId.current ??= crypto.randomUUID()) }, grams, meal);
       }}
+      aria-busy={pending}
     >
       <Button type="button" variant="ghost" size="sm" onClick={onBack} className="-ml-2"><ArrowLeft /> Back to search</Button>
       {field("name", "Food name", { autoComplete: "off" })}
@@ -195,16 +234,17 @@ function ManualEntry({ onBack }: { onBack: () => void }) {
         {field("carbs", "Carbs (g)", num)}
         {field("fat", "Fat (g)", num)}
       </div>
-      <MealPicker value={meal} onChange={setMeal} />
+      <MealPicker value={meal} onChange={(m) => { resetOp(); setMeal(m); }} />
       {food && grams !== null && (
         <div aria-live="polite">
           <p className="mb-2 text-sm font-medium text-muted-foreground">Nutrients for {grams}g</p>
           <NutrientGrid n={scaleNutrients(food.per100g, grams)} />
         </div>
       )}
+      <SubmitError error={error} />
       <div className="flex gap-2">
         <Button type="button" variant="secondary" className="flex-1" onClick={() => setSheetOpen(false)}>Cancel</Button>
-        <Button type="submit" className="flex-1">Add entry</Button>
+        <Button type="submit" className="flex-1" disabled={disabled}>{pending ? "Saving…" : "Add entry"}</Button>
       </div>
     </form>
   );
@@ -217,9 +257,9 @@ function ScanPlaceholder({ onManual, onBack }: { onManual: () => void; onBack: (
         <Camera className="h-9 w-9 text-accent-foreground" aria-hidden />
       </div>
       <div>
-        <p className="inline-block rounded-full bg-accent px-3 py-1 text-xs font-bold uppercase tracking-wider text-accent-foreground">Coming soon — demo placeholder</p>
+        <p className="inline-block rounded-full bg-accent px-3 py-1 text-xs font-bold uppercase tracking-wider text-accent-foreground">Coming soon</p>
         <p className="mx-auto mt-3 max-w-sm text-sm text-muted-foreground">
-          Meal scanning isn't available in this prototype. No camera access, photo upload or AI analysis happens here.
+          Meal scanning isn't available yet. No camera access, photo upload or AI analysis happens here.
         </p>
       </div>
       <div className="flex flex-col gap-2 sm:flex-row">
