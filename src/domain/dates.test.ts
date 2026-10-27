@@ -1,18 +1,18 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { addDestination, isValidDateKey, localDateKey, msUntilNextLocalMidnight } from "./dates";
 
-const originalTZ = process.env.TZ;
+const originalTZ = process.env["TZ"];
 afterEach(() => {
-  process.env.TZ = originalTZ;
+  process.env["TZ"] = originalTZ;
 });
 
 describe("local dates", () => {
   it("uses the local calendar date, not UTC, across the UTC boundary", () => {
-    process.env.TZ = "Pacific/Auckland";
+    process.env["TZ"] = "Pacific/Auckland";
     const d = new Date("2026-10-26T12:30:00Z"); // 01:30 on the 27th in Auckland
     expect(d.toISOString().slice(0, 10)).toBe("2026-10-26");
     expect(localDateKey(d)).toBe("2026-10-27");
-    process.env.TZ = "America/Los_Angeles";
+    process.env["TZ"] = "America/Los_Angeles";
     expect(localDateKey(new Date("2026-10-27T03:00:00Z"))).toBe("2026-10-26");
   });
   it("validates real calendar dates only", () => {

@@ -13,7 +13,7 @@ export function localDateKey(d: Date): string {
 /** True for a real calendar date in YYYY-MM-DD form (rejects 2026-02-30 etc.). */
 export function isValidDateKey(s: unknown): s is string {
   if (typeof s !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
-  const [y, m, d] = s.split("-").map(Number);
+  const [y = NaN, m = NaN, d = NaN] = s.split("-").map(Number);
   const dt = new Date(y, m - 1, d);
   return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
 }

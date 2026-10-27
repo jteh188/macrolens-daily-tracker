@@ -117,7 +117,7 @@ describe("GuestStoreProvider", () => {
     fireEvent.click(submit);
     fireEvent.click(submit);
     await waitFor(() => expect(screen.getByTestId("count")).toHaveTextContent("1"));
-    const [rec] = await h.inspect().diaryEntries.toArray();
+    const rec = (await h.inspect().diaryEntries.toArray())[0]!;
     expect(rec.date).toBe("2026-10-26");
     expect(rec.food.id).toMatch(/^[0-9a-f-]{36}$/);
     expect(rec.food.per100g).toEqual({ kcal: 380, protein: 13, carbs: 60, fat: 7 });

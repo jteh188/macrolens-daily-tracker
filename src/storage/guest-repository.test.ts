@@ -72,10 +72,11 @@ describe("B: snapshot persistence", () => {
     const again = s.client();
     const snap = await again.repo.readSnapshot();
     expect(snap.entries).toHaveLength(1);
-    expect(snap.entries[0].grams).toBe(150);
-    expect(snap.entries[0].food.per100g).toEqual({ kcal: 380, protein: 13, carbs: 60, fat: 7 });
-    expect(snap.entries[0].food.name).toBe("Test bar");
-    expect(roundNutrients(entryNutrients(snap.entries[0]))).toEqual({ kcal: 570, protein: 19.5, carbs: 90, fat: 10.5 });
+    const first = snap.entries[0]!;
+    expect(first.grams).toBe(150);
+    expect(first.food.per100g).toEqual({ kcal: 380, protein: 13, carbs: 60, fat: 7 });
+    expect(first.food.name).toBe("Test bar");
+    expect(roundNutrients(entryNutrients(first))).toEqual({ kcal: 570, protein: 19.5, carbs: 90, fat: 10.5 });
   });
 });
 
@@ -150,6 +151,7 @@ describe("E: atomic failures", () => {
     await expect(repo.clearGuestData()).rejects.toThrow();
     const snap = await repo.readSnapshot();
     expect(snap.entries).toHaveLength(1);
+    const first = snap.entries[0]!;
     expect(snap.goals.kcal).toBe(1500);
   });
   it("add/delete/save failures reject and leave data unchanged", async () => {
