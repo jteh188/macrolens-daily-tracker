@@ -37,7 +37,9 @@ function Probe() {
   return (
     <div>
       <p data-testid="status">{g.status}</p>
-      <p data-testid="entries">{g.entries.map((e) => `${e.food.name}:${e.grams}:${e.date}`).join("|")}</p>
+      <p data-testid="entries">
+        {g.entries.map((e) => `${e.food.name}:${e.grams}:${e.date}`).join("|")}
+      </p>
       <p data-testid="foods">{g.customFoods.length}</p>
       <button onClick={() => g.openAdd("manual", { date: "2026-10-20", meal: "lunch" })}>
         open manual
@@ -114,7 +116,9 @@ describe("My foods", () => {
     fireEvent.click(screen.getByRole("button", { name: "Add entry" }));
     await waitFor(() => expect(screen.getByTestId("foods")).toHaveTextContent("1"));
     await openMyFoods();
-    fireEvent.click(within(await screen.findByRole("list", { name: "My foods results" })).getByText("Gone"));
+    fireEvent.click(
+      within(await screen.findByRole("list", { name: "My foods results" })).getByText("Gone"),
+    );
     await screen.findByLabelText("Amount (grams)");
     const other = createDb();
     const repo = createGuestRepository(other);

@@ -212,7 +212,11 @@ describe("E: atomic failures", () => {
     await repo.addEntry(entry());
     await repo.saveGoals({ kcal: 1500, protein: 1, carbs: 1, fat: 1 });
     await repo.clearGuestData();
-    expect(await repo.readSnapshot()).toEqual({ entries: [], goals: DEFAULT_GOALS, customFoods: [] });
+    expect(await repo.readSnapshot()).toEqual({
+      entries: [],
+      goals: DEFAULT_GOALS,
+      customFoods: [],
+    });
     expect(await db.meta.get("initialization")).toEqual(marker);
   });
 });
@@ -347,7 +351,14 @@ describe("I: failures and integrity", () => {
     db.on("versionchange", onChange);
     const Dexie = (await import("dexie")).default;
     const newer = new Dexie(s.name);
-    newer.version(3).stores({ diaryEntries: "id, date, [date+meal]", settings: "id", meta: "key", customFoods: "id" });
+    newer
+      .version(3)
+      .stores({
+        diaryEntries: "id, date, [date+meal]",
+        settings: "id",
+        meta: "key",
+        customFoods: "id",
+      });
     await newer.open();
     expect(onChange).toHaveBeenCalled();
     expect(db.isOpen()).toBe(false);

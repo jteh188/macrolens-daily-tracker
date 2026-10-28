@@ -123,13 +123,16 @@ describe("3–6: saving manual foods", () => {
     await repo.addEntry(e, { saveToLibrary: true });
     expect(await counts(db)).toEqual({ foods: 1, entries: 1 });
     await expect(
-      repo.addEntry({ ...e, id: crypto.randomUUID(), food: { ...e.food, name: "Other" } }, {
-        saveToLibrary: true,
-      }),
+      repo.addEntry(
+        { ...e, id: crypto.randomUUID(), food: { ...e.food, name: "Other" } },
+        {
+          saveToLibrary: true,
+        },
+      ),
     ).rejects.toMatchObject({ name: "ValidationError" });
-    await expect(repo.addEntry({ ...e, grams: 1 }, { saveToLibrary: true })).rejects.toMatchObject(
-      { name: "ValidationError" },
-    );
+    await expect(repo.addEntry({ ...e, grams: 1 }, { saveToLibrary: true })).rejects.toMatchObject({
+      name: "ValidationError",
+    });
     expect(await counts(db)).toEqual({ foods: 1, entries: 1 });
   });
 
@@ -176,7 +179,13 @@ describe("7–10: logging and deleting saved foods", () => {
     await repo.initializeGuest();
     const f = manualFood();
     await repo.addEntry(entryFor(f), { saveToLibrary: true });
-    await repo.logSavedFood({ entryId: "x", foodId: f.id, date: "2026-10-26", meal: "lunch", grams: 30 });
+    await repo.logSavedFood({
+      entryId: "x",
+      foodId: f.id,
+      date: "2026-10-26",
+      meal: "lunch",
+      grams: 30,
+    });
     const before = await repo.readSnapshot();
     const spy = vi.spyOn(db.diaryEntries, "delete");
     await repo.removeCustomFood(f.id);
@@ -196,12 +205,16 @@ describe("7–10: logging and deleting saved foods", () => {
     await b.repo.initializeGuest();
     const f = manualFood();
     await a.repo.addEntry(entryFor(f), { saveToLibrary: true });
-    const done = { entryId: "done", foodId: f.id, date: "2026-10-26", meal: "lunch" as const, grams: 40 };
+    const done = {
+      entryId: "done",
+      foodId: f.id,
+      date: "2026-10-26",
+      meal: "lunch" as const,
+      grams: 40,
+    };
     await a.repo.logSavedFood(done);
     await b.repo.removeCustomFood(f.id);
-    const err = await a.repo
-      .logSavedFood({ ...done, entryId: "new" })
-      .catch((e: unknown) => e);
+    const err = await a.repo.logSavedFood({ ...done, entryId: "new" }).catch((e: unknown) => e);
     expect(describeStorageError(err).kind).toBe("food-missing");
     await a.repo.logSavedFood(done); // retry of committed op
     expect(await counts(a.db)).toEqual({ foods: 0, entries: 2 });
@@ -212,7 +225,13 @@ describe("7–10: logging and deleting saved foods", () => {
     await repo.initializeGuest();
     const f = manualFood();
     await repo.addEntry(entryFor(f), { saveToLibrary: true });
-    const input = { entryId: "m", foodId: f.id, date: "2026-10-26", meal: "lunch" as const, grams: 10 };
+    const input = {
+      entryId: "m",
+      foodId: f.id,
+      date: "2026-10-26",
+      meal: "lunch" as const,
+      grams: 10,
+    };
     const p = repo.logSavedFood(input);
     input.grams = 999;
     await p;
@@ -231,7 +250,11 @@ describe("11: clear guest data", () => {
     expect(await counts(db)).toEqual({ foods: 1, entries: 1 });
     expect((await repo.readSnapshot()).goals.kcal).toBe(1800);
     await repo.clearGuestData();
-    expect(await repo.readSnapshot()).toEqual({ entries: [], customFoods: [], goals: DEFAULT_GOALS });
+    expect(await repo.readSnapshot()).toEqual({
+      entries: [],
+      customFoods: [],
+      goals: DEFAULT_GOALS,
+    });
     expect(await db.meta.count()).toBe(1);
   });
 });
@@ -247,7 +270,9 @@ describe("12: validation and integrity", () => {
       manualFood({ isCustom: undefined }),
     ];
     for (const f of bad)
-      await expect(repo.addEntry(entryFor(f, { grams: 10 }), { saveToLibrary: true })).rejects.toMatchObject({
+      await expect(
+        repo.addEntry(entryFor(f, { grams: 10 }), { saveToLibrary: true }),
+      ).rejects.toMatchObject({
         name: "ValidationError",
       });
     await expect(
