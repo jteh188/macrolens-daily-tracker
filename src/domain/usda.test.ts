@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  sanitizeFailure,
+  usdaReference,
   USDA_PAGE_SIZE,
   mapNutrients,
   normalizeDetail,
