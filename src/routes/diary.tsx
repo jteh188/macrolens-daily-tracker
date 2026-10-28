@@ -1,9 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { addDays, format, parseISO } from "date-fns";
-import { ChevronLeft, ChevronRight, Plus, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { EditDiaryEntrySheet } from "@/components/macro/EditDiaryEntrySheet";
+import type { DiaryEntryRecord } from "@/storage/db";
 import { GuestGate } from "@/components/macro/GuestGate";
 import { GuestNotice, MacroInline, NutrientGrid } from "@/components/macro/MacroBits";
 import { addDestination } from "@/domain/dates";
@@ -49,6 +51,15 @@ function DiaryContent() {
     today,
   } = useGuest();
   const [removing, setRemoving] = useState<Set<string>>(() => new Set());
+  const [editing, setEditing] = useState<DiaryEntryRecord | null>(null);
+  const opener = useRef<HTMLElement | null>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const returnFocus = () => {
+    const el = opener.current;
+    opener.current = null;
+    if (el && el.isConnected) el.focus();
+    else heading.current?.focus();
+  };
   if (!sel || !today) return null;
   const selectedDate = sel;
   const remove = async (id: string, name: string) => {
@@ -85,7 +96,7 @@ function DiaryContent() {
           <ChevronLeft />
         </Button>
         <div className="text-center">
-          <h1 className="font-display text-2xl font-bold">
+          <h1 ref={heading} tabIndex={-1} className="font-display text-2xl font-bold outline-none">
             {selectedDate === today ? "Today" : format(d, "EEEE")}
           </h1>
           <p className="text-sm text-muted-foreground" aria-live="polite">
@@ -176,6 +187,18 @@ function DiaryContent() {
                           <Button
                             size="icon"
                             variant="ghost"
+                            className="text-muted-foreground hover:text-foreground"
+                            aria-label={`Edit ${e.food.name}`}
+                            onClick={(ev) => {
+                              opener.current = ev.currentTarget;
+                              setEditing(e);
+                            }}
+                          >
+                            <Pencil />
+                          </Button>
+                          <Button
+                            size="icon"
+                            variant="ghost"
                             className="text-muted-foreground hover:text-destructive"
                             aria-label={`Remove ${e.food.name}`}
                             disabled={removing.has(e.id)}
@@ -194,6 +217,11 @@ function DiaryContent() {
         })}
       </div>
       <GuestNotice />
+      <EditDiaryEntrySheet
+        entry={editing}
+        onClose={() => setEditing(null)}
+        returnFocus={returnFocus}
+      />
     </div>
   );
 }

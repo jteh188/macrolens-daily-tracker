@@ -33,6 +33,14 @@ export class NewerSchemaError extends Error {
 export class NotInitializedError extends Error {
   override name = "NotInitializedError";
 }
+/** The entry being edited no longer exists (deleted or cleared). Never recreated. */
+export class EntryMissingError extends Error {
+  override name = "EntryMissingError";
+}
+/** The entry changed since the edit opened and differs from the intended result. Never overwritten. */
+export class EntryConflictError extends Error {
+  override name = "EntryConflictError";
+}
 
 const isFiniteNum = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n);
 const isEpoch = (n: unknown): n is number => Number.isSafeInteger(n) && (n as number) >= 0;
@@ -128,6 +136,22 @@ const sameEntry = (a: DiaryEntry, b: DiaryEntry) =>
   a.meal === b.meal &&
   a.grams === b.grams &&
   JSON.stringify(pickFood(a.food)) === JSON.stringify(pickFood(b.food));
+
+/** Compares every persisted field explicitly (not object identity). */
+export const sameEntryRecord = (a: DiaryEntryRecord, b: DiaryEntryRecord) =>
+  a.id === b.id && a.createdAt === b.createdAt && sameEntry(a, b);
+
+export interface EntryChanges {
+  grams: number;
+  meal: Meal;
+  date: string;
+}
+export interface UpdateEntryInput {
+  id: string;
+  /** Copy of the saved record as it was when the edit opened. */
+  expected: DiaryEntryRecord;
+  changes: EntryChanges;
+}
 
 export interface GuestSnapshot {
   entries: DiaryEntryRecord[];
@@ -240,6 +264,59 @@ export function createGuestRepository(db: MacroLensDB, now: () => number = Date.
       );
     },
 
+    /**
+     * Conditionally edit grams/meal/date of one entry, preserving id, createdAt and food snapshot.
+     * Succeeds without writing if the entry already equals the intended result (safe retry).
+     */
+    updateEntry: (input: UpdateEntryInput) => {
+      const id = input?.id;
+      if (typeof id !== "string" || !id)
+        return Promise.reject(new ValidationError("Entry id missing."));
+      const ex = input.expected;
+      if (!ex || typeof ex !== "object" || ex.id !== id)
+        return Promise.reject(new ValidationError("Expected entry does not match id."));
+      const ep = recordProblem(ex);
+      if (ep) return Promise.reject(new ValidationError(`Expected entry invalid: ${ep}.`));
+      const c = input.changes;
+      if (!c || typeof c !== "object")
+        return Promise.reject(new ValidationError("Changes missing."));
+      // Copy everything now so later caller mutation can't affect the queued write.
+      const expected: DiaryEntryRecord = {
+        id: ex.id,
+        date: ex.date,
+        meal: ex.meal,
+        grams: ex.grams,
+        food: pickFood(ex.food),
+        createdAt: ex.createdAt,
+      };
+      const intended: DiaryEntryRecord = {
+        ...expected,
+        food: pickFood(expected.food),
+        grams: c.grams,
+        meal: c.meal,
+        date: c.date,
+      };
+      const ip = entryProblem(intended);
+      if (ip) return Promise.reject(new ValidationError(`Entry rejected: ${ip}.`));
+      return serial(() =>
+        db.transaction("rw", db.diaryEntries, db.meta, async () => {
+          await requireMarker();
+          const current = await db.diaryEntries.get(id);
+          if (!current) throw new EntryMissingError("Entry is no longer available.");
+          const p = recordProblem(current);
+          if (p) throw new IntegrityError(`Stored diary entry problem: ${p}.`);
+          if (sameEntryRecord(current, intended)) return;
+          if (!sameEntryRecord(current, expected))
+            throw new EntryConflictError("Entry changed since editing began.");
+          await db.diaryEntries.update(id, {
+            grams: intended.grams,
+            meal: intended.meal,
+            date: intended.date,
+          });
+        }),
+      );
+    },
+
     saveGoals: (goals: Goals) => {
       const p = goalsProblem(goals);
       if (p) return Promise.reject(new ValidationError(`Goals rejected: ${p}.`));
@@ -280,6 +357,8 @@ export type StorageErrorKind =
   | "version-change"
   | "integrity"
   | "validation"
+  | "missing"
+  | "conflict"
   | "unknown";
 
 /** Map storage failures to user-facing messages. Never includes diary contents. */
@@ -292,6 +371,14 @@ export function describeStorageError(err: unknown): { kind: StorageErrorKind; me
       kind: "integrity",
       message:
         "Saved guest data in this browser looks damaged or incomplete. Nothing was deleted. Try again, or clear site data for this site in your browser settings to start over.",
+    };
+  if (has("EntryMissingError"))
+    return { kind: "missing", message: "This entry is no longer available." };
+  if (has("EntryConflictError"))
+    return {
+      kind: "conflict",
+      message:
+        "This entry changed in another tab. Reload the saved entry, then make your changes again.",
     };
   if (has("ValidationError"))
     return {

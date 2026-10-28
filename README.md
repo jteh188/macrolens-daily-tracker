@@ -1,6 +1,12 @@
 # MacroLens Daily Tracker
 
-## Current milestone: 2.1 — browser-local guest storage
+## Current milestone: 2.2 — edit saved diary entries
+
+- Diary: each entry has a separate **Edit** button. The edit sheet changes only grams, meal and date; the saved food (name, brand, per-100g values, default serving) is read-only and never replaced.
+- Changes save only after the browser commits them. If another tab changes the entry, the sheet shows "This entry changed in another tab." with "Reload saved entry"; if it was deleted or cleared, "This entry is no longer available." and nothing is recreated.
+- Storage schema is unchanged (`macrolens-guest` version 1).
+
+## Previous milestone: 2.1 — browser-local guest storage
 
 MacroLens saves a guest diary and goals in this browser using IndexedDB (via Dexie). Guest data is saved in this browser. It is not synced or backed up. Clearing site data removes it.
 

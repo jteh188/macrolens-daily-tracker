@@ -163,9 +163,19 @@ function FoodSearch({
   );
 }
 
-function MealPicker({ value, onChange }: { value: Meal; onChange: (m: Meal) => void }) {
+export function MealPicker({
+  value,
+  onChange,
+  name = "meal",
+  disabled,
+}: {
+  value: Meal;
+  onChange: (m: Meal) => void;
+  name?: string;
+  disabled?: boolean;
+}) {
   return (
-    <fieldset>
+    <fieldset disabled={disabled}>
       <legend className="mb-1.5 text-sm font-medium">Meal</legend>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {MEALS.map((m) => (
@@ -175,7 +185,7 @@ function MealPicker({ value, onChange }: { value: Meal; onChange: (m: Meal) => v
           >
             <input
               type="radio"
-              name="meal"
+              name={name}
               value={m}
               checked={value === m}
               onChange={() => onChange(m)}
