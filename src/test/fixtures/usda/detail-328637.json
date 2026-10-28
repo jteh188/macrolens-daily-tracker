@@ -1,0 +1,97 @@
+{
+  "fdcId": 328637,
+  "description": "Cheese, cheddar",
+  "dataType": "Foundation",
+  "publicationDate": "4/1/2019",
+  "foodPortions": [
+    {
+      "gramWeight": 17.00000000,
+      "amount": 1.00000000,
+      "modifier": null,
+      "portionDescription": null,
+      "measureUnit": {
+        "name": "slice"
+      }
+    },
+    {
+      "gramWeight": 105.00000000,
+      "amount": 1.00000000,
+      "modifier": null,
+      "portionDescription": "shredded",
+      "measureUnit": {
+        "name": "cup"
+      }
+    },
+    {
+      "gramWeight": 30.00000000,
+      "amount": 1.00000000,
+      "modifier": null,
+      "portionDescription": null,
+      "measureUnit": {
+        "name": "RACC"
+      }
+    }
+  ],
+  "foodNutrients": [
+    {
+      "type": "FoodNutrient",
+      "nutrient": {
+        "id": 1008,
+        "number": "208",
+        "name": "Energy",
+        "unitName": "kcal"
+      },
+      "amount": 408.00000000
+    },
+    {
+      "type": "FoodNutrient",
+      "nutrient": {
+        "id": 1062,
+        "number": "268",
+        "name": "Energy",
+        "unitName": "kJ"
+      },
+      "amount": 1710.00000000
+    },
+    {
+      "type": "FoodNutrient",
+      "nutrient": {
+        "id": 1003,
+        "number": "203",
+        "name": "Protein",
+        "unitName": "g"
+      },
+      "amount": 23.30000000
+    },
+    {
+      "type": "FoodNutrient",
+      "nutrient": {
+        "id": 1004,
+        "number": "204",
+        "name": "Total lipid (fat)",
+        "unitName": "g"
+      },
+      "amount": 34.00000000
+    },
+    {
+      "type": "FoodNutrient",
+      "nutrient": {
+        "id": 1085,
+        "number": "298",
+        "name": "Total fat (NLEA)",
+        "unitName": "g"
+      },
+      "amount": 29.00000000
+    },
+    {
+      "type": "FoodNutrient",
+      "nutrient": {
+        "id": 1005,
+        "number": "205",
+        "name": "Carbohydrate, by difference",
+        "unitName": "g"
+      },
+      "amount": 2.44000000
+    }
+  ]
+}

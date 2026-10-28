@@ -1,0 +1,102 @@
+{
+  "fdcId": 2057648,
+  "description": "CHEDDAR CHEESE",
+  "dataType": "Branded",
+  "publicationDate": "10/28/2021",
+  "brandOwner": "Grafton Village Cheese Co, LLC",
+  "brandName": "GRAFTON VILLAGE",
+  "servingSize": 28.00000000,
+  "servingSizeUnit": "g",
+  "householdServingFullText": "1 ONZ",
+  "labelNutrients": {
+    "fat": {
+      "value": 8.00
+    },
+    "saturatedFat": {
+      "value": 6.00
+    },
+    "transFat": {
+      "value": 0.000
+    },
+    "cholesterol": {
+      "value": 24.9
+    },
+    "sodium": {
+      "value": 190
+    },
+    "carbohydrates": {
+      "value": 1.00
+    },
+    "fiber": {
+      "value": 0.000
+    },
+    "sugars": {
+      "value": 0.000
+    },
+    "protein": {
+      "value": 6.00
+    },
+    "calcium": {
+      "value": 200
+    },
+    "iron": {
+      "value": 0.000
+    },
+    "calories": {
+      "value": 110
+    }
+  },
+  "foodPortions": [],
+  "foodNutrients": [
+    {
+      "type": "FoodNutrient",
+      "nutrient": {
+        "id": 1004,
+        "number": "204",
+        "name": "Total lipid (fat)",
+        "unitName": "g"
+      },
+      "amount": 28.57000000
+    },
+    {
+      "type": "FoodNutrient",
+      "nutrient": {
+        "id": 1008,
+        "number": "208",
+        "name": "Energy",
+        "unitName": "kcal"
+      },
+      "amount": 393.00000000
+    },
+    {
+      "type": "FoodNutrient",
+      "nutrient": {
+        "id": 1079,
+        "number": "291",
+        "name": "Fiber, total dietary",
+        "unitName": "g"
+      },
+      "amount": 0E-8
+    },
+    {
+      "type": "FoodNutrient",
+      "nutrient": {
+        "id": 1005,
+        "number": "205",
+        "name": "Carbohydrate, by difference",
+        "unitName": "g"
+      },
+      "amount": 3.57000000
+    },
+    {
+      "type": "FoodNutrient",
+      "nutrient": {
+        "id": 1003,
+        "number": "203",
+        "name": "Protein",
+        "unitName": "g"
+      },
+      "amount": 21.43000000
+    }
+  ]
+}
