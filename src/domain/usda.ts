@@ -286,7 +286,14 @@ export function normalizeDetail(
   const mapped = mapNutrients(json.foodNutrients);
   if (!mapped.ok) problems.push(...mapped.problems);
   if (problems.length || !mapped.ok)
-    return { ok: true, status: "incomplete", fdcId: expectedFdcId, description, dataType, problems };
+    return {
+      ok: true,
+      status: "incomplete",
+      fdcId: expectedFdcId,
+      description,
+      dataType,
+      problems,
+    };
   const brand = cleanText(json.brandName) ?? cleanText(json.brandOwner);
   const source: FoodSource = { provider: "usda", fdcId: expectedFdcId, dataType, retrievedAt };
   const food: Food = {

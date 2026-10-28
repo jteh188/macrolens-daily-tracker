@@ -30,14 +30,25 @@ import { useGuest, useOperationId } from "@/state/guest-context";
 import { describeStorageError } from "@/storage/guest-repository";
 import { validateManual, type ManualForm } from "./manual-validation";
 import { GUEST_STORAGE_COPY, MacroInline, NutrientGrid } from "./MacroBits";
+import { UsdaAttribution, UsdaDetailStatus, UsdaSearchPanel } from "./UsdaSearch";
+import { useUsdaSearch, type UsdaSearchController } from "./use-usda-search";
 
 export function AddFoodSheet() {
   const { sheet, setSheetOpen, setSheetMode, today } = useGuest();
   const [selected, setSelected] = useState<Food | null>(null);
+  const [tab, setTab] = useState<FoodTab>("examples");
+  const usda = useUsdaSearch();
+  const { reset: resetUsda } = usda;
 
   useEffect(() => {
-    if (!sheet.open) setSelected(null);
-  }, [sheet.open]);
+    if (!sheet.open) {
+      setSelected(null);
+      setTab("examples");
+      resetUsda();
+    }
+  }, [sheet.open, resetUsda]);
+  const usdaFood = usda.detail.status === "ready" ? usda.detail.food : null;
+  const usdaBusy = usda.detail.status !== "idle" && usda.detail.status !== "ready";
 
   const title =
     sheet.mode === "scan"
@@ -46,7 +57,9 @@ export function AddFoodSheet() {
         ? "Manual entry"
         : selected
           ? selected.name
-          : "Add food";
+          : usdaFood
+            ? usdaFood.name
+            : "Add food";
 
   return (
     <Sheet open={sheet.open} onOpenChange={setSheetOpen}>
@@ -78,8 +91,15 @@ export function AddFoodSheet() {
           {sheet.mode === "search" &&
             (selected ? (
               <FoodDetail food={selected} onBack={() => setSelected(null)} />
+            ) : usdaFood ? (
+              <FoodDetail key={usdaFood.id} food={usdaFood} onBack={usda.closeDetail} />
+            ) : usdaBusy ? (
+              <UsdaDetailStatus ctl={usda} onManual={() => setSheetMode("manual")} />
             ) : (
               <FoodSearch
+                tab={tab}
+                setTab={setTab}
+                usda={usda}
                 onPick={setSelected}
                 onManual={() => setSheetMode("manual")}
                 onScan={() => setSheetMode("scan")}
@@ -91,20 +111,25 @@ export function AddFoodSheet() {
   );
 }
 
-type FoodTab = "examples" | "mine";
+type FoodTab = "examples" | "mine" | "usda";
 
 function FoodSearch({
+  tab,
+  setTab,
+  usda,
   onPick,
   onManual,
   onScan,
 }: {
+  tab: FoodTab;
+  setTab: (t: FoodTab) => void;
+  usda: UsdaSearchController;
   onPick: (f: Food) => void;
   onManual: () => void;
   onScan: () => void;
 }) {
   const { customFoods, status, error, retry } = useGuest();
   const [q, setQ] = useState("");
-  const [tab, setTab] = useState<FoodTab>("examples");
   const t = q.trim().toLowerCase();
   const examples = useMemo(
     () => (t ? FOODS.filter((f) => f.name.toLowerCase().includes(t)) : FOODS),
@@ -116,25 +141,6 @@ function FoodSearch({
   );
   return (
     <div className="space-y-4">
-      <div>
-        <Label htmlFor="food-search" className="mb-1.5 block text-sm">
-          Search foods
-        </Label>
-        <div className="relative">
-          <Search
-            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-            aria-hidden
-          />
-          <Input
-            id="food-search"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="e.g. oats, salmon…"
-            className="h-11 pl-9"
-            autoComplete="off"
-          />
-        </div>
-      </div>
       <div className="flex gap-2">
         <Button variant="secondary" size="sm" onClick={onManual}>
           <PencilLine /> Manual entry
@@ -144,10 +150,35 @@ function FoodSearch({
         </Button>
       </div>
       <Tabs value={tab} onValueChange={(v) => setTab(v as FoodTab)}>
-        <TabsList className="grid w-full grid-cols-2">
+        <TabsList className="grid w-full grid-cols-3">
           <TabsTrigger value="examples">Example foods</TabsTrigger>
           <TabsTrigger value="mine">My foods</TabsTrigger>
+          <TabsTrigger value="usda">USDA</TabsTrigger>
         </TabsList>
+        <TabsContent value="usda" className="mt-3">
+          <UsdaSearchPanel ctl={usda} onManual={onManual} />
+        </TabsContent>
+        {tab !== "usda" && (
+          <div className="mt-3">
+            <Label htmlFor="food-search" className="mb-1.5 block text-sm">
+              Search foods
+            </Label>
+            <div className="relative">
+              <Search
+                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                aria-hidden
+              />
+              <Input
+                id="food-search"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="e.g. oats, salmon…"
+                className="h-11 pl-9"
+                autoComplete="off"
+              />
+            </div>
+          </div>
+        )}
         <TabsContent value="examples" className="mt-3">
           {examples.length === 0 ? (
             <EmptyFoods q={q} onManual={onManual} />
@@ -426,7 +457,7 @@ function FoodDetail({ food, onBack }: { food: Food; onBack: () => void }) {
       aria-busy={pending}
     >
       <Button type="button" variant="ghost" size="sm" onClick={onBack} className="-ml-2">
-        <ArrowLeft /> Back to search
+        <ArrowLeft /> {food.source ? "Back to results" : "Back to search"}
       </Button>
       <div>
         <Label htmlFor={`${id}-g`} className="mb-1.5 block text-sm">
@@ -466,6 +497,15 @@ function FoodDetail({ food, onBack }: { food: Food; onBack: () => void }) {
         </p>
         <NutrientGrid n={preview} />
       </div>
+      {food.source && (
+        <div className="space-y-1">
+          <p className="text-xs text-muted-foreground">
+            {food.source.dataType} · values per 100 g · default serving{" "}
+            {fmtG(food.defaultServingGrams)}
+          </p>
+          <UsdaAttribution fdcId={food.source.fdcId} />
+        </div>
+      )}
       {deleted && (
         <p
           role="alert"

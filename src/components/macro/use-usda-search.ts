@@ -12,7 +12,9 @@ import type { Food, UsdaDataType } from "@/domain/types";
 import { getUsdaFood, searchUsdaFoods } from "@/lib/usda.functions";
 
 export interface UsdaApi {
-  search: (a: { data: { query: string; page: number; dataType: UsdaTypeFilter } }) => Promise<UsdaSearchResult>;
+  search: (a: {
+    data: { query: string; page: number; dataType: UsdaTypeFilter };
+  }) => Promise<UsdaSearchResult>;
   details: (a: { data: { fdcId: number } }) => Promise<UsdaDetailResult>;
 }
 const defaultApi: UsdaApi = { search: searchUsdaFoods, details: getUsdaFood };
@@ -29,7 +31,14 @@ export type UsdaSearchState =
       totalHits: number;
       items: UsdaSearchItem[];
     }
-  | { status: "error"; kind: UsdaErrorKind; message: string; query: string; dataType: UsdaTypeFilter; page: number };
+  | {
+      status: "error";
+      kind: UsdaErrorKind;
+      message: string;
+      query: string;
+      dataType: UsdaTypeFilter;
+      page: number;
+    };
 
 export type UsdaDetailState =
   | { status: "idle" }

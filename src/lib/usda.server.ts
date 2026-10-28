@@ -85,7 +85,11 @@ export function createUsdaGateway(opts: GatewayOptions = {}) {
     try {
       const res = await doFetch(`${USDA_BASE}${path}`, {
         ...init,
-        headers: { ...(init.headers as Record<string, string>), "X-Api-Key": apiKey, Accept: "application/json" },
+        headers: {
+          ...(init.headers as Record<string, string>),
+          "X-Api-Key": apiKey,
+          Accept: "application/json",
+        },
         signal: ctrl.signal,
         redirect: "error",
       });
