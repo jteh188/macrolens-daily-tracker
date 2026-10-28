@@ -195,9 +195,7 @@ function FoodSearch({
 function EmptyFoods({ q, onManual, mine }: { q: string; onManual: () => void; mine?: boolean }) {
   return (
     <div className="rounded-2xl border border-dashed border-border p-6 text-center" role="status">
-      <p className="font-semibold">
-        {mine ? "No saved foods yet" : `No foods match “${q}”`}
-      </p>
+      <p className="font-semibold">{mine ? "No saved foods yet" : `No foods match “${q}”`}</p>
       <p className="mt-1 text-sm text-muted-foreground">
         {mine
           ? "Tick “Save to My foods for reuse” in manual entry to keep a food here."
@@ -229,7 +227,7 @@ function FoodRow({
         <span className="block truncate font-semibold">{f.name}</span>
         {serving && (
           <span className="block text-[11px] text-muted-foreground">
-            Default serving {fmtG(f.defaultServingGrams)}g
+            Default serving {fmtG(f.defaultServingGrams)}
           </span>
         )}
         <MacroInline n={f.per100g} />
@@ -576,7 +574,7 @@ function ManualEntry({ onBack }: { onBack: () => void }) {
             foodId.current = null;
             setSaveToLibrary(e.target.checked);
           }}
-          className="h-4 w-4 accent-[var(--primary)]"
+          className="h-4 w-4 accent-primary"
         />
         Save to My foods for reuse
       </label>

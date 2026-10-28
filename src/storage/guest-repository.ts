@@ -196,8 +196,7 @@ export interface LogSavedFoodInput {
   grams: number;
 }
 
-const sameFood = (a: Food, b: Food) =>
-  JSON.stringify(pickFood(a)) === JSON.stringify(pickFood(b));
+const sameFood = (a: Food, b: Food) => JSON.stringify(pickFood(a)) === JSON.stringify(pickFood(b));
 
 export function createGuestRepository(db: MacroLensDB, now: () => number = Date.now) {
   // Serialize this tab's mutations (including clear) so they never interleave.
@@ -224,34 +223,38 @@ export function createGuestRepository(db: MacroLensDB, now: () => number = Date.
         // Dexie stores the native version as declared version × 10.
         if (db.backendDB().version / 10 > SCHEMA_VERSION)
           throw new NewerSchemaError("Stored data comes from a newer app version.");
-        return db.transaction("rw", [db.diaryEntries, db.settings, db.meta, db.customFoods], async () => {
-          const marker = await db.meta.get("initialization");
-          validateCustomFoods(await db.customFoods.toArray());
-          const settings = await db.settings.get("guest");
-          const entries = await db.diaryEntries.toArray();
-          for (const e of entries) {
-            const p = recordProblem(e);
-            if (p) throw new IntegrityError(`Stored diary entry problem: ${p}.`);
-          }
-          if (marker) {
-            const mp = markerProblem(marker);
-            if (mp) throw new IntegrityError(`Stored data problem: ${mp}.`);
-            const sp = settingsProblem(settings);
-            if (sp) throw new IntegrityError(`Stored settings problem: ${sp}.`);
-            return;
-          }
-          if (settings) {
-            const sp = settingsProblem(settings);
-            if (sp) throw new IntegrityError(`Stored settings problem: ${sp}.`);
-          } else {
-            await db.settings.put({ id: "guest", goals: { ...DEFAULT_GOALS }, updatedAt: now() });
-          }
-          await db.meta.put({
-            key: "initialization",
-            seedVersion: SEED_VERSION,
-            initializedAt: now(),
-          });
-        });
+        return db.transaction(
+          "rw",
+          [db.diaryEntries, db.settings, db.meta, db.customFoods],
+          async () => {
+            const marker = await db.meta.get("initialization");
+            validateCustomFoods(await db.customFoods.toArray());
+            const settings = await db.settings.get("guest");
+            const entries = await db.diaryEntries.toArray();
+            for (const e of entries) {
+              const p = recordProblem(e);
+              if (p) throw new IntegrityError(`Stored diary entry problem: ${p}.`);
+            }
+            if (marker) {
+              const mp = markerProblem(marker);
+              if (mp) throw new IntegrityError(`Stored data problem: ${mp}.`);
+              const sp = settingsProblem(settings);
+              if (sp) throw new IntegrityError(`Stored settings problem: ${sp}.`);
+              return;
+            }
+            if (settings) {
+              const sp = settingsProblem(settings);
+              if (sp) throw new IntegrityError(`Stored settings problem: ${sp}.`);
+            } else {
+              await db.settings.put({ id: "guest", goals: { ...DEFAULT_GOALS }, updatedAt: now() });
+            }
+            await db.meta.put({
+              key: "initialization",
+              seedVersion: SEED_VERSION,
+              initializedAt: now(),
+            });
+          },
+        );
       }),
 
     /** Reads and validates everything; malformed data raises IntegrityError. */
