@@ -245,4 +245,50 @@ describe("USDA search tab", () => {
       expect(screen.getByTestId("entries")).toHaveTextContent("usda:170899:30:2026-10-21"),
     );
   });
+
+  it("detail failures show a safe reference that separates transport, upstream and parsing", async () => {
+    setup();
+    await openUsda();
+    api.search.mockResolvedValue(page([item(172177, "Cheese, brie")]));
+    searchFor("brie");
+    const reference = async () => {
+      const alert = await screen.findByRole("alert");
+      expect(alert).toHaveTextContent("USDA");
+      return alert.querySelector("code")?.textContent;
+    };
+    // Server-function call throws (transport / uncaught server error).
+    api.details.mockRejectedValueOnce(new Error("network detail with secret-key-123"));
+    fireEvent.click(await screen.findByText("Cheese, brie"));
+    expect(await reference()).toBe("D-TRN");
+    expect(screen.getByRole("alert")).not.toHaveTextContent("secret-key-123");
+    // Gateway saw an upstream HTTP status.
+    api.details.mockResolvedValueOnce({ ok: false, kind: "unavailable", code: "UPS", status: 502 });
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(async () => expect(await reference()).toBe("D-UPS-502"));
+    // Response parsed but body was oversized.
+    api.details.mockResolvedValueOnce({
+      ok: false,
+      kind: "bad-response",
+      code: "BIG",
+      status: 200,
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(async () => expect(await reference()).toBe("D-BIG-200"));
+    expect(screen.getByRole("alert")).toHaveTextContent(/couldn't read/);
+    // Non-result value and smuggled fields never reach the UI.
+    api.details.mockResolvedValueOnce("<html>proxy error</html>");
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(async () => expect(await reference()).toBe("D-RES"));
+    api.details.mockResolvedValueOnce({
+      ok: false,
+      kind: "unavailable",
+      code: "https://api.nal.usda.gov/?api_key=x",
+      status: "leak",
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(async () => expect(await reference()).toBe("D-UNK"));
+    expect(screen.getByRole("alert")).not.toHaveTextContent("api_key");
+    expect(api.details).toHaveBeenCalledTimes(5);
+    expect(screen.getByRole("button", { name: /Enter manually/ })).toBeInTheDocument();
+  });
 });

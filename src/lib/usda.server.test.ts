@@ -131,7 +131,9 @@ describe("USDA gateway", () => {
     for (const [impl, kind, code, status] of cases) {
       const { gw } = setup(impl);
       const r = await gw.search(KEY, q);
-      expect(r).toEqual(status === undefined ? { ok: false, kind, code } : { ok: false, kind, code, status });
+      expect(r).toEqual(
+        status === undefined ? { ok: false, kind, code } : { ok: false, kind, code, status },
+      );
       expect(JSON.stringify(r)).not.toContain(KEY);
       expect(JSON.stringify(r)).not.toContain("broke");
     }
@@ -145,7 +147,10 @@ describe("USDA gateway", () => {
         async () => json({ ...foundation, dataType: "Experimental" }),
         { kind: "not-found", code: "TYP" },
       ],
-      [async () => json({ ...foundation, description: "  " }), { kind: "bad-response", code: "DSC" }],
+      [
+        async () => json({ ...foundation, description: "  " }),
+        { kind: "bad-response", code: "DSC" },
+      ],
       [async () => Promise.reject(new Error("boom")), { kind: "unavailable", code: "NET" }],
     ];
     for (const [impl, expected] of cases) {

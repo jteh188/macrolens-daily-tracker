@@ -42,8 +42,8 @@ function Problem({
       {reference && (
         <p className="mt-2 text-xs text-muted-foreground">
           If this keeps happening, mention reference{" "}
-          <code className="font-mono text-foreground">{reference}</code>. It contains no
-          personal data.
+          <code className="font-mono text-foreground">{reference}</code>. It contains no personal
+          data.
         </p>
       )}
       {children && <div className="mt-3 flex flex-wrap gap-2">{children}</div>}

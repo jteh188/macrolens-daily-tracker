@@ -234,17 +234,19 @@ describe("USDA diagnostic references", () => {
     expect(usdaReference("D", {})).toBe("D-UNK");
   });
   it("drops anything that isn't an allowlisted code or an integer HTTP status", () => {
-    expect(sanitizeFailure({ ok: false, kind: "unavailable", code: "secret-abc", status: 502 })).toEqual(
-      { ok: false, kind: "unavailable" },
-    );
+    expect(
+      sanitizeFailure({ ok: false, kind: "unavailable", code: "secret-abc", status: 502 }),
+    ).toEqual({ ok: false, kind: "unavailable" });
     expect(
       sanitizeFailure({ ok: false, kind: "unavailable", code: "UPS", status: "502 key=abc" }),
     ).toEqual({ ok: false, kind: "unavailable", code: "UPS" });
-    expect(sanitizeFailure({ ok: false, kind: "unavailable", code: "UPS", status: 99999 })).toEqual({
-      ok: false,
-      kind: "unavailable",
-      code: "UPS",
-    });
+    expect(sanitizeFailure({ ok: false, kind: "unavailable", code: "UPS", status: 99999 })).toEqual(
+      {
+        ok: false,
+        kind: "unavailable",
+        code: "UPS",
+      },
+    );
     expect(sanitizeFailure({ ok: false, kind: "whatever", message: "leak" })).toEqual({
       ok: false,
       kind: "unavailable",

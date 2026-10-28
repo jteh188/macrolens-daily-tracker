@@ -107,7 +107,8 @@ export const usdaFailure = (
   kind: UsdaErrorKind,
   code: UsdaDiagCode,
   status?: number,
-): UsdaFailure => (isHttpStatus(status) ? { ok: false, kind, code, status } : { ok: false, kind, code });
+): UsdaFailure =>
+  isHttpStatus(status) ? { ok: false, kind, code, status } : { ok: false, kind, code };
 
 const ERROR_KINDS = new Set<string>(Object.keys(USDA_ERROR_MESSAGES));
 
@@ -118,7 +119,8 @@ const ERROR_KINDS = new Set<string>(Object.keys(USDA_ERROR_MESSAGES));
 export function sanitizeFailure(raw: unknown): UsdaFailure {
   if (!raw || typeof raw !== "object") return usdaFailure("unavailable", "RES");
   const r = raw as { kind?: unknown; code?: unknown; status?: unknown };
-  const kind = typeof r.kind === "string" && ERROR_KINDS.has(r.kind) ? (r.kind as UsdaErrorKind) : null;
+  const kind =
+    typeof r.kind === "string" && ERROR_KINDS.has(r.kind) ? (r.kind as UsdaErrorKind) : null;
   if (!kind) return usdaFailure("unavailable", "RES");
   if (!isUsdaDiagCode(r.code)) return { ok: false, kind };
   return usdaFailure(kind, r.code, r.status as number | undefined);
