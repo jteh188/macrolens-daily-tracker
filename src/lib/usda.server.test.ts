@@ -46,7 +46,7 @@ describe("USDA gateway", () => {
     ] as const) {
       expect(u).not.toContain(KEY);
       expect((i.headers as Record<string, string>)["X-Api-Key"]).toBe(KEY);
-      expect(i.redirect).toBe("error");
+      expect(i.redirect).toBe("manual");
     }
     expect(JSON.parse(i1.body as string)).toEqual({
       query: "cheddar",
@@ -93,6 +93,10 @@ describe("USDA gateway", () => {
       [async () => json({ error: { code: "API_KEY_INVALID" } }, 403), "key-rejected"],
       [async () => json({}, 404), "not-found"],
       [async () => json({}, 503), "unavailable"],
+      [
+        async () => new Response(null, { status: 302, headers: { location: "https://x" } }),
+        "unavailable",
+      ],
       [async () => Promise.reject(new TypeError("fetch failed " + KEY)), "unavailable"],
       [async () => new Response("<html>oops</html>"), "bad-response"],
       [
