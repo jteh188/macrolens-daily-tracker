@@ -25,3 +25,4 @@
 
 ## Historical (Milestone 1, superseded)
 - M1 used in-memory state with a fixed demo date and forbade persistence; those rules no longer apply.
+- Component modules export only components (react-refresh rule); hooks, contexts and `cva` variant helpers live in sibling `.ts` modules (e.g. `src/state/guest-context.ts`, `src/components/ui/*-variants.ts`, `*-context.ts`) so Fast Refresh keeps working.
