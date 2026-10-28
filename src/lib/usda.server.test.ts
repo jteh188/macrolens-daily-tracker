@@ -1,0 +1,120 @@
+import { describe, expect, it, vi } from "vitest";
+import { createUsdaGateway, USDA_BASE } from "./usda.server";
+import foundation from "@/test/fixtures/usda/detail-328637.json";
+import brandedSearch from "@/test/fixtures/usda/search-branded.json";
+
+const KEY = "test-key-not-real-0000";
+const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json", ...headers },
+  });
+const q = { query: "cheddar", page: 1, dataType: "all" as const };
+
+function setup(impl: (url: string, init: RequestInit) => Promise<Response>, extra = {}) {
+  const fetch = vi.fn(impl);
+  let t = 1000;
+  const gw = createUsdaGateway({
+    fetch: fetch as unknown as typeof globalThis.fetch,
+    now: () => t,
+    ...extra,
+  });
+  return { gw, fetch, advance: (ms: number) => (t += ms) };
+}
+
+describe("USDA gateway", () => {
+  it("missing key returns an actionable state without any request", async () => {
+    const { gw, fetch } = setup(async () => json({}));
+    expect(await gw.search(undefined, q)).toEqual({ ok: false, kind: "missing-key" });
+    expect(await gw.details("", 1)).toEqual({ ok: false, kind: "missing-key" });
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("calls only the fixed endpoints, key in header not URL, body has only search terms", async () => {
+    const { gw, fetch } = setup(async (url) =>
+      url.includes("/foods/search") ? json(brandedSearch) : json(foundation),
+    );
+    const r = await gw.search(KEY, q);
+    expect(r.ok && r.items).toHaveLength(2);
+    await gw.details(KEY, 328637);
+    const [[u1, i1], [u2, i2]] = fetch.mock.calls;
+    expect(u1).toBe(`${USDA_BASE}/foods/search`);
+    expect(u2).toBe(`${USDA_BASE}/food/328637`);
+    for (const [u, i] of [
+      [u1, i1],
+      [u2, i2],
+    ] as const) {
+      expect(u).not.toContain(KEY);
+      expect((i.headers as Record<string, string>)["X-Api-Key"]).toBe(KEY);
+      expect(i.redirect).toBe("error");
+    }
+    expect(JSON.parse(i1.body as string)).toEqual({
+      query: "cheddar",
+      pageSize: 20,
+      pageNumber: 1,
+      dataType: ["Foundation", "SR Legacy", "Survey (FNDDS)", "Branded"],
+    });
+  });
+
+  it("429 → rate-limited, no retry, and a cooldown that skips upstream", async () => {
+    const { gw, fetch, advance } = setup(async () => json({}, 429, { "retry-after": "30" }));
+    expect(await gw.search(KEY, q)).toEqual({ ok: false, kind: "rate-limited" });
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(await gw.search(KEY, q)).toEqual({ ok: false, kind: "rate-limited" });
+    expect(fetch).toHaveBeenCalledTimes(1);
+    advance(31_000);
+    await gw.search(KEY, q);
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("throttles bursts per instance", async () => {
+    const { gw, fetch, advance } = setup(async () => json(brandedSearch), {
+      maxRequests: 2,
+      windowMs: 10_000,
+    });
+    await gw.search(KEY, q);
+    await gw.search(KEY, q);
+    expect(await gw.search(KEY, q)).toEqual({ ok: false, kind: "rate-limited" });
+    expect(fetch).toHaveBeenCalledTimes(2);
+    advance(10_001);
+    expect((await gw.search(KEY, q)).ok).toBe(true);
+  });
+
+  it("maps timeout, 403, 404, 5xx, network error, bad JSON and oversized bodies", async () => {
+    const hang = setup(
+      (_u, init) =>
+        new Promise((_, rej) =>
+          init.signal?.addEventListener("abort", () => rej(new DOMException("x", "AbortError"))),
+        ),
+      { timeoutMs: 10 },
+    );
+    expect(await hang.gw.search(KEY, q)).toEqual({ ok: false, kind: "timeout" });
+    const cases: Array<[() => Promise<Response>, string]> = [
+      [async () => json({ error: { code: "API_KEY_INVALID" } }, 403), "key-rejected"],
+      [async () => json({}, 404), "not-found"],
+      [async () => json({}, 503), "unavailable"],
+      [async () => Promise.reject(new TypeError("fetch failed " + KEY)), "unavailable"],
+      [async () => new Response("<html>oops</html>"), "bad-response"],
+      [
+        async () => new Response("x".repeat(10), { headers: { "content-length": "99999999" } }),
+        "bad-response",
+      ],
+      [async () => new Response("[" + "1,".repeat(600_000) + "1]"), "bad-response"],
+    ];
+    for (const [impl, kind] of cases) {
+      const { gw } = setup(impl);
+      const r = await gw.search(KEY, q);
+      expect(r).toEqual({ ok: false, kind });
+      expect(JSON.stringify(r)).not.toContain(KEY);
+    }
+  });
+
+  it("successful client responses never contain the key or upstream URL", async () => {
+    const { gw } = setup(async (u) =>
+      u.includes("search") ? json(brandedSearch) : json(foundation),
+    );
+    const out = JSON.stringify([await gw.search(KEY, q), await gw.details(KEY, 328637)]);
+    expect(out).not.toContain(KEY);
+    expect(out).not.toContain("api.nal.usda.gov");
+  });
+});
