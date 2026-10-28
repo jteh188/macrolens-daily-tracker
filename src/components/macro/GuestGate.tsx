@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { AlertTriangle, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useGuest } from "@/state/guest-store";
+import { useGuest } from "@/state/guest-context";
 
 /** Neutral loading (identical on server and first client render), accessible error, or content. */
 export function GuestGate({ children }: { children: ReactNode }) {

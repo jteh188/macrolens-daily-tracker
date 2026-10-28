@@ -1,7 +1,8 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AddFoodSheet } from "@/components/macro/AddFoodSheet";
-import { GuestStoreProvider, useGuest } from "@/state/guest-store";
+import { GuestStoreProvider } from "@/state/guest-store";
+import { useGuest } from "@/state/guest-context";
 import type { MacroLensDB } from "@/storage/db";
 import { createGuestRepository } from "@/storage/guest-repository";
 import { deleteTestDb, makeTestFactory } from "@/test/test-db";

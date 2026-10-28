@@ -19,7 +19,7 @@ import { GuestGate } from "@/components/macro/GuestGate";
 import { GuestNotice } from "@/components/macro/MacroBits";
 import { DEFAULT_GOALS } from "@/data/fixtures";
 import type { Goals } from "@/domain/types";
-import { useGuest } from "@/state/guest-store";
+import { useGuest } from "@/state/guest-context";
 import { describeStorageError } from "@/storage/guest-repository";
 
 export const Route = createFileRoute("/settings")({

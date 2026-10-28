@@ -7,7 +7,7 @@ import { GuestNotice, MacroBars, MacroInline } from "@/components/macro/MacroBit
 import { addDestination } from "@/domain/dates";
 import { fmtKcal, totalForEntries } from "@/domain/nutrition";
 import { MEALS, MEAL_LABELS } from "@/domain/types";
-import { useGuest } from "@/state/guest-store";
+import { useGuest } from "@/state/guest-context";
 
 export const Route = createFileRoute("/")({
   head: () => ({

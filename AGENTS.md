@@ -16,12 +16,13 @@
 - My foods live in the `customFoods` store; saving goes through `addEntry(entry, { saveToLibrary })` (food + entry in one transaction) and logging through `logSavedFood`, which checks an already-committed operation first, then copies the stored food snapshot and never recreates a deleted food; deleting a saved food never touches diary entries, because diary history must stay stable.
 - Entry edits go through `updateEntry` in the repository: a conditional update inside one transaction that compares explicit stored fields against the copy taken when editing opened, changes only grams/meal/date, and raises distinct missing/conflict errors instead of overwriting or recreating; edit drafts stay in component state and are never persisted.
 - Domain types live in `src/domain/types.ts`; all nutrient math goes through pure helpers in `src/domain/nutrition.ts` so totals stay consistent across screens; storage keeps full precision, never calculated totals.
-- Guest data lives in IndexedDB through Dexie only (`src/storage/db.ts` schema, `src/storage/guest-repository.ts` validated transactional operations); IndexedDB is the source of truth, UI reads via live queries in `src/state/guest-store.tsx` — no localStorage, backend, sync or in-memory fallback.
+- Guest data lives in IndexedDB through Dexie only (`src/storage/db.ts` schema, `src/storage/guest-repository.ts` validated transactional operations); IndexedDB is the source of truth, UI reads via live queries in `src/state/guest-store.tsx` (provider) and `src/state/guest-context.ts` (context, `useGuest`, hooks) — no localStorage, backend, sync or in-memory fallback.
 - Schema changes are additive new Dexie versions with transactional upgrades; never delete/recreate the database or auto-reset on errors, because guest data has no backup.
 - Initialization uses a marker record in one transaction and never seeds diary entries; `INITIAL_ENTRIES` is test-only so production starts empty.
 - No browser storage or clock access at module scope or server render; "today" comes from the injectable local clock in `src/domain/dates.ts` after mount so SSR and first client render match.
 - Example foods/recipes in `src/data/fixtures.ts` are bundled read-only examples, separate from UI.
 - Tests use fake-indexeddb with unique `test-` database names and delete only those.
+- Component modules export only components (react-refresh rule); hooks, contexts and `cva` variant helpers live in sibling `.ts` modules (e.g. `src/state/guest-context.ts`, `src/components/ui/*-variants.ts`, `*-context.ts`) so Fast Refresh keeps working.
 
 ## Historical (Milestone 1, superseded)
 - M1 used in-memory state with a fixed demo date and forbade persistence; those rules no longer apply.

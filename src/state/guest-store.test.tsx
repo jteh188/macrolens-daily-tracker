@@ -8,7 +8,8 @@ import { DEFAULT_GOALS } from "@/data/fixtures";
 import { SettingsPage } from "@/routes/settings";
 import type { MacroLensDB } from "@/storage/db";
 import { deleteTestDb, makeTestFactory } from "@/test/test-db";
-import { GuestStoreProvider, useGuest, useLocalToday } from "./guest-store";
+import { GuestStoreProvider } from "./guest-store";
+import { useGuest, useLocalToday } from "./guest-context";
 
 vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }) }));
 import { toast } from "sonner";
