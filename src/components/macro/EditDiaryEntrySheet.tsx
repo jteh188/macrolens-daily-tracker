@@ -157,9 +157,7 @@ function EditForm({
     try {
       await updateEntry({ id: expected.id, expected, changes });
       pendingRef.current = false;
-      toast.success(
-        `Saved ${food.name} in ${MEAL_LABELS[changes.meal]} · ${fmtDay(changes.date)}`,
-      );
+      toast.success(`Saved ${food.name} in ${MEAL_LABELS[changes.meal]} · ${fmtDay(changes.date)}`);
       setOuterPending(false);
       onDone();
     } catch (e) {
@@ -196,18 +194,25 @@ function EditForm({
             )}
           </p>
           <p className="text-xs text-muted-foreground">
-            Per 100g: {fmtKcal(food.per100g.kcal)} kcal · default serving {food.defaultServingGrams}g
+            Per 100g: {fmtKcal(food.per100g.kcal)} kcal · default serving {food.defaultServingGrams}
+            g
           </p>
           <MacroInline n={food.per100g} />
         </section>
 
         {gone && (
-          <p role="alert" className="rounded-xl border border-destructive/60 px-3 py-2 text-sm text-destructive">
+          <p
+            role="alert"
+            className="rounded-xl border border-destructive/60 px-3 py-2 text-sm text-destructive"
+          >
             This entry is no longer available.
           </p>
         )}
         {changedElsewhere && (
-          <div role="alert" className="space-y-2 rounded-xl border border-primary/60 px-3 py-2 text-sm">
+          <div
+            role="alert"
+            className="space-y-2 rounded-xl border border-primary/60 px-3 py-2 text-sm"
+          >
             <p>This entry changed in another tab.</p>
             <Button type="button" size="sm" variant="secondary" onClick={reload}>
               Reload saved entry
@@ -238,11 +243,7 @@ function EditForm({
               </p>
             )}
           </div>
-          <MealPicker
-            name={`${id}-meal`}
-            value={draft.meal}
-            onChange={(meal) => edit({ meal })}
-          />
+          <MealPicker name={`${id}-meal`} value={draft.meal} onChange={(meal) => edit({ meal })} />
           <div>
             <Label htmlFor={`${id}-d`} className="mb-1.5 block text-sm">
               Date
@@ -273,7 +274,10 @@ function EditForm({
         </div>
 
         {error && (
-          <p role="alert" className="rounded-xl border border-destructive/60 px-3 py-2 text-sm text-destructive">
+          <p
+            role="alert"
+            className="rounded-xl border border-destructive/60 px-3 py-2 text-sm text-destructive"
+          >
             {error}
           </p>
         )}

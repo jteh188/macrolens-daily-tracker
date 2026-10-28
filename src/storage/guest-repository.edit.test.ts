@@ -92,7 +92,9 @@ describe("updateEntry", () => {
   ])("rejects %s and leaves the entry unchanged", async (_l, bad) => {
     const { a, saved } = await seeded();
     const changes = { grams: 100, meal: "lunch", date: saved.date, ...bad } as never;
-    const err = await a.repo.updateEntry({ id: saved.id, expected: saved, changes }).catch((e) => e);
+    const err = await a.repo
+      .updateEntry({ id: saved.id, expected: saved, changes })
+      .catch((e) => e);
     expect(describeStorageError(err).kind).toBe("validation");
     expect(await a.db.diaryEntries.get(saved.id)).toEqual(saved);
   });
@@ -101,9 +103,9 @@ describe("updateEntry", () => {
     const { a, saved } = await seeded();
     const c = { grams: 1, meal: "lunch" as const, date: saved.date };
     await expect(a.repo.updateEntry({ id: "", expected: saved, changes: c })).rejects.toThrow();
-    await expect(
-      a.repo.updateEntry({ id: "other", expected: saved, changes: c }),
-    ).rejects.toThrow(/does not match/);
+    await expect(a.repo.updateEntry({ id: "other", expected: saved, changes: c })).rejects.toThrow(
+      /does not match/,
+    );
   });
 
   it("accepts zero inherited nutrients and stores full precision", async () => {
@@ -185,7 +187,9 @@ describe("updateEntry", () => {
     const b = s.client();
     const c = { grams: 75, meal: "lunch" as const, date: saved.date };
     await b.repo.removeEntry(saved.id);
-    let err = await a.repo.updateEntry({ id: saved.id, expected: saved, changes: c }).catch((e) => e);
+    let err = await a.repo
+      .updateEntry({ id: saved.id, expected: saved, changes: c })
+      .catch((e) => e);
     expect(describeStorageError(err)).toEqual({
       kind: "missing",
       message: "This entry is no longer available.",

@@ -43,7 +43,9 @@ function Harness() {
       <h1 ref={heading} tabIndex={-1}>
         Diary
       </h1>
-      <p data-testid="grams">{entries.map((e) => `${e.food.name}:${e.grams}:${e.meal}:${e.date}`).join("|")}</p>
+      <p data-testid="grams">
+        {entries.map((e) => `${e.food.name}:${e.grams}:${e.meal}:${e.date}`).join("|")}
+      </p>
       {entries.map((e) => (
         <button
           key={e.id}
@@ -107,8 +109,12 @@ describe("validateEditDraft", () => {
       { grams: 12.5, meal: "lunch", date: "2026-10-20" },
     );
     for (const g of ["", "0", "-1", "abc", "Infinity"])
-      expect(validateEditDraft({ grams: g, meal: "lunch", date: "2026-10-20" }).errors.grams).toBeTruthy();
-    expect(validateEditDraft({ grams: "1", meal: "lunch", date: "2026-02-30" }).errors.date).toBeTruthy();
+      expect(
+        validateEditDraft({ grams: g, meal: "lunch", date: "2026-10-20" }).errors.grams,
+      ).toBeTruthy();
+    expect(
+      validateEditDraft({ grams: "1", meal: "lunch", date: "2026-02-30" }).errors.date,
+    ).toBeTruthy();
   });
 });
 
@@ -184,7 +190,7 @@ describe("EditDiaryEntrySheet", () => {
     expect(toast.success).not.toHaveBeenCalled();
     fireEvent.click(save());
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(screen.getByTestId("grams")).toHaveTextContent("Test bar:120:");
+    await waitFor(() => expect(screen.getByTestId("grams")).toHaveTextContent("Test bar:120:"));
   });
 
   it("change in another tab keeps the draft; Reload replaces draft and expected", async () => {
@@ -200,7 +206,9 @@ describe("EditDiaryEntrySheet", () => {
         changes: { grams: 200, meal: "snacks", date: e.date },
       }),
     );
-    expect(await within(dialog()).findByText("This entry changed in another tab.")).toBeInTheDocument();
+    expect(
+      await within(dialog()).findByText("This entry changed in another tab."),
+    ).toBeInTheDocument();
     expect(grams().value).toBe("111");
     expect(save()).toBeDisabled();
     fireEvent.click(within(dialog()).getByRole("button", { name: "Reload saved entry" }));
@@ -218,7 +226,9 @@ describe("EditDiaryEntrySheet", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Edit Test bar" }));
     fireEvent.change(grams(), { target: { value: "111" } });
     await act(() => otherRepo.removeEntry(e.id));
-    expect(await within(dialog()).findByText("This entry is no longer available.")).toBeInTheDocument();
+    expect(
+      await within(dialog()).findByText("This entry is no longer available."),
+    ).toBeInTheDocument();
     expect(within(dialog()).queryByRole("button", { name: "Save changes" })).toBeNull();
     fireEvent.click(within(dialog()).getByText("Close", { selector: "button" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
