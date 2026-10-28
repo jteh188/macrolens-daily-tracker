@@ -11,8 +11,9 @@ import {
   normalizeDetail,
   normalizeSearch,
   searchRequestBody,
+  usdaFailure,
   type UsdaDetailResult,
-  type UsdaErrorKind,
+  type UsdaFailure,
   type UsdaSearchInput,
   type UsdaSearchResult,
 } from "@/domain/usda";
@@ -31,12 +32,16 @@ export interface GatewayOptions {
   windowMs?: number;
 }
 
-type Fetched = { ok: true; json: unknown } | { ok: false; kind: UsdaErrorKind };
+type Fetched = { ok: true; json: unknown } | UsdaFailure;
+type Read = { ok: true; text: string } | { ok: false; code: "LEN" | "BIG" };
 
-async function readCapped(res: Response, max: number): Promise<string | null> {
+async function readCapped(res: Response, max: number): Promise<Read> {
   const len = Number(res.headers.get("content-length"));
-  if (Number.isFinite(len) && len > max) return null;
-  if (!res.body) return "";
+  if (Number.isFinite(len) && len > max) {
+    await res.body?.cancel().catch(() => undefined);
+    return { ok: false, code: "LEN" };
+  }
+  if (!res.body) return { ok: true, text: "" };
   const reader = res.body.getReader();
   const chunks: Uint8Array[] = [];
   let total = 0;
@@ -46,7 +51,7 @@ async function readCapped(res: Response, max: number): Promise<string | null> {
     total += value.byteLength;
     if (total > max) {
       await reader.cancel().catch(() => undefined);
-      return null;
+      return { ok: false, code: "BIG" };
     }
     chunks.push(value);
   }
@@ -56,7 +61,7 @@ async function readCapped(res: Response, max: number): Promise<string | null> {
     buf.set(c, o);
     o += c.byteLength;
   }
-  return new TextDecoder().decode(buf);
+  return { ok: true, text: new TextDecoder().decode(buf) };
 }
 
 export function createUsdaGateway(opts: GatewayOptions = {}) {
@@ -74,54 +79,73 @@ export function createUsdaGateway(opts: GatewayOptions = {}) {
     init: RequestInit,
     maxBytes: number,
   ): Promise<Fetched> {
-    if (!apiKey) return { ok: false, kind: "missing-key" };
+    if (!apiKey) return usdaFailure("missing-key", "KEY");
     const t = now();
-    if (t < cooldownUntil) return { ok: false, kind: "rate-limited" };
+    if (t < cooldownUntil) return usdaFailure("rate-limited", "CDN");
     recent = recent.filter((x) => t - x < windowMs);
-    if (recent.length >= maxRequests) return { ok: false, kind: "rate-limited" };
+    if (recent.length >= maxRequests) return usdaFailure("rate-limited", "THR");
     recent.push(t);
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    const discard = (res: Response) => res.body?.cancel().catch(() => undefined);
     try {
-      const res = await doFetch(`${USDA_BASE}${path}`, {
-        ...init,
-        headers: {
-          ...(init.headers as Record<string, string>),
-          "X-Api-Key": apiKey,
-          Accept: "application/json",
-        },
-        signal: ctrl.signal,
-        // Workers reject redirect:"error"; "manual" + status check never follows redirects.
-        redirect: "manual",
-      });
-      if (res.status === 429) {
+      let res: Response;
+      try {
+        res = await doFetch(`${USDA_BASE}${path}`, {
+          ...init,
+          headers: {
+            ...(init.headers as Record<string, string>),
+            "X-Api-Key": apiKey,
+            Accept: "application/json",
+          },
+          signal: ctrl.signal,
+          // Workers reject redirect:"error"; "manual" + status check never follows redirects.
+          redirect: "manual",
+        });
+      } catch {
+        return ctrl.signal.aborted
+          ? usdaFailure("timeout", "TMO")
+          : usdaFailure("unavailable", "NET");
+      }
+      const status = res.status;
+      if (status === 429) {
         const ra = Number(res.headers.get("retry-after"));
         const secs = Number.isFinite(ra) && ra > 0 ? Math.min(ra, 3600) : 60;
         cooldownUntil = now() + secs * 1000;
-        await res.body?.cancel().catch(() => undefined);
-        return { ok: false, kind: "rate-limited" };
+        await discard(res);
+        return usdaFailure("rate-limited", "RL", status);
       }
-      if (res.status === 401 || res.status === 403) {
-        await res.body?.cancel().catch(() => undefined);
-        return { ok: false, kind: "key-rejected" };
+      if (status === 401 || status === 403) {
+        await discard(res);
+        return usdaFailure("key-rejected", "AUTH", status);
       }
-      if (res.status === 404) {
-        await res.body?.cancel().catch(() => undefined);
-        return { ok: false, kind: "not-found" };
+      if (status === 404) {
+        await discard(res);
+        return usdaFailure("not-found", "NF", status);
       }
-      if (!res.ok || res.status >= 300) {
-        await res.body?.cancel().catch(() => undefined);
-        return { ok: false, kind: "unavailable" };
+      if (status >= 300 && status < 400) {
+        await discard(res);
+        return usdaFailure("unavailable", "RDR", status);
       }
-      const text = await readCapped(res, maxBytes);
-      if (text === null) return { ok: false, kind: "bad-response" };
+      // Opaque-redirect responses report status 0 in some runtimes.
+      if (!res.ok || status >= 300) {
+        await discard(res);
+        return usdaFailure("unavailable", status === 0 ? "RDR" : "UPS", status);
+      }
+      let read: Read;
       try {
-        return { ok: true, json: JSON.parse(text) };
+        read = await readCapped(res, maxBytes);
       } catch {
-        return { ok: false, kind: "bad-response" };
+        return ctrl.signal.aborted
+          ? usdaFailure("timeout", "TMO", status)
+          : usdaFailure("unavailable", "BDY", status);
       }
-    } catch {
-      return { ok: false, kind: ctrl.signal.aborted ? "timeout" : "unavailable" };
+      if (!read.ok) return usdaFailure("bad-response", read.code, status);
+      try {
+        return { ok: true, json: JSON.parse(read.text) };
+      } catch {
+        return usdaFailure("bad-response", "JSN", status);
+      }
     } finally {
       clearTimeout(timer);
     }
@@ -139,11 +163,21 @@ export function createUsdaGateway(opts: GatewayOptions = {}) {
         },
         SEARCH_MAX_BYTES,
       );
-      return r.ok ? normalizeSearch(r.json, input.page) : r;
+      if (!r.ok) return r;
+      try {
+        return normalizeSearch(r.json, input.page);
+      } catch {
+        return usdaFailure("bad-response", "SHP");
+      }
     },
     async details(apiKey: string | undefined, fdcId: number): Promise<UsdaDetailResult> {
       const r = await request(apiKey, `/food/${fdcId}`, { method: "GET" }, DETAIL_MAX_BYTES);
-      return r.ok ? normalizeDetail(r.json, fdcId, now()) : r;
+      if (!r.ok) return r;
+      try {
+        return normalizeDetail(r.json, fdcId, now());
+      } catch {
+        return usdaFailure("bad-response", "SHP");
+      }
     },
   };
 }

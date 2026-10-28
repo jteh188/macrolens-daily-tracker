@@ -2,6 +2,10 @@ import { useCallback, useRef, useState } from "react";
 import {
   USDA_ERROR_MESSAGES,
   parseSearchInput,
+  sanitizeFailure,
+  usdaFailure,
+  usdaReference,
+  type UsdaFailure,
   type UsdaDetailResult,
   type UsdaErrorKind,
   type UsdaSearchItem,
@@ -35,6 +39,7 @@ export type UsdaSearchState =
       status: "error";
       kind: UsdaErrorKind;
       message: string;
+      reference: string;
       query: string;
       dataType: UsdaTypeFilter;
       page: number;
@@ -45,10 +50,25 @@ export type UsdaDetailState =
   | { status: "loading"; item: UsdaSearchItem }
   | { status: "ready"; item: UsdaSearchItem; food: Food }
   | { status: "incomplete"; item: UsdaSearchItem; problems: string[]; dataType: UsdaDataType }
-  | { status: "error"; item: UsdaSearchItem; kind: UsdaErrorKind; message: string };
+  | {
+      status: "error";
+      item: UsdaSearchItem;
+      kind: UsdaErrorKind;
+      message: string;
+      reference: string;
+    };
 
 const isOffline = () => typeof navigator !== "undefined" && navigator.onLine === false;
-const fail = (kind: UsdaErrorKind) => ({ kind, message: USDA_ERROR_MESSAGES[kind] });
+const fail = (op: "S" | "D", f: UsdaFailure) => ({
+  kind: f.kind,
+  message: USDA_ERROR_MESSAGES[f.kind],
+  reference: usdaReference(op, f),
+});
+const offline = () => usdaFailure("offline", "OFF");
+/** A thrown call is transport/server-function failure, distinct from any gateway outcome. */
+const thrown = () => (isOffline() ? offline() : usdaFailure("unavailable", "TRN"));
+const isResultObject = (r: unknown): r is { ok: boolean } =>
+  !!r && typeof r === "object" && typeof (r as { ok?: unknown }).ok === "boolean";
 
 /**
  * USDA search/detail state. Every new action bumps a sequence number, so a response that
@@ -77,18 +97,19 @@ export function useUsdaSearch(api: UsdaApi = defaultApi) {
       setDetail({ status: "idle" });
       const base = { query: input.query, dataType: input.dataType, page: input.page };
       if (isOffline()) {
-        setSearch({ status: "error", ...base, ...fail("offline") });
+        setSearch({ status: "error", ...base, ...fail("S", offline()) });
         return;
       }
       setSearch({ status: "loading", ...base });
       let r: UsdaSearchResult;
       try {
-        r = await api.search({ data: input });
+        const raw: unknown = await api.search({ data: input });
+        r = isResultObject(raw) ? (raw as UsdaSearchResult) : usdaFailure("unavailable", "RES");
       } catch {
-        r = { ok: false, kind: isOffline() ? "offline" : "unavailable" };
+        r = thrown();
       }
       if (seq !== searchSeq.current) return;
-      if (!r.ok) setSearch({ status: "error", ...base, ...fail(r.kind) });
+      if (!r.ok) setSearch({ status: "error", ...base, ...fail("S", sanitizeFailure(r)) });
       else
         setSearch({
           status: "done",
@@ -115,22 +136,23 @@ export function useUsdaSearch(api: UsdaApi = defaultApi) {
     async (item: UsdaSearchItem) => {
       const seq = ++detailSeq.current;
       if (isOffline()) {
-        setDetail({ status: "error", item, ...fail("offline") });
+        setDetail({ status: "error", item, ...fail("D", offline()) });
         return;
       }
       setDetail({ status: "loading", item });
       let r: UsdaDetailResult;
       try {
-        r = await api.details({ data: { fdcId: item.fdcId } });
+        const raw: unknown = await api.details({ data: { fdcId: item.fdcId } });
+        r = isResultObject(raw) ? (raw as UsdaDetailResult) : usdaFailure("unavailable", "RES");
       } catch {
-        r = { ok: false, kind: isOffline() ? "offline" : "unavailable" };
+        r = thrown();
       }
       if (seq !== detailSeq.current) return;
-      if (!r.ok) setDetail({ status: "error", item, ...fail(r.kind) });
+      if (!r.ok) setDetail({ status: "error", item, ...fail("D", sanitizeFailure(r)) });
       else if (r.status === "incomplete")
         setDetail({ status: "incomplete", item, problems: r.problems, dataType: r.dataType });
       else if (r.food.source?.fdcId !== item.fdcId)
-        setDetail({ status: "error", item, ...fail("bad-response") });
+        setDetail({ status: "error", item, ...fail("D", usdaFailure("bad-response", "SRC")) });
       else setDetail({ status: "ready", item, food: r.food });
     },
     [api],

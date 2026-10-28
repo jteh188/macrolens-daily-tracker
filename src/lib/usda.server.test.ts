@@ -25,8 +25,9 @@ function setup(impl: (url: string, init: RequestInit) => Promise<Response>, extr
 describe("USDA gateway", () => {
   it("missing key returns an actionable state without any request", async () => {
     const { gw, fetch } = setup(async () => json({}));
-    expect(await gw.search(undefined, q)).toEqual({ ok: false, kind: "missing-key" });
-    expect(await gw.details("", 1)).toEqual({ ok: false, kind: "missing-key" });
+    const missing = { ok: false, kind: "missing-key", code: "KEY" };
+    expect(await gw.search(undefined, q)).toEqual(missing);
+    expect(await gw.details("", 1)).toEqual(missing);
     expect(fetch).not.toHaveBeenCalled();
   });
 
@@ -58,9 +59,14 @@ describe("USDA gateway", () => {
 
   it("429 → rate-limited, no retry, and a cooldown that skips upstream", async () => {
     const { gw, fetch, advance } = setup(async () => json({}, 429, { "retry-after": "30" }));
-    expect(await gw.search(KEY, q)).toEqual({ ok: false, kind: "rate-limited" });
+    expect(await gw.search(KEY, q)).toEqual({
+      ok: false,
+      kind: "rate-limited",
+      code: "RL",
+      status: 429,
+    });
     expect(fetch).toHaveBeenCalledTimes(1);
-    expect(await gw.search(KEY, q)).toEqual({ ok: false, kind: "rate-limited" });
+    expect(await gw.search(KEY, q)).toEqual({ ok: false, kind: "rate-limited", code: "CDN" });
     expect(fetch).toHaveBeenCalledTimes(1);
     advance(31_000);
     await gw.search(KEY, q);
@@ -74,7 +80,7 @@ describe("USDA gateway", () => {
     });
     await gw.search(KEY, q);
     await gw.search(KEY, q);
-    expect(await gw.search(KEY, q)).toEqual({ ok: false, kind: "rate-limited" });
+    expect(await gw.search(KEY, q)).toEqual({ ok: false, kind: "rate-limited", code: "THR" });
     expect(fetch).toHaveBeenCalledTimes(2);
     advance(10_001);
     expect((await gw.search(KEY, q)).ok).toBe(true);
@@ -88,28 +94,69 @@ describe("USDA gateway", () => {
         ),
       { timeoutMs: 10 },
     );
-    expect(await hang.gw.search(KEY, q)).toEqual({ ok: false, kind: "timeout" });
-    const cases: Array<[() => Promise<Response>, string]> = [
-      [async () => json({ error: { code: "API_KEY_INVALID" } }, 403), "key-rejected"],
-      [async () => json({}, 404), "not-found"],
-      [async () => json({}, 503), "unavailable"],
+    expect(await hang.gw.search(KEY, q)).toEqual({ ok: false, kind: "timeout", code: "TMO" });
+    type Case = [() => Promise<Response>, string, string, number?];
+    const cases: Case[] = [
+      [async () => json({ error: { code: "API_KEY_INVALID" } }, 403), "key-rejected", "AUTH", 403],
+      [async () => json({}, 404), "not-found", "NF", 404],
+      [async () => json({}, 503), "unavailable", "UPS", 503],
       [
         async () => new Response(null, { status: 302, headers: { location: "https://x" } }),
         "unavailable",
+        "RDR",
+        302,
       ],
-      [async () => Promise.reject(new TypeError("fetch failed " + KEY)), "unavailable"],
-      [async () => new Response("<html>oops</html>"), "bad-response"],
+      [async () => Promise.reject(new TypeError("fetch failed " + KEY)), "unavailable", "NET"],
+      [async () => new Response("<html>oops</html>"), "bad-response", "JSN", 200],
       [
         async () => new Response("x".repeat(10), { headers: { "content-length": "99999999" } }),
         "bad-response",
+        "LEN",
+        200,
       ],
-      [async () => new Response("[" + "1,".repeat(600_000) + "1]"), "bad-response"],
+      [async () => new Response("[" + "1,".repeat(600_000) + "1]"), "bad-response", "BIG", 200],
+      [
+        async () =>
+          new Response(
+            new ReadableStream({
+              pull: (c) => c.error(new Error("stream broke " + KEY)),
+            }),
+          ),
+        "unavailable",
+        "BDY",
+        200,
+      ],
+      [async () => json({ nope: true }), "bad-response", "SHP"],
     ];
-    for (const [impl, kind] of cases) {
+    for (const [impl, kind, code, status] of cases) {
       const { gw } = setup(impl);
       const r = await gw.search(KEY, q);
-      expect(r).toEqual({ ok: false, kind });
+      expect(r).toEqual(
+        status === undefined ? { ok: false, kind, code } : { ok: false, kind, code, status },
+      );
       expect(JSON.stringify(r)).not.toContain(KEY);
+      expect(JSON.stringify(r)).not.toContain("broke");
+    }
+  });
+
+  it("detail failures carry the same fixed codes as search (GET path)", async () => {
+    const cases: Array<[() => Promise<Response>, Record<string, unknown>]> = [
+      [async () => json({}, 502), { kind: "unavailable", code: "UPS", status: 502 }],
+      [async () => json({ ...foundation, fdcId: 1 }), { kind: "bad-response", code: "IDM" }],
+      [
+        async () => json({ ...foundation, dataType: "Experimental" }),
+        { kind: "not-found", code: "TYP" },
+      ],
+      [
+        async () => json({ ...foundation, description: "  " }),
+        { kind: "bad-response", code: "DSC" },
+      ],
+      [async () => Promise.reject(new Error("boom")), { kind: "unavailable", code: "NET" }],
+    ];
+    for (const [impl, expected] of cases) {
+      const { gw, fetch } = setup(impl);
+      expect(await gw.details(KEY, 328637)).toEqual({ ok: false, ...expected });
+      expect((fetch.mock.calls[0]![1] as RequestInit).method).toBe("GET");
     }
   });
 

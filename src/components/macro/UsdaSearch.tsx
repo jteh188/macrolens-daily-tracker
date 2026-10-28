@@ -24,13 +24,28 @@ export function UsdaAttribution({ fdcId }: { fdcId?: number }) {
   );
 }
 
-function Problem({ message, children }: { message: string; children?: React.ReactNode }) {
+function Problem({
+  message,
+  reference,
+  children,
+}: {
+  message: string;
+  reference?: string;
+  children?: React.ReactNode;
+}) {
   return (
     <div
       role="alert"
       className="rounded-2xl border border-destructive/60 p-4 text-sm text-destructive"
     >
       <p>{message}</p>
+      {reference && (
+        <p className="mt-2 text-xs text-muted-foreground">
+          If this keeps happening, mention reference{" "}
+          <code className="font-mono text-foreground">{reference}</code>. It contains no personal
+          data.
+        </p>
+      )}
       {children && <div className="mt-3 flex flex-wrap gap-2">{children}</div>}
     </div>
   );
@@ -114,7 +129,7 @@ export function UsdaSearchPanel({
         </p>
       )}
       {s.status === "error" && (
-        <Problem message={s.message}>
+        <Problem message={s.message} reference={s.reference}>
           {s.kind !== "missing-key" && s.kind !== "key-rejected" && (
             <Button size="sm" variant="secondary" onClick={() => ctl.goToPage(s.page)}>
               Try again
@@ -209,7 +224,7 @@ export function UsdaDetailStatus({
         </p>
       )}
       {d.status === "error" && (
-        <Problem message={d.message}>
+        <Problem message={d.message} reference={d.reference}>
           <Button size="sm" variant="secondary" onClick={() => void ctl.openDetail(d.item)}>
             Try again
           </Button>
