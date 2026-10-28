@@ -12,6 +12,7 @@
 
 - Two TanStack Start server functions in `src/lib/usda.functions.ts` (CSRF middleware unchanged) call only `POST /fdc/v1/foods/search` and `GET /fdc/v1/food/{fdcId}` via `src/lib/usda.server.ts`. Input is validated server-side; only search words, page, type filter or a numeric fdcId are sent — never diary, goals or My foods.
 - `USDA_API_KEY` is read inside the handler from the server environment and sent as the `X-Api-Key` header (never in a URL). It is never returned, logged, or present in client assets (`src/test/client-bundle.test.ts` scans `dist/client`). No DEMO_KEY fallback: a missing key shows a setup message.
+- Failures show a support reference such as `D-UPS-502` (`D` details / `S` search, a fixed code from `USDA_DIAG_CODES`, optional numeric HTTP status). Codes say where it failed: `TRN` server-function call threw in the browser, `RES` non-result value, `SRV` server handler exception, `UPS`/`RDR`/`NF`/`AUTH`/`RL` upstream HTTP status, `NET` upstream fetch threw, `TMO` timeout, `LEN`/`BIG` size cap, `BDY` body read failed, `JSN` not JSON, `SHP`/`IDM`/`TYP`/`DSC`/`SRC` shape or mapping. References never contain messages, payloads, queries, headers or keys.
 - 8 s timeout, response caps (1 MB search, 6 MB detail — full Foundation records are ~2.5 MB), per-instance throttle (30 requests/min), cooldown after HTTP 429 honoring `Retry-After` (max 1 h), no retries. Failures are returned as typed kinds, never thrown, so nothing upstream reaches server logs.
 
 ### USDA mapping (`src/domain/usda.ts`)
