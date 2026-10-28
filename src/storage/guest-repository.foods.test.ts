@@ -96,7 +96,7 @@ describe("3–6: saving manual foods", () => {
     expect(await counts(db)).toEqual({ foods: 1, entries: 1 });
     const saved = (await repo.readSnapshot()).customFoods[0];
     expect(saved).toMatchObject({ ...f, isCustom: true, defaultServingGrams: 65 });
-    expect(Number.isSafeInteger(saved.createdAt)).toBe(true);
+    expect(Number.isSafeInteger(saved!.createdAt)).toBe(true);
     await repo.addEntry(entryFor(manualFood()));
     expect(await counts(db)).toEqual({ foods: 1, entries: 2 });
   });
