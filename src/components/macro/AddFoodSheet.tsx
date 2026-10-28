@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { format, parseISO } from "date-fns";
-import { ArrowLeft, Camera, PencilLine, Search } from "lucide-react";
+import { ArrowLeft, Camera, PencilLine, Search, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import {
   Sheet,
@@ -9,11 +9,22 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { FOODS } from "@/data/fixtures";
-import { fmtKcal, scaleNutrients } from "@/domain/nutrition";
+import { fmtG, fmtKcal, scaleNutrients } from "@/domain/nutrition";
 import { MEALS, MEAL_LABELS, type Food, type Meal } from "@/domain/types";
 import { useGuest, useOperationId } from "@/state/guest-store";
 import { describeStorageError } from "@/storage/guest-repository";
@@ -80,6 +91,8 @@ export function AddFoodSheet() {
   );
 }
 
+type FoodTab = "examples" | "mine";
+
 function FoodSearch({
   onPick,
   onManual,
@@ -89,16 +102,23 @@ function FoodSearch({
   onManual: () => void;
   onScan: () => void;
 }) {
+  const { customFoods, status } = useGuest();
   const [q, setQ] = useState("");
-  const results = useMemo(() => {
-    const t = q.trim().toLowerCase();
-    return t ? FOODS.filter((f) => f.name.toLowerCase().includes(t)) : FOODS;
-  }, [q]);
+  const [tab, setTab] = useState<FoodTab>("examples");
+  const t = q.trim().toLowerCase();
+  const examples = useMemo(
+    () => (t ? FOODS.filter((f) => f.name.toLowerCase().includes(t)) : FOODS),
+    [t],
+  );
+  const mine = useMemo(
+    () => (t ? customFoods.filter((f) => f.name.toLowerCase().includes(t)) : customFoods),
+    [t, customFoods],
+  );
   return (
     <div className="space-y-4">
       <div>
         <Label htmlFor="food-search" className="mb-1.5 block text-sm">
-          Search example foods
+          Search foods
         </Label>
         <div className="relative">
           <Search
@@ -123,43 +143,160 @@ function FoodSearch({
           <Camera /> Scan meal
         </Button>
       </div>
-      {results.length === 0 ? (
-        <div
-          className="rounded-2xl border border-dashed border-border p-6 text-center"
-          role="status"
-        >
-          <p className="font-semibold">No foods match “{q}”</p>
-          <p className="mt-1 text-sm text-muted-foreground">Try another term or add it manually.</p>
-          <Button className="mt-4" size="sm" onClick={onManual}>
-            Add manually
-          </Button>
-        </div>
-      ) : (
-        <ul
-          className="divide-y divide-border overflow-hidden rounded-2xl border border-border"
-          aria-label="Search results"
-        >
-          {results.map((f) => (
-            <li key={f.id}>
-              <button
-                type="button"
-                onClick={() => onPick(f)}
-                className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-secondary focus-visible:bg-secondary"
-              >
-                <span className="min-w-0">
-                  <span className="block truncate font-semibold">{f.name}</span>
-                  <MacroInline n={f.per100g} />
-                </span>
-                <span className="tabular shrink-0 text-right text-sm">
-                  <span className="font-bold">{fmtKcal(f.per100g.kcal)}</span>
-                  <span className="block text-[11px] text-muted-foreground">kcal/100g</span>
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      <Tabs value={tab} onValueChange={(v) => setTab(v as FoodTab)}>
+        <TabsList className="grid w-full grid-cols-2">
+          <TabsTrigger value="examples">Example foods</TabsTrigger>
+          <TabsTrigger value="mine">My foods</TabsTrigger>
+        </TabsList>
+        <TabsContent value="examples" className="mt-3">
+          {examples.length === 0 ? (
+            <EmptyFoods q={q} onManual={onManual} />
+          ) : (
+            <ul
+              className="divide-y divide-border overflow-hidden rounded-2xl border border-border"
+              aria-label="Example food results"
+            >
+              {examples.map((f) => (
+                <li key={f.id}>
+                  <FoodRow food={f} onPick={onPick} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </TabsContent>
+        <TabsContent value="mine" className="mt-3">
+          {status !== "ready" ? (
+            <p role="status" className="text-sm text-muted-foreground">
+              Loading My foods…
+            </p>
+          ) : mine.length === 0 ? (
+            <EmptyFoods q={q} onManual={onManual} mine={customFoods.length === 0} />
+          ) : (
+            <ul
+              className="divide-y divide-border overflow-hidden rounded-2xl border border-border"
+              aria-label="My foods results"
+            >
+              {mine.map((f) => (
+                <li key={f.id} className="flex items-stretch">
+                  <div className="min-w-0 flex-1">
+                    <FoodRow food={f} onPick={onPick} serving />
+                  </div>
+                  <DeleteSavedFood food={f} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </TabsContent>
+      </Tabs>
     </div>
+  );
+}
+
+function EmptyFoods({ q, onManual, mine }: { q: string; onManual: () => void; mine?: boolean }) {
+  return (
+    <div className="rounded-2xl border border-dashed border-border p-6 text-center" role="status">
+      <p className="font-semibold">{mine ? "No saved foods yet" : `No foods match “${q}”`}</p>
+      <p className="mt-1 text-sm text-muted-foreground">
+        {mine
+          ? "Tick “Save to My foods for reuse” in manual entry to keep a food here."
+          : "Try another term or add it manually."}
+      </p>
+      <Button className="mt-4" size="sm" onClick={onManual}>
+        Add manually
+      </Button>
+    </div>
+  );
+}
+
+function FoodRow({
+  food: f,
+  onPick,
+  serving,
+}: {
+  food: Food;
+  onPick: (f: Food) => void;
+  serving?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={() => onPick(f)}
+      className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-secondary focus-visible:bg-secondary"
+    >
+      <span className="min-w-0">
+        <span className="block truncate font-semibold">{f.name}</span>
+        {serving && (
+          <span className="block text-[11px] text-muted-foreground">
+            Default serving {fmtG(f.defaultServingGrams)}
+          </span>
+        )}
+        <MacroInline n={f.per100g} />
+      </span>
+      <span className="tabular shrink-0 text-right text-sm">
+        <span className="font-bold">{fmtKcal(f.per100g.kcal)}</span>
+        <span className="block text-[11px] text-muted-foreground">kcal/100g</span>
+      </span>
+    </button>
+  );
+}
+
+function DeleteSavedFood({ food }: { food: Food }) {
+  const { removeCustomFood, status } = useGuest();
+  const [open, setOpen] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const run = async () => {
+    setPending(true);
+    setError(null);
+    try {
+      await removeCustomFood(food.id);
+      toast.success(`Deleted ${food.name} from My foods`);
+      setOpen(false);
+    } catch (e) {
+      setError(`Couldn't delete this saved food. ${describeStorageError(e).message}`);
+    } finally {
+      setPending(false);
+    }
+  };
+  return (
+    <AlertDialog open={open} onOpenChange={(o) => !pending && setOpen(o)}>
+      <Button
+        type="button"
+        variant="ghost"
+        className="h-auto shrink-0 rounded-none px-3"
+        aria-label={`Delete ${food.name} from My foods`}
+        disabled={status !== "ready"}
+        onClick={() => {
+          setError(null);
+          setOpen(true);
+        }}
+      >
+        <Trash2 />
+      </Button>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Delete saved food?</AlertDialogTitle>
+          <AlertDialogDescription>
+            “{food.name}” will be removed from My foods. Diary entries already logged with it stay
+            unchanged.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <SubmitError error={error} />
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
+          <AlertDialogAction
+            disabled={pending}
+            onClick={(e) => {
+              e.preventDefault();
+              void run();
+            }}
+            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+          >
+            {pending ? "Deleting…" : "Delete saved food"}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }
 
@@ -201,20 +338,24 @@ export function MealPicker({
 
 /** Await commit before success; keep form on failure; one in-flight submission at a time. */
 function useSubmit() {
-  const { addEntry, setSheetOpen, sheet, status } = useGuest();
+  const { setSheetOpen, sheet, status } = useGuest();
   const op = useOperationId();
   const inFlight = useRef(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const submit = async (food: Food, grams: number, meal: Meal) => {
+  const submit = async (
+    write: (entryId: string, date: string) => Promise<void>,
+    success: string,
+  ) => {
     if (inFlight.current || !sheet.date) return;
+    const date = sheet.date;
     inFlight.current = true;
     setPending(true);
     setError(null);
     try {
-      await addEntry({ id: op.get(), date: sheet.date, meal, grams, food });
+      await write(op.get(), date);
       op.reset();
-      toast.success(`Added ${food.name} to ${MEAL_LABELS[meal]}`);
+      toast.success(success);
       setSheetOpen(false);
     } catch (e) {
       setError(`Couldn't save this entry. ${describeStorageError(e).message}`);
@@ -244,7 +385,10 @@ function SubmitError({ error }: { error: string | null }) {
 }
 
 function FoodDetail({ food, onBack }: { food: Food; onBack: () => void }) {
-  const { sheet, setSheetOpen } = useGuest();
+  const { sheet, setSheetOpen, addEntry, logSavedFood, customFoods } = useGuest();
+  const saved = food.isCustom === true;
+  // A saved food deleted in this or another tab must not be logged.
+  const deleted = saved && !customFoods.some((f) => f.id === food.id);
   const { submit, pending, error, disabled, resetOp } = useSubmit();
   const [grams, setGrams] = useState(String(food.defaultServingGrams));
   const [meal, setMeal] = useState<Meal>(sheet.meal);
@@ -258,8 +402,15 @@ function FoodDetail({ food, onBack }: { food: Food; onBack: () => void }) {
       className="space-y-5"
       onSubmit={(e) => {
         e.preventDefault();
-        if (!valid) return;
-        void submit(food, g, meal);
+        if (!valid || deleted) return;
+        const msg = `Added ${food.name} to ${MEAL_LABELS[meal]}`;
+        void submit(
+          (id, date) =>
+            saved
+              ? logSavedFood({ entryId: id, foodId: food.id, date, meal, grams: g })
+              : addEntry({ id, date, meal, grams: g, food }),
+          msg,
+        );
       }}
       aria-busy={pending}
     >
@@ -304,6 +455,14 @@ function FoodDetail({ food, onBack }: { food: Food; onBack: () => void }) {
         </p>
         <NutrientGrid n={preview} />
       </div>
+      {deleted && (
+        <p
+          role="alert"
+          className="rounded-xl border border-destructive/60 px-3 py-2 text-sm text-destructive"
+        >
+          This saved food was deleted, so it can&apos;t be logged. Go back and pick another food.
+        </p>
+      )}
       <SubmitError error={error} />
       <div className="flex gap-2">
         <Button
@@ -314,7 +473,7 @@ function FoodDetail({ food, onBack }: { food: Food; onBack: () => void }) {
         >
           Cancel
         </Button>
-        <Button type="submit" className="flex-1" disabled={!valid || disabled}>
+        <Button type="submit" className="flex-1" disabled={!valid || disabled || deleted}>
           {pending ? "Saving…" : "Add to diary"}
         </Button>
       </div>
@@ -323,7 +482,8 @@ function FoodDetail({ food, onBack }: { food: Food; onBack: () => void }) {
 }
 
 function ManualEntry({ onBack }: { onBack: () => void }) {
-  const { sheet, setSheetOpen } = useGuest();
+  const { sheet, setSheetOpen, addEntry } = useGuest();
+  const [saveToLibrary, setSaveToLibrary] = useState(false);
   const { submit, pending, error, disabled, resetOp } = useSubmit();
   const foodId = useRef<string | null>(null);
   const [form, setForm] = useState<ManualForm>({
@@ -375,7 +535,14 @@ function ManualEntry({ onBack }: { onBack: () => void }) {
         setTouched(true);
         if (!food || grams === null) return;
         // UUID assigned once at submission and kept for retries of this same entry.
-        void submit({ ...food, id: (foodId.current ??= crypto.randomUUID()) }, grams, meal);
+        const f: Food = { ...food, id: (foodId.current ??= crypto.randomUUID()) };
+        const save = saveToLibrary;
+        void submit(
+          (id, date) => addEntry({ id, date, meal, grams, food: f }, { saveToLibrary: save }),
+          save
+            ? `Added ${f.name} to ${MEAL_LABELS[meal]} and saved to My foods`
+            : `Added ${f.name} to ${MEAL_LABELS[meal]}`,
+        );
       }}
       aria-busy={pending}
     >
@@ -398,6 +565,19 @@ function ManualEntry({ onBack }: { onBack: () => void }) {
           setMeal(m);
         }}
       />
+      <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-border px-3 py-2.5 text-sm font-medium has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring">
+        <input
+          type="checkbox"
+          checked={saveToLibrary}
+          onChange={(e) => {
+            resetOp();
+            foodId.current = null;
+            setSaveToLibrary(e.target.checked);
+          }}
+          className="h-4 w-4 accent-primary"
+        />
+        Save to My foods for reuse
+      </label>
       {food && grams !== null && (
         <div aria-live="polite">
           <p className="mb-2 text-sm font-medium text-muted-foreground">Nutrients for {grams}g</p>

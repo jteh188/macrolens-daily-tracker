@@ -77,7 +77,12 @@ describe("updateEntry", () => {
     expect([r.grams, r.meal, r.date]).toEqual([87.5, "dinner", "2026-02-28"]);
     expect(await b.db.meta.get("initialization")).toEqual(marker);
     expect(b.db.verno).toBe(SCHEMA_VERSION);
-    expect(b.db.tables.map((t) => t.name).sort()).toEqual(["diaryEntries", "meta", "settings"]);
+    expect(b.db.tables.map((t) => t.name).sort()).toEqual([
+      "customFoods",
+      "diaryEntries",
+      "meta",
+      "settings",
+    ]);
   });
 
   it.each([
