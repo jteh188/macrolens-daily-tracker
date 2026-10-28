@@ -95,7 +95,31 @@ export interface UsdaSearchInput {
   dataType: UsdaTypeFilter;
 }
 
-const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object";
+/** Loosely-typed upstream JSON object: every field we read is optional and unknown. */
+interface Raw {
+  query?: unknown;
+  page?: unknown;
+  dataType?: unknown;
+  foods?: unknown;
+  fdcId?: unknown;
+  description?: unknown;
+  brandName?: unknown;
+  brandOwner?: unknown;
+  totalHits?: unknown;
+  totalPages?: unknown;
+  nutrient?: unknown;
+  id?: unknown;
+  number?: unknown;
+  nutrientNumber?: unknown;
+  nutrientId?: unknown;
+  unitName?: unknown;
+  amount?: unknown;
+  value?: unknown;
+  servingSize?: unknown;
+  servingSizeUnit?: unknown;
+  foodNutrients?: unknown;
+}
+const isObj = (v: unknown): v is Raw => !!v && typeof v === "object";
 export const isUsdaDataType = (v: unknown): v is UsdaDataType =>
   typeof v === "string" && (USDA_DATA_TYPES as readonly string[]).includes(v);
 export const isFdcId = (v: unknown): v is number =>
