@@ -224,7 +224,7 @@ const cleanText = (v: unknown, max = 200): string | undefined => {
 };
 
 export function normalizeSearch(json: unknown, page: number): UsdaSearchResult {
-  if (!isObj(json) || !Array.isArray(json.foods)) return { ok: false, kind: "bad-response" };
+  if (!isObj(json) || !Array.isArray(json.foods)) return usdaFailure("bad-response", "SHP");
   const items: UsdaSearchItem[] = [];
   for (const f of json.foods.slice(0, USDA_PAGE_SIZE)) {
     if (!isObj(f) || !isFdcId(f.fdcId) || !isUsdaDataType(f.dataType)) continue;
@@ -354,11 +354,12 @@ export function normalizeDetail(
   expectedFdcId: number,
   retrievedAt: number,
 ): UsdaDetailResult {
-  if (!isObj(json) || json.fdcId !== expectedFdcId) return { ok: false, kind: "bad-response" };
-  if (!isUsdaDataType(json.dataType)) return { ok: false, kind: "not-found" };
+  if (!isObj(json)) return usdaFailure("bad-response", "SHP");
+  if (json.fdcId !== expectedFdcId) return usdaFailure("bad-response", "IDM");
+  if (!isUsdaDataType(json.dataType)) return usdaFailure("not-found", "TYP");
   const dataType = json.dataType;
   const description = cleanText(json.description);
-  if (!description) return { ok: false, kind: "bad-response" };
+  if (!description) return usdaFailure("bad-response", "DSC");
   const problems: string[] = [];
   let servingGrams = 100;
   if (dataType === "Branded") {
