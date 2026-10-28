@@ -23,10 +23,20 @@ const egg: Food = {
 
 describe("scaleNutrients", () => {
   it("returns per-100g values at 100g", () => {
-    expect(scaleNutrients(oats.per100g, 100)).toEqual({ kcal: 380, protein: 13, carbs: 60, fat: 7 });
+    expect(scaleNutrients(oats.per100g, 100)).toEqual({
+      kcal: 380,
+      protein: 13,
+      carbs: 60,
+      fat: 7,
+    });
   });
   it("scales to 150g", () => {
-    expect(scaleNutrients(oats.per100g, 150)).toEqual({ kcal: 570, protein: 19.5, carbs: 90, fat: 10.5 });
+    expect(scaleNutrients(oats.per100g, 150)).toEqual({
+      kcal: 570,
+      protein: 19.5,
+      carbs: 90,
+      fat: 10.5,
+    });
   });
   it("returns zero at 0g", () => {
     expect(scaleNutrients(oats.per100g, 0)).toEqual({ kcal: 0, protein: 0, carbs: 0, fat: 0 });
