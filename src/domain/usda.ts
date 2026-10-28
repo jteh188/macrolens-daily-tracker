@@ -59,7 +59,76 @@ export const USDA_ERROR_MESSAGES: Record<UsdaErrorKind, string> = {
     "You're offline. USDA search needs an internet connection — Example foods, My foods and manual entry still work.",
 };
 
-export type UsdaFailure = { ok: false; kind: UsdaErrorKind };
+/**
+ * Fixed, allowlisted diagnostic codes saying WHERE a USDA request failed. They are chosen by
+ * code paths, never derived from exception messages, payloads, queries, headers or keys, so
+ * they are safe to show in the UI as a support reference.
+ */
+export const USDA_DIAG_CODES = {
+  /** Browser: the server-function call itself threw (transport or uncaught server error). */
+  TRN: "server function call failed",
+  /** Browser: the server function returned something that isn't a USDA result. */
+  RES: "unexpected server function result",
+  /** Server: the handler threw before producing a result. */
+  SRV: "server handler exception",
+  INP: "input rejected by server validation",
+  KEY: "API key not configured on the server",
+  AUTH: "upstream rejected the API key",
+  THR: "per-instance request throttle",
+  CDN: "cooldown after upstream 429",
+  RL: "upstream HTTP 429",
+  NF: "upstream HTTP 404",
+  UPS: "upstream non-success HTTP status",
+  RDR: "upstream redirect (not followed)",
+  NET: "upstream fetch threw (network/runtime)",
+  TMO: "upstream request timed out",
+  LEN: "declared response size over cap",
+  BIG: "streamed response size over cap",
+  BDY: "reading the response body failed",
+  JSN: "response body is not JSON",
+  SHP: "response JSON has an unexpected shape",
+  IDM: "response is for a different fdcId",
+  TYP: "unsupported USDA data type",
+  DSC: "record has no description",
+  SRC: "detail provenance doesn't match the selected result",
+  OFF: "browser reports offline",
+} as const;
+export type UsdaDiagCode = keyof typeof USDA_DIAG_CODES;
+
+export const isUsdaDiagCode = (v: unknown): v is UsdaDiagCode =>
+  typeof v === "string" && Object.prototype.hasOwnProperty.call(USDA_DIAG_CODES, v);
+const isHttpStatus = (v: unknown): v is number =>
+  typeof v === "number" && Number.isInteger(v) && v >= 100 && v <= 599;
+
+/** `code`/`status` are optional diagnostics; `status` is only ever a numeric HTTP status. */
+export type UsdaFailure = { ok: false; kind: UsdaErrorKind; code?: UsdaDiagCode; status?: number };
+
+export const usdaFailure = (
+  kind: UsdaErrorKind,
+  code: UsdaDiagCode,
+  status?: number,
+): UsdaFailure => (isHttpStatus(status) ? { ok: false, kind, code, status } : { ok: false, kind, code });
+
+const ERROR_KINDS = new Set<string>(Object.keys(USDA_ERROR_MESSAGES));
+
+/**
+ * Re-validate a failure that crossed the server-function boundary: unknown kinds become
+ * "unavailable", and anything other than an allowlisted code / numeric HTTP status is dropped.
+ */
+export function sanitizeFailure(raw: unknown): UsdaFailure {
+  if (!raw || typeof raw !== "object") return usdaFailure("unavailable", "RES");
+  const r = raw as { kind?: unknown; code?: unknown; status?: unknown };
+  const kind = typeof r.kind === "string" && ERROR_KINDS.has(r.kind) ? (r.kind as UsdaErrorKind) : null;
+  if (!kind) return usdaFailure("unavailable", "RES");
+  if (!isUsdaDiagCode(r.code)) return { ok: false, kind };
+  return usdaFailure(kind, r.code, r.status as number | undefined);
+}
+
+/** Short support reference, e.g. "D-UPS-502" (D = details, S = search). Never contains user data. */
+export function usdaReference(op: "S" | "D", f: Pick<UsdaFailure, "code" | "status">): string {
+  const code = isUsdaDiagCode(f.code) ? f.code : "UNK";
+  return isHttpStatus(f.status) ? `${op}-${code}-${f.status}` : `${op}-${code}`;
+}
 
 export interface UsdaSearchItem {
   fdcId: number;
