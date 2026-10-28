@@ -102,7 +102,7 @@ function FoodSearch({
   onManual: () => void;
   onScan: () => void;
 }) {
-  const { customFoods, status } = useGuest();
+  const { customFoods, status, error, retry } = useGuest();
   const [q, setQ] = useState("");
   const [tab, setTab] = useState<FoodTab>("examples");
   const t = q.trim().toLowerCase();
@@ -165,7 +165,18 @@ function FoodSearch({
           )}
         </TabsContent>
         <TabsContent value="mine" className="mt-3">
-          {status !== "ready" ? (
+          {status === "error" ? (
+            <div
+              role="alert"
+              className="rounded-2xl border border-destructive/60 p-4 text-sm text-destructive"
+            >
+              <p className="font-semibold">Couldn&apos;t load My foods.</p>
+              <p className="mt-1">{error?.message}</p>
+              <Button className="mt-3" size="sm" variant="secondary" onClick={retry}>
+                Try again
+              </Button>
+            </div>
+          ) : status !== "ready" ? (
             <p role="status" className="text-sm text-muted-foreground">
               Loading My foods…
             </p>

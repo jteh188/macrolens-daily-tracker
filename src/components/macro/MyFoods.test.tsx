@@ -148,4 +148,36 @@ describe("My foods", () => {
     await waitFor(() => expect(screen.getByTestId("foods")).toHaveTextContent("0"));
     expect(screen.getByTestId("entries")).toHaveTextContent("Temp:80");
   });
+
+  it("a storage error while My foods is open shows an error with retry, not loading or empty", async () => {
+    const { createDb } = setup();
+    await ready();
+    fireEvent.click(screen.getByText("open manual"));
+    fillManual("Kept");
+    fireEvent.click(screen.getByLabelText("Save to My foods for reuse"));
+    fireEvent.click(screen.getByRole("button", { name: "Add entry" }));
+    await waitFor(() => expect(screen.getByTestId("foods")).toHaveTextContent("1"));
+    await openMyFoods();
+    fireEvent.change(screen.getByLabelText("Search foods"), { target: { value: "kep" } });
+    await screen.findByRole("list", { name: "My foods results" });
+    const other = createDb();
+    await other.customFoods.put({
+      id: "bad",
+      name: "",
+      isCustom: true,
+      defaultServingGrams: 1,
+      per100g: { kcal: 1, protein: 0, carbs: 0, fat: 0 },
+      createdAt: 1,
+    });
+    await waitFor(() => expect(screen.getByTestId("status")).toHaveTextContent("error"));
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Couldn't load My foods.");
+    expect(within(alert).getByRole("button", { name: "Try again" })).toBeInTheDocument();
+    expect(screen.queryByText("Loading My foods…")).toBeNull();
+    expect(screen.queryByText("No saved foods yet")).toBeNull();
+    expect(screen.queryByRole("list", { name: "My foods results" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Delete .* from My foods/ })).toBeNull();
+    expect(screen.getByLabelText("Search foods")).toHaveValue("kep");
+    expect(await other.customFoods.count()).toBe(2);
+  });
 });
