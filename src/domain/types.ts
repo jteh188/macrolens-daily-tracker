@@ -5,6 +5,19 @@ export interface Nutrients {
   fat: number;
 }
 
+/** USDA FoodData Central data types MacroLens accepts (Experimental is excluded). */
+export const USDA_DATA_TYPES = ["Foundation", "SR Legacy", "Survey (FNDDS)", "Branded"] as const;
+export type UsdaDataType = (typeof USDA_DATA_TYPES)[number];
+
+/** Where a food snapshot came from. Optional: foods without it are local/manual. */
+export interface FoodSource {
+  provider: "usda";
+  fdcId: number;
+  dataType: UsdaDataType;
+  /** Epoch ms when the USDA record was fetched. History is never refreshed. */
+  retrievedAt: number;
+}
+
 export interface Food {
   id: string;
   name: string;
@@ -13,6 +26,7 @@ export interface Food {
   per100g: Nutrients;
   defaultServingGrams: number;
   isCustom?: boolean;
+  source?: FoodSource;
 }
 
 export const MEALS = ["breakfast", "lunch", "dinner", "snacks"] as const;
