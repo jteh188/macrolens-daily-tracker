@@ -95,7 +95,11 @@ describe("USDA search normalization (recorded Branded response)", () => {
     }));
     const r = normalizeSearch({ foods, totalHits: 30, totalPages: 2 }, 1);
     expect(r.ok && r.items.length).toBe(USDA_PAGE_SIZE);
-    expect(normalizeSearch("<html>", 1)).toEqual({ ok: false, kind: "bad-response" });
+    expect(normalizeSearch("<html>", 1)).toEqual({
+      ok: false,
+      kind: "bad-response",
+      code: "SHP",
+    });
   });
 });
 
@@ -152,10 +156,15 @@ describe("USDA detail normalization (recorded fixtures)", () => {
     expect(r.ok && r.status === "complete" && r.food.defaultServingGrams).toBe(100);
   });
   it("rejects mismatched ids, Experimental and malformed payloads", () => {
-    expect(normalizeDetail(foundation, 1, T)).toEqual({ ok: false, kind: "bad-response" });
+    expect(normalizeDetail(foundation, 1, T)).toEqual({
+      ok: false,
+      kind: "bad-response",
+      code: "IDM",
+    });
     expect(normalizeDetail({ ...foundation, dataType: "Experimental" }, 328637, T)).toEqual({
       ok: false,
       kind: "not-found",
+      code: "TYP",
     });
     expect(normalizeDetail(null, 1, T).ok).toBe(false);
   });
@@ -213,5 +222,33 @@ describe("nutrient mapping rules", () => {
       "carbohydrate is missing",
       "fat is missing",
     ]);
+  });
+});
+
+describe("USDA diagnostic references", () => {
+  it("formats fixed codes with an optional numeric HTTP status", () => {
+    expect(usdaReference("D", { code: "UPS", status: 502 })).toBe("D-UPS-502");
+    expect(usdaReference("S", { code: "TRN" })).toBe("S-TRN");
+    expect(usdaReference("D", {})).toBe("D-UNK");
+  });
+  it("drops anything that isn't an allowlisted code or an integer HTTP status", () => {
+    expect(sanitizeFailure({ ok: false, kind: "unavailable", code: "secret-abc", status: 502 })).toEqual(
+      { ok: false, kind: "unavailable" },
+    );
+    expect(
+      sanitizeFailure({ ok: false, kind: "unavailable", code: "UPS", status: "502 key=abc" }),
+    ).toEqual({ ok: false, kind: "unavailable", code: "UPS" });
+    expect(sanitizeFailure({ ok: false, kind: "unavailable", code: "UPS", status: 99999 })).toEqual({
+      ok: false,
+      kind: "unavailable",
+      code: "UPS",
+    });
+    expect(sanitizeFailure({ ok: false, kind: "whatever", message: "leak" })).toEqual({
+      ok: false,
+      kind: "unavailable",
+      code: "RES",
+    });
+    expect(sanitizeFailure(null)).toEqual({ ok: false, kind: "unavailable", code: "RES" });
+    expect(usdaReference("D", { code: "toString" as never })).toBe("D-UNK");
   });
 });
