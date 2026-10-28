@@ -212,7 +212,7 @@ describe("E: atomic failures", () => {
     await repo.addEntry(entry());
     await repo.saveGoals({ kcal: 1500, protein: 1, carbs: 1, fat: 1 });
     await repo.clearGuestData();
-    expect(await repo.readSnapshot()).toEqual({ entries: [], goals: DEFAULT_GOALS });
+    expect(await repo.readSnapshot()).toEqual({ entries: [], goals: DEFAULT_GOALS, customFoods: [] });
     expect(await db.meta.get("initialization")).toEqual(marker);
   });
 });
