@@ -11,7 +11,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { isValidDateKey } from "@/domain/dates";
 import { fmtKcal, scaleNutrients } from "@/domain/nutrition";
 import { MEAL_LABELS, type Meal } from "@/domain/types";
 import { useGuest } from "@/state/guest-store";
@@ -19,28 +18,12 @@ import type { DiaryEntryRecord } from "@/storage/db";
 import { describeStorageError, sameEntryRecord } from "@/storage/guest-repository";
 import { MealPicker } from "./AddFoodSheet";
 import { MacroInline, NutrientGrid } from "./MacroBits";
+import { validateEditDraft, type EditDraft } from "./edit-validation";
 
 const copyRecord = (r: DiaryEntryRecord): DiaryEntryRecord => ({
   ...r,
   food: { ...r.food, per100g: { ...r.food.per100g } },
 });
-
-export interface EditDraft {
-  grams: string;
-  meal: Meal;
-  date: string;
-}
-
-/** Pure draft validation; returns parsed changes or field errors. */
-export function validateEditDraft(d: EditDraft) {
-  const errors: Partial<Record<"grams" | "date", string>> = {};
-  const g = Number(d.grams);
-  if (d.grams.trim() === "" || !Number.isFinite(g) || g <= 0)
-    errors.grams = "Enter a positive amount in grams.";
-  if (!isValidDateKey(d.date)) errors.date = "Enter a real date.";
-  const ok = !errors.grams && !errors.date;
-  return { errors, changes: ok ? { grams: g, meal: d.meal, date: d.date } : null };
-}
 
 const fmtDay = (d: string) => format(parseISO(d), "EEE d MMM yyyy");
 

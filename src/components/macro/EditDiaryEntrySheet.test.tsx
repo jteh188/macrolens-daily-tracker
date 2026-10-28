@@ -6,7 +6,8 @@ import { GuestStoreProvider, useGuest } from "@/state/guest-store";
 import type { DiaryEntryRecord, MacroLensDB } from "@/storage/db";
 import { createGuestRepository } from "@/storage/guest-repository";
 import { deleteTestDb, makeTestFactory } from "@/test/test-db";
-import { EditDiaryEntrySheet, validateEditDraft } from "./EditDiaryEntrySheet";
+import { EditDiaryEntrySheet } from "./EditDiaryEntrySheet";
+import { validateEditDraft } from "./edit-validation";
 
 vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }) }));
 import { toast } from "sonner";
