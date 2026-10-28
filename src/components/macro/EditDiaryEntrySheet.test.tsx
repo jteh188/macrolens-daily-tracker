@@ -220,7 +220,7 @@ describe("EditDiaryEntrySheet", () => {
     await act(() => otherRepo.removeEntry(e.id));
     expect(await within(dialog()).findByText("This entry is no longer available.")).toBeInTheDocument();
     expect(within(dialog()).queryByRole("button", { name: "Save changes" })).toBeNull();
-    fireEvent.click(within(dialog()).getByRole("button", { name: "Close" }));
+    fireEvent.click(within(dialog()).getByText("Close", { selector: "button" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(await other.diaryEntries.count()).toBe(0);
     await waitFor(() => expect(screen.getByRole("heading", { name: "Diary" })).toHaveFocus());
