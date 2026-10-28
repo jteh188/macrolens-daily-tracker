@@ -18,6 +18,7 @@ import {
   describeStorageError,
   type GuestRepository,
   type StorageErrorKind,
+  type UpdateEntryInput,
 } from "@/storage/guest-repository";
 
 export type AddMode = "search" | "manual" | "scan";
@@ -46,6 +47,7 @@ interface GuestState {
   setSelectedDate: (d: string) => void;
   addEntry: (input: DiaryEntry) => Promise<void>;
   removeEntry: (id: string) => Promise<void>;
+  updateEntry: (input: UpdateEntryInput) => Promise<void>;
   saveGoals: (g: Goals) => Promise<void>;
   clearGuestData: () => Promise<void>;
   retry: () => void;
@@ -197,6 +199,7 @@ export function GuestStoreProvider({
       setSelectedDate,
       addEntry: (input) => guard((r) => r.addEntry(input)),
       removeEntry: (id) => guard((r) => r.removeEntry(id)),
+      updateEntry: (input) => guard((r) => r.updateEntry(input)),
       saveGoals: (g) => guard((r) => r.saveGoals(g)),
       clearGuestData: () => guard((r) => r.clearGuestData()),
       retry: () => setAttempt((a) => a + 1),
