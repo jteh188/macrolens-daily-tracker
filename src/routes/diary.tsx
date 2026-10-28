@@ -12,7 +12,7 @@ import { addDestination } from "@/domain/dates";
 import { describeStorageError } from "@/storage/guest-repository";
 import { entryNutrients, fmtKcal, totalForEntries } from "@/domain/nutrition";
 import { MEALS, MEAL_LABELS } from "@/domain/types";
-import { useGuest } from "@/state/guest-store";
+import { useGuest } from "@/state/guest-context";
 
 export const Route = createFileRoute("/diary")({
   head: () => ({

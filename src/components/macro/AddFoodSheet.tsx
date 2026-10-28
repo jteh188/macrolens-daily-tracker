@@ -26,7 +26,7 @@ import { Label } from "@/components/ui/label";
 import { FOODS } from "@/data/fixtures";
 import { fmtG, fmtKcal, scaleNutrients } from "@/domain/nutrition";
 import { MEALS, MEAL_LABELS, type Food, type Meal } from "@/domain/types";
-import { useGuest, useOperationId } from "@/state/guest-store";
+import { useGuest, useOperationId } from "@/state/guest-context";
 import { describeStorageError } from "@/storage/guest-repository";
 import { validateManual, type ManualForm } from "./manual-validation";
 import { GUEST_STORAGE_COPY, MacroInline, NutrientGrid } from "./MacroBits";

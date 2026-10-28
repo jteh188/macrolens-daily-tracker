@@ -2,7 +2,8 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { useRef, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DiaryEntry } from "@/domain/types";
-import { GuestStoreProvider, useGuest } from "@/state/guest-store";
+import { GuestStoreProvider } from "@/state/guest-store";
+import { useGuest } from "@/state/guest-context";
 import type { DiaryEntryRecord, MacroLensDB } from "@/storage/db";
 import { createGuestRepository } from "@/storage/guest-repository";
 import { deleteTestDb, makeTestFactory } from "@/test/test-db";

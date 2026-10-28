@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { fmtKcal, scaleNutrients } from "@/domain/nutrition";
 import { MEAL_LABELS, type Meal } from "@/domain/types";
-import { useGuest } from "@/state/guest-store";
+import { useGuest } from "@/state/guest-context";
 import type { DiaryEntryRecord } from "@/storage/db";
 import { describeStorageError, sameEntryRecord } from "@/storage/guest-repository";
 import { MealPicker } from "./AddFoodSheet";

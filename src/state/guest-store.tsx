@@ -1,26 +1,22 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { DEFAULT_GOALS } from "@/data/fixtures";
-import { localDateKey, msUntilNextLocalMidnight, systemClock, type Clock } from "@/domain/dates";
-import type { DiaryEntry, Goals, Meal } from "@/domain/types";
+import { systemClock, type Clock } from "@/domain/dates";
+import type { Goals } from "@/domain/types";
 import { MacroLensDB, type CustomFoodRecord, type DiaryEntryRecord } from "@/storage/db";
 import {
   createGuestRepository,
   describeStorageError,
   type GuestRepository,
-  type LogSavedFoodInput,
-  type StorageErrorKind,
-  type UpdateEntryInput,
 } from "@/storage/guest-repository";
+import {
+  GuestContext,
+  NotReadyError,
+  useLocalToday,
+  type GuestError,
+  type GuestState,
+  type SheetState,
+} from "./guest-context";
 
 type Live =
   | { ok: true; entries: DiaryEntryRecord[]; goals: Goals; customFoods: CustomFoodRecord[] }
