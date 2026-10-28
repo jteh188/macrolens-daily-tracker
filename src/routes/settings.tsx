@@ -85,7 +85,7 @@ function SettingsContent() {
       setConfirmOpen(false);
       setDirty(false);
       setErrors({});
-      toast.success("Guest data cleared and default goals restored");
+      toast.success("Diary and My foods cleared, default goals restored");
     } catch (e) {
       setConfirmOpen(false);
       toast.error(`Couldn't clear guest data. ${describeStorageError(e).message}`);
@@ -169,7 +169,7 @@ function SettingsContent() {
           Clear guest data
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Delete every diary entry saved in this browser and restore the default goals.
+          Delete every diary entry and every My foods item saved in this browser and restore the default goals.
         </p>
         <AlertDialog open={confirmOpen} onOpenChange={(o) => !clearing && setConfirmOpen(o)}>
           <AlertDialogTrigger asChild>
@@ -181,7 +181,7 @@ function SettingsContent() {
             <AlertDialogHeader>
               <AlertDialogTitle>Clear guest data?</AlertDialogTitle>
               <AlertDialogDescription>
-                This permanently deletes your diary saved in this browser and restores the default
+                This permanently deletes your diary entries and your saved My foods in this browser and restores the default
                 goals ({DEFAULT_GOALS.kcal} kcal, {DEFAULT_GOALS.protein}g protein,{" "}
                 {DEFAULT_GOALS.carbs}g carbs, {DEFAULT_GOALS.fat}g fat). It can't be undone.
               </AlertDialogDescription>

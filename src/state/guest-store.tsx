@@ -12,11 +12,12 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { DEFAULT_GOALS } from "@/data/fixtures";
 import { localDateKey, msUntilNextLocalMidnight, systemClock, type Clock } from "@/domain/dates";
 import type { DiaryEntry, Goals, Meal } from "@/domain/types";
-import { MacroLensDB, type DiaryEntryRecord } from "@/storage/db";
+import { MacroLensDB, type CustomFoodRecord, type DiaryEntryRecord } from "@/storage/db";
 import {
   createGuestRepository,
   describeStorageError,
   type GuestRepository,
+  type LogSavedFoodInput,
   type StorageErrorKind,
   type UpdateEntryInput,
 } from "@/storage/guest-repository";
@@ -41,11 +42,14 @@ interface GuestState {
   notice: string | null;
   entries: DiaryEntryRecord[];
   goals: Goals;
+  customFoods: CustomFoodRecord[];
   /** Browser local date, null until mounted. */
   today: string | null;
   selectedDate: string | null;
   setSelectedDate: (d: string) => void;
-  addEntry: (input: DiaryEntry) => Promise<void>;
+  addEntry: (input: DiaryEntry, opts?: { saveToLibrary?: boolean }) => Promise<void>;
+  logSavedFood: (input: LogSavedFoodInput) => Promise<void>;
+  removeCustomFood: (id: string) => Promise<void>;
   removeEntry: (id: string) => Promise<void>;
   updateEntry: (input: UpdateEntryInput) => Promise<void>;
   saveGoals: (g: Goals) => Promise<void>;
@@ -90,7 +94,8 @@ export function useLocalToday(clock: Clock): string | null {
 }
 
 type Live =
-  { ok: true; entries: DiaryEntryRecord[]; goals: Goals } | { ok: false; error: GuestError };
+  | { ok: true; entries: DiaryEntryRecord[]; goals: Goals; customFoods: CustomFoodRecord[] }
+  | { ok: false; error: GuestError };
 
 /**
  * IndexedDB is the source of truth. Nothing touches browser storage until after mount,
@@ -171,7 +176,7 @@ export function GuestStoreProvider({
     if (!repo) return null;
     try {
       const s = await repo.readSnapshot();
-      return { ok: true, entries: s.entries, goals: s.goals };
+      return { ok: true, entries: s.entries, goals: s.goals, customFoods: s.customFoods };
     } catch (e) {
       return { ok: false, error: describeStorageError(e) };
     }
@@ -194,10 +199,13 @@ export function GuestStoreProvider({
       notice,
       entries: live && live.ok ? live.entries : [],
       goals: live && live.ok ? live.goals : DEFAULT_GOALS,
+      customFoods: live && live.ok ? live.customFoods : [],
       today,
       selectedDate,
       setSelectedDate,
-      addEntry: (input) => guard((r) => r.addEntry(input)),
+      addEntry: (input, opts) => guard((r) => r.addEntry(input, opts)),
+      logSavedFood: (input) => guard((r) => r.logSavedFood(input)),
+      removeCustomFood: (id) => guard((r) => r.removeCustomFood(id)),
       removeEntry: (id) => guard((r) => r.removeEntry(id)),
       updateEntry: (input) => guard((r) => r.updateEntry(input)),
       saveGoals: (g) => guard((r) => r.saveGoals(g)),

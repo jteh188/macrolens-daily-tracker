@@ -12,6 +12,7 @@ import {
 import {
   SCHEMA_VERSION,
   SEED_VERSION,
+  type CustomFoodRecord,
   type DiaryEntryRecord,
   type InitializationRecord,
   type MacroLensDB,
@@ -40,6 +41,11 @@ export class EntryMissingError extends Error {
 /** The entry changed since the edit opened and differs from the intended result. Never overwritten. */
 export class EntryConflictError extends Error {
   override name = "EntryConflictError";
+}
+
+/** The saved food was deleted (e.g. in another tab). Never recreated. */
+export class FoodMissingError extends Error {
+  override name = "FoodMissingError";
 }
 
 const isFiniteNum = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n);
@@ -113,6 +119,28 @@ const markerProblem = (m: unknown): string | null =>
     ? "initialization marker invalid"
     : null;
 
+export function customFoodProblem(r: unknown): string | null {
+  const p = foodProblem(r);
+  if (p) return p;
+  const c = r as CustomFoodRecord;
+  if (c.isCustom !== true) return "saved food must be custom";
+  return isEpoch(c.createdAt) ? null : "createdAt invalid";
+}
+
+const validateCustomFoods = (foods: unknown[]) => {
+  for (const f of foods) {
+    const p = customFoodProblem(f);
+    if (p) throw new IntegrityError(`Stored saved food problem: ${p}.`);
+  }
+};
+
+/** Case-insensitive name, then id. */
+export const compareFoods = (a: Food, b: Food) => {
+  const x = a.name.toLowerCase();
+  const y = b.name.toLowerCase();
+  return x < y ? -1 : x > y ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+};
+
 /** Deterministic display order: createdAt, then id. */
 export const compareEntries = (a: DiaryEntryRecord, b: DiaryEntryRecord) =>
   a.createdAt - b.createdAt || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
@@ -156,7 +184,20 @@ export interface UpdateEntryInput {
 export interface GuestSnapshot {
   entries: DiaryEntryRecord[];
   goals: Goals;
+  customFoods: CustomFoodRecord[];
 }
+
+export interface LogSavedFoodInput {
+  /** Operation/entry UUID, kept for retries. */
+  entryId: string;
+  foodId: string;
+  date: string;
+  meal: Meal;
+  grams: number;
+}
+
+const sameFood = (a: Food, b: Food) =>
+  JSON.stringify(pickFood(a)) === JSON.stringify(pickFood(b));
 
 export function createGuestRepository(db: MacroLensDB, now: () => number = Date.now) {
   // Serialize this tab's mutations (including clear) so they never interleave.
@@ -183,8 +224,9 @@ export function createGuestRepository(db: MacroLensDB, now: () => number = Date.
         // Dexie stores the native version as declared version × 10.
         if (db.backendDB().version / 10 > SCHEMA_VERSION)
           throw new NewerSchemaError("Stored data comes from a newer app version.");
-        return db.transaction("rw", db.diaryEntries, db.settings, db.meta, async () => {
+        return db.transaction("rw", [db.diaryEntries, db.settings, db.meta, db.customFoods], async () => {
           const marker = await db.meta.get("initialization");
+          validateCustomFoods(await db.customFoods.toArray());
           const settings = await db.settings.get("guest");
           const entries = await db.diaryEntries.toArray();
           for (const e of entries) {
@@ -214,7 +256,7 @@ export function createGuestRepository(db: MacroLensDB, now: () => number = Date.
 
     /** Reads and validates everything; malformed data raises IntegrityError. */
     readSnapshot: (): Promise<GuestSnapshot> =>
-      db.transaction("r", db.diaryEntries, db.settings, db.meta, async () => {
+      db.transaction("r", [db.diaryEntries, db.settings, db.meta, db.customFoods], async () => {
         await requireMarker();
         const settings = await db.settings.get("guest");
         const sp = settingsProblem(settings);
@@ -224,30 +266,123 @@ export function createGuestRepository(db: MacroLensDB, now: () => number = Date.
           const p = recordProblem(e);
           if (p) throw new IntegrityError(`Stored diary entry problem: ${p}.`);
         }
-        return { entries: entries.sort(compareEntries), goals: settings!.goals };
+        const customFoods = await db.customFoods.toArray();
+        validateCustomFoods(customFoods);
+        return {
+          entries: entries.sort(compareEntries),
+          goals: settings!.goals,
+          customFoods: customFoods.sort(compareFoods),
+        };
       }),
 
-    /** Insert one entry. Re-submitting the same operation id with identical data is a no-op success. */
-    addEntry: (input: DiaryEntry) => {
+    /**
+     * Insert one entry. Re-submitting the same operation id with identical data is a no-op success.
+     * With `saveToLibrary`, the entry's food is also saved to My foods in the same transaction
+     * (its id must be a fresh UUID); either both commit or neither does.
+     */
+    addEntry: (input: DiaryEntry, opts: { saveToLibrary?: boolean } = {}) => {
       const p = entryProblem(input);
       if (p) return Promise.reject(new ValidationError(`Entry rejected: ${p}.`));
+      const save = opts.saveToLibrary === true;
+      if (save && input.food.isCustom !== true)
+        return Promise.reject(new ValidationError("Only custom foods can be saved."));
+      const ts = now();
       const record: DiaryEntryRecord = {
         id: input.id,
         date: input.date,
         meal: input.meal,
         grams: input.grams,
         food: pickFood(input.food),
-        createdAt: now(),
+        createdAt: ts,
       };
+      const saved: CustomFoodRecord | null = save
+        ? { ...pickFood(input.food), isCustom: true, createdAt: ts }
+        : null;
       return serial(() =>
-        db.transaction("rw", db.diaryEntries, db.meta, async () => {
+        db.transaction("rw", [db.diaryEntries, db.meta, db.customFoods], async () => {
           await requireMarker();
           const existing = await db.diaryEntries.get(record.id);
           if (existing) {
+            // Already committed: succeed without touching the library (it may have been deleted since).
             if (sameEntry(existing, record)) return;
             throw new ValidationError("Entry rejected: id already used.");
           }
+          if (saved) {
+            const prior = await db.customFoods.get(saved.id);
+            if (prior) {
+              if (!sameFood(prior, saved))
+                throw new ValidationError("Saved food rejected: id already used.");
+            } else {
+              await db.customFoods.add(saved);
+            }
+          }
           await db.diaryEntries.add(record);
+        }),
+      );
+    },
+
+    /**
+     * Log a My foods item: reads the saved food and copies its snapshot into a new entry.
+     * A committed retry succeeds even if the saved food was later deleted; otherwise a
+     * missing food raises FoodMissingError and is never recreated.
+     */
+    logSavedFood: (input: LogSavedFoodInput) => {
+      const c: LogSavedFoodInput = {
+        entryId: input?.entryId,
+        foodId: input?.foodId,
+        date: input?.date,
+        meal: input?.meal,
+        grams: input?.grams,
+      };
+      if (typeof c.entryId !== "string" || !c.entryId)
+        return Promise.reject(new ValidationError("Entry id missing."));
+      if (typeof c.foodId !== "string" || !c.foodId)
+        return Promise.reject(new ValidationError("Food id missing."));
+      if (!isValidDateKey(c.date)) return Promise.reject(new ValidationError("Invalid date."));
+      if (!isMeal(c.meal)) return Promise.reject(new ValidationError("Invalid meal."));
+      if (!isFiniteNum(c.grams) || c.grams <= 0)
+        return Promise.reject(new ValidationError("Grams must be > 0."));
+      return serial(() =>
+        db.transaction("rw", [db.diaryEntries, db.meta, db.customFoods], async () => {
+          await requireMarker();
+          const existing = await db.diaryEntries.get(c.entryId);
+          if (existing) {
+            if (
+              existing.food.id === c.foodId &&
+              existing.date === c.date &&
+              existing.meal === c.meal &&
+              existing.grams === c.grams
+            )
+              return;
+            throw new ValidationError("Entry rejected: id already used.");
+          }
+          const food = await db.customFoods.get(c.foodId);
+          if (!food) throw new FoodMissingError("Saved food is no longer available.");
+          const fp = customFoodProblem(food);
+          if (fp) throw new IntegrityError(`Stored saved food problem: ${fp}.`);
+          const record: DiaryEntryRecord = {
+            id: c.entryId,
+            date: c.date,
+            meal: c.meal,
+            grams: c.grams,
+            food: pickFood(food),
+            createdAt: now(),
+          };
+          const ep = entryProblem(record);
+          if (ep) throw new ValidationError(`Entry rejected: ${ep}.`);
+          await db.diaryEntries.add(record);
+        }),
+      );
+    },
+
+    /** Delete a saved food. Diary entries keep their own snapshots and are never touched. Idempotent. */
+    removeCustomFood: (id: string) => {
+      if (typeof id !== "string" || !id)
+        return Promise.reject(new ValidationError("Food id missing."));
+      return serial(() =>
+        db.transaction("rw", db.customFoods, db.meta, async () => {
+          await requireMarker();
+          await db.customFoods.delete(id);
         }),
       );
     },
@@ -334,12 +469,13 @@ export function createGuestRepository(db: MacroLensDB, now: () => number = Date.
       );
     },
 
-    /** Atomically delete all diary entries and restore default goals; keeps the marker and the database. */
+    /** Atomically delete all diary entries and saved foods and restore default goals; keeps the marker and the database. */
     clearGuestData: () =>
       serial(() =>
-        db.transaction("rw", db.diaryEntries, db.settings, db.meta, async () => {
+        db.transaction("rw", [db.diaryEntries, db.settings, db.meta, db.customFoods], async () => {
           await requireMarker();
           await db.diaryEntries.clear();
+          await db.customFoods.clear();
           await db.settings.put({ id: "guest", goals: { ...DEFAULT_GOALS }, updatedAt: now() });
         }),
       ),
@@ -358,6 +494,7 @@ export type StorageErrorKind =
   | "integrity"
   | "validation"
   | "missing"
+  | "food-missing"
   | "conflict"
   | "unknown";
 
@@ -374,6 +511,11 @@ export function describeStorageError(err: unknown): { kind: StorageErrorKind; me
     };
   if (has("EntryMissingError"))
     return { kind: "missing", message: "This entry is no longer available." };
+  if (has("FoodMissingError"))
+    return {
+      kind: "food-missing",
+      message: "This saved food was deleted, so it can't be logged. Pick another food.",
+    };
   if (has("EntryConflictError"))
     return {
       kind: "conflict",
