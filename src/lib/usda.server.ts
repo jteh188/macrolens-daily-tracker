@@ -91,7 +91,8 @@ export function createUsdaGateway(opts: GatewayOptions = {}) {
           Accept: "application/json",
         },
         signal: ctrl.signal,
-        redirect: "error",
+        // Workers reject redirect:"error"; "manual" + status check never follows redirects.
+        redirect: "manual",
       });
       if (res.status === 429) {
         const ra = Number(res.headers.get("retry-after"));
@@ -108,7 +109,7 @@ export function createUsdaGateway(opts: GatewayOptions = {}) {
         await res.body?.cancel().catch(() => undefined);
         return { ok: false, kind: "not-found" };
       }
-      if (!res.ok) {
+      if (!res.ok || res.status >= 300) {
         await res.body?.cancel().catch(() => undefined);
         return { ok: false, kind: "unavailable" };
       }
