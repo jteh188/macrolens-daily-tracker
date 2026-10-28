@@ -76,7 +76,12 @@ describe("USDA search normalization (recorded Branded response)", () => {
     );
     if (!r.ok) throw new Error("expected ok");
     expect(r.items).toEqual([
-      { fdcId: 2057648, description: "CHEDDAR CHEESE", brand: "GRAFTON VILLAGE", dataType: "Branded" },
+      {
+        fdcId: 2057648,
+        description: "CHEDDAR CHEESE",
+        brand: "GRAFTON VILLAGE",
+        dataType: "Branded",
+      },
       { fdcId: 2021597, description: "CHEDDAR CHEESE", brand: "WEIS", dataType: "Branded" },
     ]);
     expect(r.totalHits).toBe(59773);

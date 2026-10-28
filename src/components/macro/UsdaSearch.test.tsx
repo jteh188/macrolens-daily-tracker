@@ -21,7 +21,13 @@ const item = (fdcId: number, description: string, dataType = "SR Legacy", brand?
   ...(brand ? { brand } : {}),
 });
 const page = (items: ReturnType<typeof item>[], p = 1, totalPages = 1): UsdaSearchResult =>
-  ({ ok: true, items, page: p, totalPages, totalHits: items.length * totalPages }) as UsdaSearchResult;
+  ({
+    ok: true,
+    items,
+    page: p,
+    totalPages,
+    totalHits: items.length * totalPages,
+  }) as UsdaSearchResult;
 const deferred = <T,>() => {
   let resolve!: (v: T) => void;
   const promise = new Promise<T>((r) => (resolve = r));
@@ -99,7 +105,9 @@ describe("USDA search tab", () => {
     await openUsda();
     const slow = deferred<UsdaSearchResult>();
     api.search.mockReturnValueOnce(slow.promise);
-    api.search.mockResolvedValueOnce(page([item(2057648, "CHEDDAR CHEESE", "Branded", "WEIS")], 1, 3));
+    api.search.mockResolvedValueOnce(
+      page([item(2057648, "CHEDDAR CHEESE", "Branded", "WEIS")], 1, 3),
+    );
     searchFor("cheese");
     expect(screen.getByRole("status")).toHaveTextContent("Searching USDA…");
     searchFor("cheddar");
@@ -225,9 +233,9 @@ describe("USDA search tab", () => {
     api.details.mockResolvedValueOnce(detailOk(srLegacy, 170899));
     fireEvent.click(await screen.findByText("Sharp cheddar"));
     fireEvent.change(await screen.findByLabelText("Amount (grams)"), { target: { value: "30" } });
-    const spy = vi.spyOn(db().diaryEntries, "add").mockRejectedValueOnce(
-      Object.assign(new Error("full"), { name: "QuotaExceededError" }),
-    );
+    const spy = vi
+      .spyOn(db().diaryEntries, "add")
+      .mockRejectedValueOnce(Object.assign(new Error("full"), { name: "QuotaExceededError" }));
     fireEvent.click(screen.getByRole("button", { name: "Add to diary" }));
     expect(await screen.findByText(/storage is full/)).toBeInTheDocument();
     expect(screen.getByLabelText("Amount (grams)")).toHaveValue(30);

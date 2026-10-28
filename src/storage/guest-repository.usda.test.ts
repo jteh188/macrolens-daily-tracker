@@ -27,7 +27,13 @@ const usdaFood = (): Food => {
 describe("USDA provenance in the local diary", () => {
   it("persists the complete snapshot and provenance at the exact portion/date/meal", async () => {
     const { db, repo } = await setup();
-    await repo.addEntry({ id: "e1", date: "2026-10-01", meal: "lunch", grams: 33.3, food: usdaFood() });
+    await repo.addEntry({
+      id: "e1",
+      date: "2026-10-01",
+      meal: "lunch",
+      grams: 33.3,
+      food: usdaFood(),
+    });
     const r = await db.diaryEntries.get("e1");
     expect(r).toMatchObject({ date: "2026-10-01", meal: "lunch", grams: 33.3 });
     expect(r!.food).toEqual(usdaFood());
@@ -35,7 +41,13 @@ describe("USDA provenance in the local diary", () => {
 
   it("edit changes only grams/meal/date and keeps provenance", async () => {
     const { db, repo } = await setup();
-    await repo.addEntry({ id: "e1", date: "2026-10-01", meal: "lunch", grams: 50, food: usdaFood() });
+    await repo.addEntry({
+      id: "e1",
+      date: "2026-10-01",
+      meal: "lunch",
+      grams: 50,
+      food: usdaFood(),
+    });
     const expected = (await db.diaryEntries.get("e1"))!;
     await repo.updateEntry({
       id: "e1",
@@ -55,7 +67,13 @@ describe("USDA provenance in the local diary", () => {
 
   it("history is unchanged by a later, different USDA response", async () => {
     const { db, repo } = await setup();
-    await repo.addEntry({ id: "e1", date: "2026-10-01", meal: "lunch", grams: 50, food: usdaFood() });
+    await repo.addEntry({
+      id: "e1",
+      date: "2026-10-01",
+      meal: "lunch",
+      grams: 50,
+      food: usdaFood(),
+    });
     const before = await db.diaryEntries.get("e1");
     const later = normalizeDetail(
       {
@@ -71,7 +89,13 @@ describe("USDA provenance in the local diary", () => {
     expect(await db.diaryEntries.get("e1")).toEqual(before);
     // Re-logging later creates a new entry with its own snapshot; the old one is untouched.
     if (later.ok && later.status === "complete")
-      await repo.addEntry({ id: "e2", date: "2026-10-01", meal: "lunch", grams: 50, food: later.food });
+      await repo.addEntry({
+        id: "e2",
+        date: "2026-10-01",
+        meal: "lunch",
+        grams: 50,
+        food: later.food,
+      });
     expect((await db.diaryEntries.get("e1"))!.food.per100g.kcal).toBe(410);
   });
 
@@ -102,7 +126,13 @@ describe("USDA provenance in the local diary", () => {
     const { db, repo } = await setup();
     await expect(
       repo.addEntry(
-        { id: "e1", date: "2026-10-01", meal: "lunch", grams: 1, food: { ...usdaFood(), isCustom: true } },
+        {
+          id: "e1",
+          date: "2026-10-01",
+          meal: "lunch",
+          grams: 1,
+          food: { ...usdaFood(), isCustom: true },
+        },
         { saveToLibrary: true },
       ),
     ).rejects.toMatchObject({ name: "ValidationError" });
