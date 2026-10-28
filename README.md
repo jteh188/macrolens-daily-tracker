@@ -1,10 +1,18 @@
 # MacroLens Daily Tracker
 
-## Current milestone: 2.2 — edit saved diary entries
+## Current milestone: 2.3 — My foods library
+
+- Add Food has **Example foods** and **My foods** tabs. My foods are searched by name (case-insensitive), sorted by name, and show the default serving and per-100g nutrients. Pick one, set grams and meal, see a live preview and log it to the date captured when the sheet opened.
+- Manual entry has an unchecked **Save to My foods for reuse** option. Unchecked logs a diary-only entry as before. Checked saves the food (with the entered serving as its default) and the diary entry in one transaction: both or neither.
+- Saved foods are read-only. **Delete** (with confirmation) removes only the saved food; diary entries keep their own full food copies and totals never change. A food deleted in another tab can't be logged and is never recreated.
+- Settings "Clear guest data" now clears the diary and My foods and restores default goals in one transaction.
+- Schema version 2 adds the empty `customFoods` store; version 1 data is kept exactly.
+
+## Previous milestone: 2.2 — edit saved diary entries
 
 - Diary: each entry has a separate **Edit** button. The edit sheet changes only grams, meal and date; the saved food (name, brand, per-100g values, default serving) is read-only and never replaced.
 - Changes save only after the browser commits them. If another tab changes the entry, the sheet shows "This entry changed in another tab." with "Reload saved entry"; if it was deleted or cleared, "This entry is no longer available." and nothing is recreated.
-- Storage schema is unchanged (`macrolens-guest` version 1).
+- Storage schema was unchanged in 2.2 (`macrolens-guest` version 1).
 
 ## Previous milestone: 2.1 — browser-local guest storage
 
@@ -17,15 +25,20 @@ MacroLens saves a guest diary and goals in this browser using IndexedDB (via Dex
 - Settings: edit goals (saved in this browser) and "Clear guest data" (confirmation; deletes the diary and restores default goals 2200 kcal / 150 g protein / 240 g carbs / 70 g fat).
 - Partial offline: once the app is loaded, adding, deleting and saving goals work without network. Opening or refreshing the app offline is not supported, and in-app navigation to a page that hasn't been loaded may need network.
 
-### Storage schema (database `macrolens-guest`, version 1)
+### Storage schema (database `macrolens-guest`, version 2)
 
 ```
+version 1 (kept exactly):
 diaryEntries: "id, date, [date+meal]"   DiaryEntry + createdAt (epoch ms)
 settings:     "id"                      { id: "guest", goals, updatedAt }
 meta:         "key"                     { key: "initialization", seedVersion: 1, initializedAt }
+version 2 adds:
+customFoods:  "id"                      Food + isCustom: true + createdAt (epoch ms)
 ```
 
-Initialization runs in one read/write transaction over all three stores. Without the marker it validates existing records, fills only missing defaults and writes the marker; it never adds diary entries. With the marker it never reseeds or overwrites. Malformed or missing records show an error; nothing is reset or deleted automatically.
+The 1→2 upgrade only adds the empty `customFoods` store (no upgrade function): no diary foods are imported and no examples are seeded. `seedVersion` stays 1.
+
+Initialization runs in one read/write transaction over all stores and validates saved foods too. Without the marker it validates existing records, fills only missing defaults and writes the marker; it never adds diary entries. With the marker it never reseeds or overwrites. Malformed or missing records show an error; nothing is reset or deleted automatically.
 
 Future schema changes: add `db.version(n)` with additive stores/indexes and, if needed, a transactional `.upgrade()`. Never delete or recreate the database to recover.
 
@@ -35,7 +48,7 @@ Future schema changes: add `db.version(n)` with additive stores/indexes and, if 
 bun run test      # vitest (unit, repository on fake-indexeddb, React integration, SSR)
 bun run build
 bun run lint
-bunx tsgo --noEmit
+bunx tsc --noEmit
 ```
 
 There is no CI workflow in this repository.

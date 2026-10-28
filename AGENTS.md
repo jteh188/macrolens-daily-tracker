@@ -12,7 +12,8 @@
 ## Commit messages
 - Format: `<type>(<area>): <specific user-visible change>`, e.g. `feat(diary): edit saved portions, meals, and dates`, `fix(diary): reject edits after another tab changes an entry`, `test(diary): cover edit persistence and transaction failures`. Substantial commits get a body explaining why, the final behavior/design, and the checks actually run. Never use vague subjects like "Changes", "Update code" or "Fix issues". Never amend/rebase/squash/force-push published history to rename commits, and no empty commits just for history.
 
-## Architecture rules (active: Milestone 2.2)
+## Architecture rules (active: Milestone 2.3)
+- My foods live in the `customFoods` store; saving goes through `addEntry(entry, { saveToLibrary })` (food + entry in one transaction) and logging through `logSavedFood`, which checks an already-committed operation first, then copies the stored food snapshot and never recreates a deleted food; deleting a saved food never touches diary entries, because diary history must stay stable.
 - Entry edits go through `updateEntry` in the repository: a conditional update inside one transaction that compares explicit stored fields against the copy taken when editing opened, changes only grams/meal/date, and raises distinct missing/conflict errors instead of overwriting or recreating; edit drafts stay in component state and are never persisted.
 - Domain types live in `src/domain/types.ts`; all nutrient math goes through pure helpers in `src/domain/nutrition.ts` so totals stay consistent across screens; storage keeps full precision, never calculated totals.
 - Guest data lives in IndexedDB through Dexie only (`src/storage/db.ts` schema, `src/storage/guest-repository.ts` validated transactional operations); IndexedDB is the source of truth, UI reads via live queries in `src/state/guest-store.tsx` — no localStorage, backend, sync or in-memory fallback.
