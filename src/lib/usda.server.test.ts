@@ -37,7 +37,7 @@ describe("USDA gateway", () => {
     const r = await gw.search(KEY, q);
     expect(r.ok && r.items).toHaveLength(2);
     await gw.details(KEY, 328637);
-    const [[u1, i1], [u2, i2]] = fetch.mock.calls;
+    const [[u1, i1], [u2, i2]] = fetch.mock.calls as [[string, RequestInit], [string, RequestInit]];
     expect(u1).toBe(`${USDA_BASE}/foods/search`);
     expect(u2).toBe(`${USDA_BASE}/food/328637`);
     for (const [u, i] of [
