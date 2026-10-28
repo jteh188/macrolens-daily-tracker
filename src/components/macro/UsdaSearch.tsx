@@ -26,7 +26,10 @@ export function UsdaAttribution({ fdcId }: { fdcId?: number }) {
 
 function Problem({ message, children }: { message: string; children?: React.ReactNode }) {
   return (
-    <div role="alert" className="rounded-2xl border border-destructive/60 p-4 text-sm text-destructive">
+    <div
+      role="alert"
+      className="rounded-2xl border border-destructive/60 p-4 text-sm text-destructive"
+    >
       <p>{message}</p>
       {children && <div className="mt-3 flex flex-wrap gap-2">{children}</div>}
     </div>
@@ -123,7 +126,10 @@ export function UsdaSearchPanel({
         </Problem>
       )}
       {s.status === "done" && s.items.length === 0 && (
-        <div className="rounded-2xl border border-dashed border-border p-6 text-center" role="status">
+        <div
+          className="rounded-2xl border border-dashed border-border p-6 text-center"
+          role="status"
+        >
           <p className="font-semibold">No USDA foods match “{s.query}”</p>
           <p className="mt-1 text-sm text-muted-foreground">Try other words or add it manually.</p>
           <Button className="mt-4" size="sm" onClick={onManual}>
