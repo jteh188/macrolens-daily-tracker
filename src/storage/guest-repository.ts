@@ -3,10 +3,12 @@ import { isValidDateKey } from "@/domain/dates";
 import { scaleNutrients } from "@/domain/nutrition";
 import {
   MEALS,
+  USDA_DATA_TYPES,
   type DiaryEntry,
   type Food,
   type Goals,
   type Meal,
+  type FoodSource,
   type Nutrients,
 } from "@/domain/types";
 import {
@@ -74,7 +76,23 @@ export function foodProblem(f: unknown): string | null {
     return "isCustom must be boolean";
   if (!isFiniteNum(food.defaultServingGrams) || food.defaultServingGrams <= 0)
     return "default serving must be > 0";
+  if (food.source !== undefined) {
+    const sp = sourceProblem(food.source);
+    if (sp) return sp;
+    if (food.id !== `usda:${food.source.fdcId}`) return "USDA food id must match its record";
+  }
   return nutrientsProblem(food.per100g);
+}
+
+/** Optional provenance; foods without it (all pre-2.4 records) stay valid. */
+function sourceProblem(s: unknown): string | null {
+  if (!s || typeof s !== "object") return "source invalid";
+  const src = s as Partial<FoodSource>;
+  if (src.provider !== "usda") return "source provider unsupported";
+  if (!Number.isSafeInteger(src.fdcId) || (src.fdcId as number) <= 0) return "fdcId invalid";
+  if (!(USDA_DATA_TYPES as readonly unknown[]).includes(src.dataType))
+    return "USDA data type unsupported";
+  return isEpoch(src.retrievedAt) ? null : "retrievedAt invalid";
 }
 
 export function goalsProblem(g: unknown): string | null {
@@ -124,6 +142,7 @@ export function customFoodProblem(r: unknown): string | null {
   if (p) return p;
   const c = r as CustomFoodRecord;
   if (c.isCustom !== true) return "saved food must be custom";
+  if (c.source !== undefined) return "USDA foods can't be saved to My foods";
   return isEpoch(c.createdAt) ? null : "createdAt invalid";
 }
 
@@ -157,6 +176,16 @@ const pickFood = (f: Food): Food => ({
   } as Nutrients,
   defaultServingGrams: f.defaultServingGrams,
   ...(f.isCustom !== undefined ? { isCustom: f.isCustom } : {}),
+  ...(f.source !== undefined
+    ? {
+        source: {
+          provider: f.source.provider,
+          fdcId: f.source.fdcId,
+          dataType: f.source.dataType,
+          retrievedAt: f.source.retrievedAt,
+        },
+      }
+    : {}),
 });
 
 const sameEntry = (a: DiaryEntry, b: DiaryEntry) =>
@@ -287,7 +316,7 @@ export function createGuestRepository(db: MacroLensDB, now: () => number = Date.
       const p = entryProblem(input);
       if (p) return Promise.reject(new ValidationError(`Entry rejected: ${p}.`));
       const save = opts.saveToLibrary === true;
-      if (save && input.food.isCustom !== true)
+      if (save && (input.food.isCustom !== true || input.food.source !== undefined))
         return Promise.reject(new ValidationError("Only custom foods can be saved."));
       const ts = now();
       const record: DiaryEntryRecord = {

@@ -1,0 +1,25 @@
+{
+  "totalHits": 59773,
+  "currentPage": 1,
+  "totalPages": 29887,
+  "foods": [
+    {
+      "fdcId": 2057648,
+      "description": "CHEDDAR CHEESE",
+      "dataType": "Branded",
+      "brandOwner": "Grafton Village Cheese Co, LLC",
+      "brandName": "GRAFTON VILLAGE",
+      "servingSize": 28.0,
+      "servingSizeUnit": "g"
+    },
+    {
+      "fdcId": 2021597,
+      "description": "CHEDDAR CHEESE",
+      "dataType": "Branded",
+      "brandOwner": "Weis Markets, Inc.",
+      "brandName": "WEIS",
+      "servingSize": 28.0,
+      "servingSizeUnit": "g"
+    }
+  ]
+}

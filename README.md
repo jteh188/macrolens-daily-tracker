@@ -1,6 +1,33 @@
 # MacroLens Daily Tracker
 
-## Current milestone: 2.3 — My foods library
+## Current milestone: 2.4 — USDA food search
+
+- Add Food has a third **USDA** tab beside Example foods and My foods. Type 2–100 characters and press **Search** (nothing is requested until you do). Results show description, brand and USDA data type, 20 per page (up to 50 pages), filterable to Foundation, SR Legacy, Survey (FNDDS) or Branded; Experimental is always excluded.
+- Picking a result loads the full USDA record first; **Add to diary** appears only once calories, protein, carbs and fat per 100 g are all usable. Otherwise the sheet explains what's missing and offers manual entry.
+- Logged USDA foods are stored locally as a complete snapshot (`id: usda:<fdcId>`) with provenance `source: { provider: "usda", fdcId, dataType, retrievedAt }`. History is never refreshed from USDA; editing changes only grams/meal/date and keeps the provenance. USDA foods can't be saved to My foods yet.
+- Distinct states: searching, no results, missing/rejected key, rate limited, timeout, service error, unreadable response, offline. A newer search, page, selection or back ignores older responses. Offline: search needs internet; local tabs and manual entry still work; an already-loaded detail still logs locally.
+- Attribution: "U.S. Department of Agriculture, Agricultural Research Service. FoodData Central" with a link to each record (`https://fdc.nal.usda.gov/food-details/<fdcId>/nutrients`).
+
+### Server integration (narrow)
+
+- Two TanStack Start server functions in `src/lib/usda.functions.ts` (CSRF middleware unchanged) call only `POST /fdc/v1/foods/search` and `GET /fdc/v1/food/{fdcId}` via `src/lib/usda.server.ts`. Input is validated server-side; only search words, page, type filter or a numeric fdcId are sent — never diary, goals or My foods.
+- `USDA_API_KEY` is read inside the handler from the server environment and sent as the `X-Api-Key` header (never in a URL). It is never returned, logged, or present in client assets (`src/test/client-bundle.test.ts` scans `dist/client`). No DEMO_KEY fallback: a missing key shows a setup message.
+- 8 s timeout, response caps (1 MB search, 6 MB detail — full Foundation records are ~2.5 MB), per-instance throttle (30 requests/min), cooldown after HTTP 429 honoring `Retry-After` (max 1 h), no retries. Failures are returned as typed kinds, never thrown, so nothing upstream reaches server logs.
+
+### USDA mapping (`src/domain/usda.ts`)
+
+Matched by FDC nutrient id (full format `nutrient.id`) or legacy nutrient number (abridged `number`), never by name or array position. Values are per 100 g for Foundation, SR Legacy, FNDDS and Branded `foodNutrients` (Branded `labelNutrients` are per serving and ignored).
+
+| MacroLens | Precedence (id / #number, unit)                                                                                                                    |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| kcal      | 1008 / #208 Energy KCAL → 2048 / #958 Atwater Specific KCAL → 2047 / #957 Atwater General KCAL. kJ (1062) never used; representations never added. |
+| protein   | 1003 / #203 G                                                                                                                                      |
+| carbs     | 1005 / #205 by difference G → 1050 / #205.2 by summation G                                                                                         |
+| fat       | 1004 / #204 Total lipid G → 1085 / #298 Total fat (NLEA) G                                                                                         |
+
+First candidate with an amount wins; absent amounts fall through (missing ≠ zero; explicit 0 is valid). Unsupported unit, negative, non-finite or conflicting duplicate values make the record incomplete. Branded records count only when `servingSizeUnit` is grams (g/GRM); ml or unstated basis is incomplete. Default serving: Branded gram `servingSize` (0–5000 g), otherwise 100 g; household portions (cup, slice, piece) are never assumed to be grams. Recorded fixtures (Foundation 328637, SR Legacy 170899, Branded 2057648, trimmed) live in `src/test/fixtures/usda/`; FNDDS is synthetic.
+
+## Previous milestone: 2.3 — My foods library
 
 - Add Food has **Example foods** and **My foods** tabs. My foods are searched by name (case-insensitive), sorted by name, and show the default serving and per-100g nutrients. Pick one, set grams and meal, see a live preview and log it to the date captured when the sheet opened.
 - Manual entry has an unchecked **Save to My foods for reuse** option. Unchecked logs a diary-only entry as before. Checked saves the food (with the entered serving as its default) and the diary entry in one transaction: both or neither.
@@ -58,9 +85,9 @@ There is no CI workflow in this repository.
 The original Milestone 1 brief below is kept for history. Its restrictions on persistence/IndexedDB and its "resets on refresh" wording no longer apply.
 
 > Build MacroLens Milestone 1 only, a polished responsive mobile-first calorie and macro tracker prototype. Name project MacroLens. This is an authorized implementation, not planning.
-> 
+>
 > STRICT SCOPE: React/TypeScript UI with Tailwind/shadcn; dark charcoal background, lime accents, high contrast readable cards, refined spacing and typography. Bottom navigation on mobile and appropriate desktop navigation: Home, Diary, Recipes, Settings. Fixture-only food/recipe/diary/goals data and React in-memory state. NO live AI or model calls, USDA API, authentication (not even guest auth provisioning), cloud database, Supabase/Lovable Cloud activation, backend services, external service initialization, persistence, localStorage, IndexedDB, cookies, service workers, or public deployment. Do not connect GitHub or initialize an external repository. Do not implement later milestones. Label demo data and explain changes reset on refresh.
-> 
+>
 > Screens and interactions:
 > Home: daily calorie consumed/goal/remaining summary and protein/carbs/fat progress; today's meal overview; prominent Add Food and Scan meal actions.
 > Diary: date navigation, breakfast/lunch/dinner/snacks sections with item portions/calories/macros, meal and day totals, add buttons and removal in memory.
@@ -70,9 +97,9 @@ The original Milestone 1 brief below is kept for history. Its restrictions on pe
 > Recipes: fixture recipe cards, detail ingredients, servings and calculated nutrient totals/per serving. No recipe database or AI generation.
 > Settings: demo daily calorie/macro goal editing in memory, clear demo/reset capability, demo-only/refresh-reset notice. No sign-in.
 > Ensure navigation, sheet dismissal, focused labels, keyboard access, visible focus, validation, no overflow at 375px and coherent tablet/desktop layouts.
-> 
+>
 > Architecture: separate typed domain models for nutrients (kcal/protein/carbs/fat), Food with per100g nutrients, DiaryEntry with date/meal/grams/food, Recipe ingredients and servings, Goals. Typed fixtures separate from UI. Reusable pure nutrient calculation utility for grams scaling, summation and recipe per-serving calculation, with deterministic unit tests covering 100g/150g/zero, multiple entries, recipe servings and invalid negative/nonfinite/zero servings inputs. Avoid premature backend abstractions. Reuse calculation utility throughout UI to prevent inconsistent totals.
-> 
+>
 > Acceptance: all four destinations work, fixture search/portion preview/manual logging update home/diary in memory, delete updates totals, scan is clearly placeholder, recipe values computed, refresh restores fixtures, no network integrations/persistence. Run unit tests and production build; perform browser checks of main flows and mobile/desktop if available. Finish with actual files implemented, tests/checks performed and results, any gaps and preview URL. Keep project UNPUBLISHED.
 
 This project was built with [Lovable](https://lovable.dev).

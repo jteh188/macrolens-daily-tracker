@@ -1,0 +1,97 @@
+{
+  "fdcId": 170899,
+  "description": "Cheese, cheddar, sharp, sliced",
+  "dataType": "SR Legacy",
+  "publicationDate": "4/1/2019",
+  "foodPortions": [
+    {
+      "gramWeight": 28.00000000,
+      "amount": 1.00000000,
+      "modifier": "slice (1 oz)",
+      "portionDescription": null,
+      "measureUnit": {
+        "name": "undetermined"
+      }
+    },
+    {
+      "gramWeight": 21.00000000,
+      "amount": 1.00000000,
+      "modifier": "slice (3/4 oz)",
+      "portionDescription": null,
+      "measureUnit": {
+        "name": "undetermined"
+      }
+    },
+    {
+      "gramWeight": 19.00000000,
+      "amount": 1.00000000,
+      "modifier": "slice (2/3 oz)",
+      "portionDescription": null,
+      "measureUnit": {
+        "name": "undetermined"
+      }
+    }
+  ],
+  "foodNutrients": [
+    {
+      "type": "FoodNutrient",
+      "nutrient": {
+        "id": 1008,
+        "number": "208",
+        "name": "Energy",
+        "unitName": "kcal"
+      },
+      "amount": 410.00000000
+    },
+    {
+      "type": "FoodNutrient",
+      "nutrient": {
+        "id": 1062,
+        "number": "268",
+        "name": "Energy",
+        "unitName": "kJ"
+      },
+      "amount": 1715.00000000
+    },
+    {
+      "type": "FoodNutrient",
+      "nutrient": {
+        "id": 1003,
+        "number": "203",
+        "name": "Protein",
+        "unitName": "g"
+      },
+      "amount": 24.25000000
+    },
+    {
+      "type": "FoodNutrient",
+      "nutrient": {
+        "id": 1004,
+        "number": "204",
+        "name": "Total lipid (fat)",
+        "unitName": "g"
+      },
+      "amount": 33.82000000
+    },
+    {
+      "type": "FoodNutrient",
+      "nutrient": {
+        "id": 1005,
+        "number": "205",
+        "name": "Carbohydrate, by difference",
+        "unitName": "g"
+      },
+      "amount": 2.13000000
+    },
+    {
+      "type": "FoodNutrient",
+      "nutrient": {
+        "id": 1079,
+        "number": "291",
+        "name": "Fiber, total dietary",
+        "unitName": "g"
+      },
+      "amount": 0E-8
+    }
+  ]
+}
