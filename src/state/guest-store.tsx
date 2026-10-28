@@ -14,6 +14,7 @@ import {
   NotReadyError,
   useLocalToday,
   type GuestError,
+  type GuestStatus,
   type GuestState,
   type SheetState,
 } from "./guest-context";
