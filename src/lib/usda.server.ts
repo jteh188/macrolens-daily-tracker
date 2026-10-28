@@ -163,11 +163,21 @@ export function createUsdaGateway(opts: GatewayOptions = {}) {
         },
         SEARCH_MAX_BYTES,
       );
-      return r.ok ? normalizeSearch(r.json, input.page) : r;
+      if (!r.ok) return r;
+      try {
+        return normalizeSearch(r.json, input.page);
+      } catch {
+        return usdaFailure("bad-response", "SHP");
+      }
     },
     async details(apiKey: string | undefined, fdcId: number): Promise<UsdaDetailResult> {
       const r = await request(apiKey, `/food/${fdcId}`, { method: "GET" }, DETAIL_MAX_BYTES);
-      return r.ok ? normalizeDetail(r.json, fdcId, now()) : r;
+      if (!r.ok) return r;
+      try {
+        return normalizeDetail(r.json, fdcId, now());
+      } catch {
+        return usdaFailure("bad-response", "SHP");
+      }
     },
   };
 }
