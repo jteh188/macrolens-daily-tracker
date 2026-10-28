@@ -267,7 +267,7 @@ describe("12: validation and integrity", () => {
       manualFood({ name: " " }),
       manualFood({ defaultServingGrams: 0 }),
       manualFood({ per100g: { kcal: NaN, protein: 0, carbs: 0, fat: 0 } }),
-      manualFood({ isCustom: undefined }),
+      (({ isCustom: _drop, ...rest }) => rest as Food)(manualFood()),
     ];
     for (const f of bad)
       await expect(
