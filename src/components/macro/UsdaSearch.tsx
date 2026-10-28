@@ -96,7 +96,7 @@ export function UsdaSearchPanel({
               ))}
             </select>
           </div>
-          <Button type="submit" disabled={s.status === "loading"}>
+          <Button type="submit">
             <Search /> Search
           </Button>
         </div>
