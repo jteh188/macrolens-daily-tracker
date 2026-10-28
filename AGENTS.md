@@ -22,7 +22,7 @@
 - No browser storage or clock access at module scope or server render; "today" comes from the injectable local clock in `src/domain/dates.ts` after mount so SSR and first client render match.
 - Example foods/recipes in `src/data/fixtures.ts` are bundled read-only examples, separate from UI.
 - Tests use fake-indexeddb with unique `test-` database names and delete only those.
+- Component modules export only components (react-refresh rule); hooks, contexts and `cva` variant helpers live in sibling `.ts` modules (e.g. `src/state/guest-context.ts`, `src/components/ui/*-variants.ts`, `*-context.ts`) so Fast Refresh keeps working.
 
 ## Historical (Milestone 1, superseded)
 - M1 used in-memory state with a fixed demo date and forbade persistence; those rules no longer apply.
-- Component modules export only components (react-refresh rule); hooks, contexts and `cva` variant helpers live in sibling `.ts` modules (e.g. `src/state/guest-context.ts`, `src/components/ui/*-variants.ts`, `*-context.ts`) so Fast Refresh keeps working.
