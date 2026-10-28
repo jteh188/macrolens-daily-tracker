@@ -51,7 +51,9 @@ const fmtDay = (d: string) => format(parseISO(d), "EEE d MMM yyyy");
 export function EditDiaryEntrySheet({
   entry,
   onClose,
+  returnFocus,
 }: {
+  returnFocus?: () => void;
   /** Snapshot of the saved record when the edit opened; null when closed. */
   entry: DiaryEntryRecord | null;
   onClose: () => void;
@@ -66,6 +68,11 @@ export function EditDiaryEntrySheet({
       <SheetContent
         side="bottom"
         aria-busy={pending}
+        onCloseAutoFocus={(e) => {
+          if (!returnFocus) return;
+          e.preventDefault();
+          returnFocus();
+        }}
         onEscapeKeyDown={(e) => pendingRef.current && e.preventDefault()}
         onPointerDownOutside={(e) => pendingRef.current && e.preventDefault()}
         onInteractOutside={(e) => pendingRef.current && e.preventDefault()}
