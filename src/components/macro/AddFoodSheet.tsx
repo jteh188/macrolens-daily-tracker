@@ -270,9 +270,7 @@ function EmptyFoods({ q, onManual, mine }: { q: string; onManual: () => void; mi
     <div className="rounded-2xl border border-dashed border-border p-6 text-center" role="status">
       <p className="font-semibold">{mine ? "No saved foods yet" : `No foods match “${q}”`}</p>
       <p className="mt-1 text-sm text-muted-foreground">
-        {mine
-          ? "No manual or USDA foods saved."
-          : "Try another term or add it manually."}
+        {mine ? "No manual or USDA foods saved." : "Try another term or add it manually."}
       </p>
       <Button className="mt-4" size="sm" onClick={onManual}>
         Add manually
