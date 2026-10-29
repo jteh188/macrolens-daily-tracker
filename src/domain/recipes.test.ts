@@ -3,6 +3,11 @@ import { compareRecipes, normalizeRecipe, savedRecipeProblem } from "./recipes";
 import { recipeTotal, recipePerServing } from "./nutrition";
 import type { RecipeContent } from "./types";
 
+function first<T>(rows: T[]): T {
+  const row = rows[0];
+  if (row === undefined) throw new Error("Missing test row");
+  return row;
+}
 const make = (): RecipeContent => ({
   name: " Oats and egg ",
   description: " optional ",
@@ -62,17 +67,17 @@ describe("personal recipe values", () => {
   });
   it.each([0, -1, 100001, Infinity, NaN])("rejects ingredient grams %s", (grams) => {
     const recipe = make();
-    recipe.ingredients[0].grams = grams;
+    first(recipe.ingredients).grams = grams;
     expect(normalizeRecipe(recipe).value).toBeNull();
   });
   it("rejects over 100 ingredients and duplicate row IDs", () => {
     const r = make();
     r.ingredients = Array.from({ length: 101 }, () => ({
-      ...r.ingredients[0],
+      ...first(r.ingredients),
       id: crypto.randomUUID(),
     }));
     expect(normalizeRecipe(r).value).toBeNull();
-    r.ingredients = [r.ingredients[0], r.ingredients[0]];
+    r.ingredients = [first(r.ingredients), first(r.ingredients)];
     expect(normalizeRecipe(r).value).toBeNull();
   });
   it("allows exact upper bounds, fractional servings, repeated food and zero nutrients", () => {
@@ -83,7 +88,7 @@ describe("personal recipe values", () => {
     r.minutes = 1440;
     r.ingredients = Array.from({ length: 100 }, () => ({
       id: crypto.randomUUID(),
-      food: { ...r.ingredients[0].food, per100g: { kcal: 0, protein: 0, carbs: 0, fat: 0 } },
+      food: { ...first(r.ingredients).food, per100g: { kcal: 0, protein: 0, carbs: 0, fat: 0 } },
       grams: 100000,
     }));
     r.steps = Array.from({ length: 50 }, () => "a".repeat(1000));
@@ -93,16 +98,16 @@ describe("personal recipe values", () => {
   });
   it("rejects nonfinite derived totals and per-serving overflow", () => {
     const r = make();
-    r.ingredients[0].food.per100g.kcal = Number.MAX_VALUE;
-    r.ingredients[0].grams = 100000;
+    first(r.ingredients).food.per100g.kcal = Number.MAX_VALUE;
+    first(r.ingredients).grams = 100000;
     expect(normalizeRecipe(r).value).toBeNull();
-    r.ingredients[0].food.per100g.kcal = 380;
+    first(r.ingredients).food.per100g.kcal = 380;
     r.servings = Number.MIN_VALUE;
     expect(normalizeRecipe(r).value).toBeNull();
   });
   it.each([-1, NaN, Infinity])("rejects nutrient %s", (kcal) => {
     const r = make();
-    r.ingredients[0].food.per100g.kcal = kcal;
+    first(r.ingredients).food.per100g.kcal = kcal;
     expect(normalizeRecipe(r).value).toBeNull();
   });
   it("sorts by case-insensitive name then id", () => {

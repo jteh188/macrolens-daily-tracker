@@ -13,6 +13,11 @@ afterEach(async () => {
   vi.restoreAllMocks();
   for (const db of dbs.splice(0)) await deleteTestDb(db);
 });
+function first<T>(rows: T[]): T {
+  const row = rows[0];
+  if (row === undefined) throw new Error("Missing test row");
+  return row;
+}
 const food = (): Food => ({
   id: crypto.randomUUID(),
   name: "Oats",
@@ -50,14 +55,12 @@ describe("personal recipe storage", () => {
     const h = harness();
     const old = new Dexie(h.name);
     old.version(1).stores({ diaryEntries: "id, date, [date+meal]", settings: "id", meta: "key" });
-    old
-      .version(2)
-      .stores({
-        diaryEntries: "id, date, [date+meal]",
-        settings: "id",
-        meta: "key",
-        customFoods: "id",
-      });
+    old.version(2).stores({
+      diaryEntries: "id, date, [date+meal]",
+      settings: "id",
+      meta: "key",
+      customFoods: "id",
+    });
     const source: Food = {
       ...food(),
       id: "usda:169901",
@@ -104,13 +107,13 @@ describe("personal recipe storage", () => {
     await a.repo.initializeGuest();
     const input = h.input();
     input.content.ingredients.push({
-      ...input.content.ingredients[0],
+      ...first(input.content.ingredients),
       id: crypto.randomUUID(),
       grams: 1.125,
     });
     const original = structuredClone(input.content);
     const p = a.repo.saveRecipe(input);
-    input.content.ingredients[0].food.name = "Changed after selection";
+    first(input.content.ingredients).food.name = "Changed after selection";
     await p;
     const stored = await a.db.recipes.get(input.id);
     expect(stored).toMatchObject({
@@ -137,7 +140,7 @@ describe("personal recipe storage", () => {
       { saveToLibrary: true },
     );
     const input = h.input();
-    input.content.ingredients[0].food = f;
+    first(input.content.ingredients).food = f;
     await repo.saveRecipe(input);
     const before = await db.recipes.get(input.id);
     await repo.removeCustomFood(f.id);
@@ -145,14 +148,14 @@ describe("personal recipe storage", () => {
     if (!before) throw new Error("Recipe missing");
     expect(recipeTotal(before.ingredients)).toEqual(recipeTotal(input.content.ingredients));
     const sourced = h.input();
-    sourced.content.ingredients[0].food = {
+    first(sourced.content.ingredients).food = {
       ...food(),
       id: "usda:169901",
       source: { provider: "usda", fdcId: 169901, dataType: "SR Legacy", retrievedAt: 9 },
     };
     await repo.saveRecipe(sourced);
     expect((await db.recipes.get(sourced.id))?.ingredients[0].food.source).toEqual(
-      sourced.content.ingredients[0].food.source,
+      first(sourced.content.ingredients).food.source,
     );
   });
   it("identical concurrent creates/edits/retries do not duplicate or increment twice; differing reuse rejects", async () => {
@@ -310,6 +313,6 @@ describe("personal recipe storage", () => {
       });
       void b.repo.saveRecipe(input).catch(reject);
     });
-    expect((await a.repo.readSnapshot()).recipes[0].id).toBe(input.id);
+    expect(first((await a.repo.readSnapshot()).recipes).id).toBe(input.id);
   });
 });
