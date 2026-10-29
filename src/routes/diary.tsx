@@ -188,9 +188,7 @@ function DiaryContent() {
                               </span>
                             )}
                           </p>
-                          <p className="text-xs text-muted-foreground">
-                            {entryAmountLabel(e)}
-                          </p>
+                          <p className="text-xs text-muted-foreground">{entryAmountLabel(e)}</p>
                           <MacroInline n={n} />
                         </div>
                         <div className="flex shrink-0 items-center gap-1">

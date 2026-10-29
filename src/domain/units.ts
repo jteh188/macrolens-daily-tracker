@@ -115,9 +115,7 @@ export const pickMeasure = <U extends string>(m: Measure<U> | undefined) =>
   m === undefined ? {} : { measure: { quantity: m.quantity, unit: m.unit } };
 
 export const sameMeasure = (a: Measure<string> | undefined, b: Measure<string> | undefined) =>
-  a === undefined || b === undefined
-    ? a === b
-    : a.quantity === b.quantity && a.unit === b.unit;
+  a === undefined || b === undefined ? a === b : a.quantity === b.quantity && a.unit === b.unit;
 
 /** Display-only rounding (never used for storage or math). */
 export const fmtQuantity = (n: number) =>
@@ -159,12 +157,19 @@ export function draftFromBase<U extends string>(
   measure?: Measure<U>,
 ): QuantityDraft<U> {
   if (measure && measure.unit === unit && approxEqual(conv.toBase(measure.quantity, unit), base))
-    return { text: fmtQuantity(measure.quantity), unit, anchor: { base, quantity: measure.quantity } };
+    return {
+      text: fmtQuantity(measure.quantity),
+      unit,
+      anchor: { base, quantity: measure.quantity },
+    };
   const quantity = conv.fromBase(base, unit);
   return { text: fmtQuantity(quantity), unit, anchor: { base, quantity } };
 }
 
-export function typeQuantity<U extends string>(d: QuantityDraft<U>, text: string): QuantityDraft<U> {
+export function typeQuantity<U extends string>(
+  d: QuantityDraft<U>,
+  text: string,
+): QuantityDraft<U> {
   return { text, unit: d.unit, anchor: null };
 }
 
@@ -229,7 +234,8 @@ export const recipeDraftFor = (
 };
 
 export const gramsBasis = (g: number) => `= ${fmtQuantity(g)} g`;
-export const servingsBasis = (s: number) => `= ${fmtQuantity(s)} ${s === 1 ? "serving" : "servings"}`;
+export const servingsBasis = (s: number) =>
+  `= ${fmtQuantity(s)} ${s === 1 ? "serving" : "servings"}`;
 
 /** Display text for a stored measure, e.g. "2 oz", "1.5 × default portion (40 g)". */
 export function measureText(m: Measure<string>, defaultServingGrams?: number): string {

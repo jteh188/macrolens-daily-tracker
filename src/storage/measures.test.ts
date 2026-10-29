@@ -110,7 +110,12 @@ describe("food entries with units", () => {
     await other.repo.updateEntry({
       id: "e1",
       expected,
-      changes: { grams: 60, measure: { quantity: 60, unit: "g" }, meal: "lunch", date: expected.date },
+      changes: {
+        grams: 60,
+        measure: { quantity: 60, unit: "g" },
+        meal: "lunch",
+        date: expected.date,
+      },
     });
     expect(((await db.diaryEntries.get("e1")) as FoodEntryRecord).measure).toEqual({
       quantity: 60,
@@ -137,9 +142,12 @@ describe("food entries with units", () => {
   it("logSavedFood validates portion against the saved snapshot's own default", async () => {
     const { db, repo } = await ready();
     const food = { ...oats(), isCustom: true as const };
-    await repo.addEntry({ id: "seed", date: "2026-10-29", meal: "lunch", grams: 40, food }, {
-      saveToLibrary: true,
-    });
+    await repo.addEntry(
+      { id: "seed", date: "2026-10-29", meal: "lunch", grams: 40, food },
+      {
+        saveToLibrary: true,
+      },
+    );
     await repo.logSavedFood({
       entryId: "e2",
       foodId: food.id,

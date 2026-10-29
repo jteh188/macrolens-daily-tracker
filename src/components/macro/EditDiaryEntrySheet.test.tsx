@@ -154,17 +154,23 @@ describe("EditDiaryEntrySheet", () => {
     expect(save()).toBeEnabled();
     fireEvent.change(grams(), { target: { value: "0" } });
     expect(save()).toBeDisabled();
-    expect(within(dialog()).getByText("Enter a positive amount (at most 100000 in the chosen unit).")).toBeInTheDocument();
+    expect(
+      within(dialog()).getByText("Enter a positive amount (at most 100000 in the chosen unit)."),
+    ).toBeInTheDocument();
     expect(grams()).toHaveAttribute("aria-invalid", "true");
   });
 
   it("unit-only change (same grams) is a real edit; unit switch never submits", async () => {
-    const { providerDbs } = await setup(mk({ grams: 56.69904625, measure: { quantity: 2, unit: "oz" } }));
+    const { providerDbs } = await setup(
+      mk({ grams: 56.69904625, measure: { quantity: 2, unit: "oz" } }),
+    );
     fireEvent.click(await screen.findByRole("button", { name: "Edit Test bar" }));
     expect(grams().value).toBe("2");
     const unit = within(dialog()).getByLabelText("Amount unit");
     expect(unit).toHaveValue("oz");
-    expect(within(unit).getByRole("option", { name: "Default portion (50 g)" })).toBeInTheDocument();
+    expect(
+      within(unit).getByRole("option", { name: "Default portion (50 g)" }),
+    ).toBeInTheDocument();
     expect(save()).toBeDisabled();
     const db = providerDbs.at(-1)!;
     const spy = vi.spyOn(db.diaryEntries, "put");

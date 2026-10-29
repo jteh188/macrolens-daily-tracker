@@ -169,9 +169,13 @@ describe("LogRecipeSheet with final cooked weight", () => {
     });
     fireEvent.click(await screen.findByRole("button", { name: "Reload current recipe" }));
     expect(screen.getByLabelText("Servings eaten")).toHaveValue(150);
-    expect(screen.getByText("This recipe has no final cooked weight. Choose servings.")).toBeInTheDocument();
+    expect(
+      screen.getByText("This recipe has no final cooked weight. Choose servings."),
+    ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add to diary" })).toBeDisabled();
-    fireEvent.change(screen.getByLabelText("Servings eaten unit"), { target: { value: "serving" } });
+    fireEvent.change(screen.getByLabelText("Servings eaten unit"), {
+      target: { value: "serving" },
+    });
     fireEvent.change(screen.getByLabelText("Servings eaten"), { target: { value: "1" } });
     fireEvent.click(screen.getByRole("button", { name: "Add to diary" }));
     await waitFor(() => expect(screen.getByTestId("count")).toHaveTextContent("1"));

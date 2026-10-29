@@ -203,8 +203,8 @@ function EditForm({
             )}
           </p>
           <p className="text-xs text-muted-foreground">
-            Per 100g: {fmtKcal(food.per100g.kcal)} kcal · default portion {fmtQuantity(food.defaultServingGrams)}
-            g
+            Per 100g: {fmtKcal(food.per100g.kcal)} kcal · default portion{" "}
+            {fmtQuantity(food.defaultServingGrams)}g
           </p>
           <MacroInline n={food.per100g} />
         </section>

@@ -51,7 +51,10 @@ export function recipeDraft(r?: SavedRecipeRecord): RecipeDraft {
 }
 
 /** Canonical grams + entered measure. Plain grams store no measure (grams are canonical). */
-export function ingredientAmount(i: RecipeDraftIngredient): { grams: number; measure?: FoodMeasure } {
+export function ingredientAmount(i: RecipeDraftIngredient): {
+  grams: number;
+  measure?: FoodMeasure;
+} {
   const r = resolveDraft(i.amount, foodConverter(i.food.defaultServingGrams));
   if (!r) return { grams: NaN };
   return r.measure.unit === "g" ? { grams: r.base } : { grams: r.base, measure: r.measure };

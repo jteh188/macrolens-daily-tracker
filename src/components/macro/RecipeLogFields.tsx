@@ -26,7 +26,8 @@ export function RecipeLogFields({
   onChange: (patch: Partial<RecipeLogDraft>) => void;
 }) {
   const conv = snapshotConverter(snapshot);
-  const r = draft.amount.unit !== "serving" && !errors.servings ? resolveDraft(draft.amount, conv) : null;
+  const r =
+    draft.amount.unit !== "serving" && !errors.servings ? resolveDraft(draft.amount, conv) : null;
   return (
     <fieldset disabled={disabled} className="space-y-5">
       <QuantityField

@@ -97,9 +97,15 @@ export function RecipeEditor({
     operation.current = null;
     setError(null);
   };
-  const add = (food: Food, amount: QuantityDraft<FoodUnit> = newFoodDraft(food.defaultServingGrams)) =>
+  const add = (
+    food: Food,
+    amount: QuantityDraft<FoodUnit> = newFoodDraft(food.defaultServingGrams),
+  ) =>
     edit({
-      ingredients: [...draft.ingredients, { id: crypto.randomUUID(), food: pickFood(food), amount }],
+      ingredients: [
+        ...draft.ingredients,
+        { id: crypto.randomUUID(), food: pickFood(food), amount },
+      ],
     });
   const save = async () => {
     if (pendingRef.current || !valid || gone || conflict || guest.status !== "ready" || !dirty)
@@ -214,7 +220,9 @@ export function RecipeEditor({
                   />
                 </div>
                 <div className="col-span-2">
-                  <Label htmlFor="recipe-cooked-weight">Final cooked weight (grams, optional)</Label>
+                  <Label htmlFor="recipe-cooked-weight">
+                    Final cooked weight (grams, optional)
+                  </Label>
                   <Input
                     id="recipe-cooked-weight"
                     type="number"
