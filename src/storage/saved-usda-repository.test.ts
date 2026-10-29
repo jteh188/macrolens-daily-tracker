@@ -137,7 +137,7 @@ describe("saved USDA foods", () => {
     old.close();
     const { db, repo } = h.client();
     await repo.initializeGuest();
-    expect(db.verno).toBe(5);
+    expect(db.verno).toBe(6);
     expect(await db.savedUsdaFoods.count()).toBe(0);
     for (const [key, value] of Object.entries(before))
       expect(JSON.stringify(await db.table(key).toArray())).toBe(value);
