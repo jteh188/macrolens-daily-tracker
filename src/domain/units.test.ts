@@ -8,6 +8,8 @@ import {
   measureProblem,
   recipeConverter,
   resolveDraft,
+  rebaseRecipeDraft,
+  fmtQuantity,
   switchUnit,
   typeQuantity,
   type FoodUnit,
@@ -60,6 +62,30 @@ describe("mass constants", () => {
 });
 
 describe("unit switching", () => {
+  it("keeps tiny converted quantities visible and equal to the anchored quantity", () => {
+    const c = foodConverter(40);
+    const d = switchUnit(draftFromBase(0.000001, "g", c), "kg", c);
+    expect(Number(d.text)).toBeGreaterThan(0);
+    expect(Number(d.text)).toBe(d.anchor!.quantity);
+    expect(fmtQuantity(Number(d.text))).not.toBe("0");
+  });
+  it("restores the full entered precision so confirming unchanged text cannot change grams", () => {
+    const c = foodConverter(40);
+    const measure = { quantity: 1.23456789123, unit: "oz" as const };
+    const base = c.toBase(measure.quantity, measure.unit);
+    const d = draftFromBase(base, measure.unit, c, measure);
+    expect(Number(d.text)).toBe(measure.quantity);
+    expect(resolveDraft(typeQuantity(d, d.text), c)?.base).toBe(base);
+  });
+  it("retains the exact represented mass when rebasing against a new cooked weight", () => {
+    const before = recipeConverter(4, 600);
+    const after = recipeConverter(4, 300);
+    const mass = 150.123456789;
+    const d = draftFromBase(before.toBase(mass, "g"), "g", before);
+    const rebased = rebaseRecipeDraft(d);
+    expect(resolveDraft(rebased, after)?.measure.quantity).toBe(mass);
+    expect(resolveDraft(rebased, after)?.base).toBe(after.toBase(mass, "g"));
+  });
   it("long switch chains keep the unrounded canonical amount (no drift)", () => {
     const c = foodConverter(40);
     let d = draftFromBase(56.69904625, "g", c);

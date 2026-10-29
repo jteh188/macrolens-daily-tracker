@@ -177,7 +177,7 @@ describe("EditDiaryEntrySheet", () => {
     fireEvent.change(unit, { target: { value: "g" } });
     fireEvent.change(unit, { target: { value: "lb" } });
     fireEvent.change(unit, { target: { value: "g" } });
-    expect(grams().value).toBe("56.699046");
+    expect(grams().value).toBe("56.69904625");
     expect(spy).not.toHaveBeenCalled();
     expect(save()).toBeEnabled();
     fireEvent.click(save());

@@ -31,8 +31,8 @@ export const GRAMS_PER: Record<MassUnit, number> = {
   lb: 453.59237,
 };
 
-/** Relative tolerance for "quantity × factor equals canonical". Covers a few ULPs of one
- * multiply/divide, far below any meaningful amount difference. */
+/** Mixed absolute/relative tolerance for "quantity × factor equals canonical":
+ * 1e-9 × max(1, |amounts|). Storage validation never rounds either amount. */
 export const MEASURE_TOLERANCE = 1e-9;
 /** Upper bound on a typed quantity in any unit. */
 export const MAX_QUANTITY = 100000;
@@ -118,8 +118,15 @@ export const sameMeasure = (a: Measure<string> | undefined, b: Measure<string> |
   a === undefined || b === undefined ? a === b : a.quantity === b.quantity && a.unit === b.unit;
 
 /** Display-only rounding (never used for storage or math). */
-export const fmtQuantity = (n: number) =>
-  Number.isFinite(n) ? String(Math.round(n * 1e6) / 1e6) : "";
+export const fmtQuantity = (n: number) => {
+  if (!Number.isFinite(n)) return "";
+  const rounded = Math.round(n * 1e6) / 1e6;
+  return String(!Number.isFinite(rounded) || (rounded === 0 && n !== 0) ? n : rounded);
+};
+
+/** Editable text must represent the exact quantity; summary rounding would hide changes
+ * when reopening, retyping the displayed value, or rebasing a recipe's cooked weight. */
+const quantityInputText = (n: number) => (Number.isFinite(n) ? String(n) : "");
 
 export const UNIT_LABELS: Record<FoodUnit | RecipeUnit, string> = {
   g: "g",
@@ -158,12 +165,12 @@ export function draftFromBase<U extends string>(
 ): QuantityDraft<U> {
   if (measure && measure.unit === unit && approxEqual(conv.toBase(measure.quantity, unit), base))
     return {
-      text: fmtQuantity(measure.quantity),
+      text: quantityInputText(measure.quantity),
       unit,
       anchor: { base, quantity: measure.quantity },
     };
   const quantity = conv.fromBase(base, unit);
-  return { text: fmtQuantity(quantity), unit, anchor: { base, quantity } };
+  return { text: quantityInputText(quantity), unit, anchor: { base, quantity } };
 }
 
 export function typeQuantity<U extends string>(
@@ -183,7 +190,7 @@ export function switchUnit<U extends string>(
   if (base === null) return { text: d.text, unit, anchor: null };
   const q = conv.fromBase(base, unit);
   if (!Number.isFinite(q)) return { text: "", unit, anchor: null };
-  return { text: fmtQuantity(q), unit, anchor: { base, quantity: q } };
+  return { text: quantityInputText(q), unit, anchor: { base, quantity: q } };
 }
 
 /** Resolves a draft into canonical base + exact measure, or null when invalid. */
