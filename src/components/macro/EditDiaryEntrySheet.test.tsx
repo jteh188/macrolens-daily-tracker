@@ -106,7 +106,7 @@ async function setup(...seed: FoodDiaryEntry[]) {
 }
 
 const dialog = () => screen.getByRole("dialog");
-const grams = () => within(dialog()).getByLabelText("Amount (grams)") as HTMLInputElement;
+const grams = () => within(dialog()).getByLabelText("Amount") as HTMLInputElement;
 const save = () => within(dialog()).getByRole("button", { name: /Save changes|Saving/ });
 
 describe("validateEditDraft", () => {

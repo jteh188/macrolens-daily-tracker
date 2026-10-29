@@ -102,7 +102,7 @@ describe("My foods", () => {
     const list = await screen.findByRole("list", { name: "My foods results" });
     expect(within(list).getByText("Default portion 80g")).toBeInTheDocument();
     fireEvent.click(within(list).getByText("Flapjack"));
-    fireEvent.change(await screen.findByLabelText("Amount (grams)"), { target: { value: "150" } });
+    fireEvent.change(await screen.findByLabelText("Amount"), { target: { value: "150" } });
     expect(screen.getByText("Nutrients for 150g")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Add to diary" }));
     await waitFor(() =>
@@ -124,7 +124,7 @@ describe("My foods", () => {
     fireEvent.click(
       within(await screen.findByRole("list", { name: "My foods results" })).getByText("Gone"),
     );
-    await screen.findByLabelText("Amount (grams)");
+    await screen.findByLabelText("Amount");
     const other = createDb();
     const repo = createGuestRepository(other);
     await repo.initializeGuest();

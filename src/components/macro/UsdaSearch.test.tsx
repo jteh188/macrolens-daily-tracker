@@ -163,7 +163,7 @@ describe("USDA search tab", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Loading full USDA details…");
     expect(screen.queryByRole("button", { name: "Add to diary" })).toBeNull();
     await act(async () => d.resolve(detailOk(srLegacy, 170899)));
-    const amount = await screen.findByLabelText("Amount (grams)");
+    const amount = await screen.findByLabelText("Amount");
     expect(amount).toHaveValue(100);
     expect(screen.getByRole("link", { name: /View USDA record 170899/ })).toHaveAttribute(
       "href",
@@ -203,9 +203,9 @@ describe("USDA search tab", () => {
     fireEvent.click(screen.getByRole("button", { name: /Back to results/ }));
     api.details.mockResolvedValueOnce(detailOk(branded, 2057648));
     fireEvent.click(await screen.findByText("CHEDDAR CHEESE"));
-    expect(await screen.findByLabelText("Amount (grams)")).toHaveValue(28);
+    expect(await screen.findByLabelText("Amount")).toHaveValue(28);
     await act(async () => first.resolve(detailOk(srLegacy, 170899)));
-    expect(screen.getByLabelText("Amount (grams)")).toHaveValue(28);
+    expect(screen.getByLabelText("Amount")).toHaveValue(28);
     expect(screen.queryByText(/View USDA record 170899/)).toBeNull();
   });
 
@@ -236,13 +236,13 @@ describe("USDA search tab", () => {
     searchFor("cheddar");
     api.details.mockResolvedValueOnce(detailOk(srLegacy, 170899));
     fireEvent.click(await screen.findByText("Sharp cheddar"));
-    fireEvent.change(await screen.findByLabelText("Amount (grams)"), { target: { value: "30" } });
+    fireEvent.change(await screen.findByLabelText("Amount"), { target: { value: "30" } });
     const spy = vi
       .spyOn(db().diaryEntries, "add")
       .mockRejectedValueOnce(Object.assign(new Error("full"), { name: "QuotaExceededError" }));
     fireEvent.click(screen.getByRole("button", { name: "Add to diary" }));
     expect(await screen.findByText(/storage is full/)).toBeInTheDocument();
-    expect(screen.getByLabelText("Amount (grams)")).toHaveValue(30);
+    expect(screen.getByLabelText("Amount")).toHaveValue(30);
     spy.mockRestore();
     fireEvent.click(screen.getByRole("button", { name: "Add to diary" }));
     await waitFor(() =>

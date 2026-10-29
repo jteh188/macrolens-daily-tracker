@@ -86,7 +86,7 @@ async function searchDetail() {
   });
   fireEvent.click(screen.getByRole("button", { name: "Search" }));
   fireEvent.click(await screen.findByRole("button", { name: /Disposable USDA oats/ }));
-  await screen.findByLabelText("Amount (grams)");
+  await screen.findByLabelText("Amount");
 }
 function deferred<T>() {
   let resolve: (value: T) => void = () => {
@@ -119,11 +119,11 @@ describe("USDA ingredients and explicit saved-food actions", () => {
       data: { query: "oats", page: 2, dataType: "SR Legacy" },
     });
     fireEvent.click(screen.getByRole("button", { name: /Disposable USDA oats/ }));
-    fireEvent.change(await screen.findByLabelText("Amount (grams)"), { target: { value: "200" } });
+    fireEvent.change(await screen.findByLabelText("Amount"), { target: { value: "200" } });
     expect(await db.savedUsdaFoods.count()).toBe(0);
     expect(await db.diaryEntries.count()).toBe(0);
     fireEvent.click(screen.getByRole("button", { name: "Add ingredient" }));
-    expect(screen.getByLabelText("Grams · ingredient 1")).toHaveValue(200);
+    expect(screen.getByLabelText("Amount · ingredient 1")).toHaveValue(200);
     expect(await db.recipes.count()).toBe(0);
     expect(await db.savedUsdaFoods.count()).toBe(0);
     expect(await db.customFoods.count()).toBe(0);
@@ -159,11 +159,11 @@ describe("USDA ingredients and explicit saved-food actions", () => {
     await ready();
     fireEvent.change(screen.getByLabelText("Recipe name"), { target: { value: "Retained draft" } });
     await searchDetail();
-    fireEvent.change(screen.getByLabelText("Amount (grams)"), { target: { value: "42.12345" } });
+    fireEvent.change(screen.getByLabelText("Amount"), { target: { value: "42.12345" } });
     vi.spyOn(db.meta, "put").mockRejectedValueOnce(new Error("injected"));
     fireEvent.click(screen.getByRole("button", { name: "Save to My foods" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't save to My foods");
-    expect(screen.getByLabelText("Amount (grams)")).toHaveValue(42.12345);
+    expect(screen.getByLabelText("Amount")).toHaveValue(42.12345);
     expect(screen.getByLabelText("Recipe name")).toHaveValue("Retained draft");
     expect(await db.savedUsdaFoods.count()).toBe(0);
     const save = screen.getByRole("button", { name: "Save to My foods" });
@@ -188,7 +188,7 @@ describe("USDA ingredients and explicit saved-food actions", () => {
     expect(screen.queryByRole("button", { name: "Save to My foods" })).toBeNull();
     tab("Example foods");
     await act(async () => pending.resolve(detail));
-    expect(screen.queryByLabelText("Amount (grams)")).toBeNull();
+    expect(screen.queryByLabelText("Amount")).toBeNull();
     expect(screen.queryByRole("button", { name: "Add ingredient" })).toBeNull();
     api.details.mockResolvedValueOnce({
       ok: true,
@@ -209,7 +209,7 @@ describe("USDA ingredients and explicit saved-food actions", () => {
     fireEvent.click(screen.getByRole("button", { name: /Disposable USDA oats/ }));
     fireEvent.click(screen.getByRole("button", { name: "Back to results" }));
     await act(async () => late.resolve(detail));
-    expect(screen.queryByLabelText("Amount (grams)")).toBeNull();
+    expect(screen.queryByLabelText("Amount")).toBeNull();
   });
   it("saved USDA selection adds recipe ingredients offline with no requests, snapshots survive deletion and late lookup", async () => {
     const { db, done, other } = setup();
@@ -223,7 +223,7 @@ describe("USDA ingredients and explicit saved-food actions", () => {
     api.details.mockClear();
     fireEvent.change(screen.getByLabelText("Recipe name"), { target: { value: "Offline recipe" } });
     fireEvent.click(screen.getByRole("button", { name: /Disposable USDA oats/ }));
-    fireEvent.change(screen.getByLabelText("Grams · ingredient 1"), { target: { value: "200" } });
+    fireEvent.change(screen.getByLabelText("Amount · ingredient 1"), { target: { value: "200" } });
     const remote = other(),
       repo = createGuestRepository(remote);
     await repo.initializeGuest();
@@ -264,7 +264,7 @@ describe("USDA ingredients and explicit saved-food actions", () => {
     const list = await screen.findByRole("list", { name: "My foods results" });
     expect(within(list).getByText(/USDA · SR Legacy/)).toBeInTheDocument();
     fireEvent.click(within(list).getByText(f.name));
-    fireEvent.change(screen.getByLabelText("Amount (grams)"), { target: { value: "200" } });
+    fireEvent.change(screen.getByLabelText("Amount"), { target: { value: "200" } });
     fireEvent.click(screen.getByRole("button", { name: "Add to diary" }));
     await waitFor(() => expect(screen.getByTestId("entries")).toHaveTextContent("1"));
     expect(asFood((await db.diaryEntries.toArray())[0]).food).toEqual(f);
