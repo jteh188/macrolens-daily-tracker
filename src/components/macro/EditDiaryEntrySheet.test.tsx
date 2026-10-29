@@ -158,6 +158,29 @@ describe("EditDiaryEntrySheet", () => {
     expect(grams()).toHaveAttribute("aria-invalid", "true");
   });
 
+  it("unit-only change (same grams) is a real edit; unit switch never submits", async () => {
+    const { providerDbs } = await setup(mk({ grams: 56.69904625, measure: { quantity: 2, unit: "oz" } }));
+    fireEvent.click(await screen.findByRole("button", { name: "Edit Test bar" }));
+    expect(grams().value).toBe("2");
+    const unit = within(dialog()).getByLabelText("Amount unit");
+    expect(unit).toHaveValue("oz");
+    expect(within(unit).getByRole("option", { name: "Default portion (50 g)" })).toBeInTheDocument();
+    expect(save()).toBeDisabled();
+    const db = providerDbs.at(-1)!;
+    const spy = vi.spyOn(db.diaryEntries, "put");
+    fireEvent.change(unit, { target: { value: "g" } });
+    fireEvent.change(unit, { target: { value: "lb" } });
+    fireEvent.change(unit, { target: { value: "g" } });
+    expect(grams().value).toBe("56.699046");
+    expect(spy).not.toHaveBeenCalled();
+    expect(save()).toBeEnabled();
+    fireEvent.click(save());
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    const stored = asFood(await db.diaryEntries.toCollection().first());
+    expect(stored.grams).toBe(56.69904625);
+    expect(stored.measure).toEqual({ quantity: 56.69904625, unit: "g" });
+  });
+
   it("Cancel and Escape discard without writing; reopening shows saved data", async () => {
     const { other } = await setup(mk());
     const spy = vi.spyOn(other.diaryEntries, "put");
