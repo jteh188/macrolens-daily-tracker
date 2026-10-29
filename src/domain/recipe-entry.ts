@@ -44,10 +44,10 @@ export const servingsLabel = (n: number) => `${n} ${n === 1 ? "serving" : "servi
 /** Diary row amount: entered quantity/unit plus the canonical basis when it differs. */
 export const entryAmountLabel = (e: DiaryEntry): string => {
   if (e.kind === "recipe") {
-    const s = servingsLabel(+fmtQuantity(e.servings));
+    const s = servingsLabel(Math.round(e.servings * 100) / 100);
     return e.measure && e.measure.unit !== "serving" ? `${measureText(e.measure)} · ${s}` : s;
   }
-  const g = `${fmtQuantity(e.grams)}g`;
+  const g = `${Math.round(e.grams * 10) / 10}g`;
   return e.measure && e.measure.unit !== "g"
     ? `${measureText(e.measure, e.food.defaultServingGrams)} · ${g}`
     : g;
