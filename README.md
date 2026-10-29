@@ -1,6 +1,16 @@
 # MacroLens Daily Tracker
 
-## Current milestone: 2.4 — USDA food search
+## Current milestone: 2.5 — personal recipes
+
+- Recipes opens **My recipes**, with case-insensitive name search and deterministic lowercase-name/id ordering. **Example recipes** remain bundled, read-only, with their existing detail links.
+- Create/edit personal recipes using **Example foods** or **My foods** only. Each selection copies the complete food, brand, nutrient values and optional provenance into an independent UUID ingredient row; deleting a source food never changes the saved recipe. No USDA ingredient search or recipe diary logging.
+- Names are trimmed, 1–120 characters; optional descriptions up to 1000; servings >0 and ≤100 (fractional allowed); preparation minutes integer 0–1440 (0 unspecified); 1–100 rows with grams >0 and ≤100000; optional instructions discard blank rows and allow at most 50 trimmed steps of ≤1000 characters. Zero nutrients are valid; nonfinite calculated totals/per-serving values are rejected. Stored values retain full precision and never include calculated totals.
+- Saving commits before closing; failures retain the draft, and pending saves cannot double-submit. Cancel/close confirms discard when changed. Cross-tab updates show a conflict with **Reload saved recipe**, never replacing a draft silently. Deleted recipes cannot be recreated by stale edits. Deletion confirms and checks the expected revision too.
+- Direct personal recipe links use `/recipes/personal/<id>` and load from browser storage only after mount: neutral loading, storage failure and genuinely missing are distinct. Recipe creation starts at revision 1; edits preserve ID/createdAt, advance revision and updatedAt.
+- Retry design: stable operation UUID + issuance timestamp and a canonical normalized input signature are atomically recorded with each mutation. One `recipe-receipts` meta record holds at most 64 receipts (24-hour window), plus a monotonic eviction watermark. Identical retained retries succeed without another write/revision increment; differing reuse rejects. Expired/evicted attempts reject rather than resurrecting deleted recipes. A clear advances the watermark and removes receipts atomically; the initialization marker remains unchanged. This bounds metadata to 64 validated recipe-sized inputs rather than an unbounded operation log. Reload and make a fresh operation after an expired retry.
+- **Clear guest data** atomically clears diary, My foods and My recipes, restores default goals, and retains the initialization marker. No seeding, migration rewriting, backend, auth, sync or publishing.
+
+## Previous milestone: 2.4 — USDA food search
 
 - Add Food has a third **USDA** tab beside Example foods and My foods. Type 2–100 characters and press **Search** (nothing is requested until you do). Results show description, brand and USDA data type, 20 per page (up to 50 pages), filterable to Foundation, SR Legacy, Survey (FNDDS) or Branded; Experimental is always excluded.
 - Picking a result loads the full USDA record first; **Add to diary** appears only once calories, protein, carbs and fat per 100 g are all usable. Otherwise the sheet explains what's missing and offers manual entry.
@@ -53,7 +63,7 @@ MacroLens saves a guest diary and goals in this browser using IndexedDB (via Dex
 - Settings: edit goals (saved in this browser) and "Clear guest data" (confirmation; deletes the diary and restores default goals 2200 kcal / 150 g protein / 240 g carbs / 70 g fat).
 - Partial offline: once the app is loaded, adding, deleting and saving goals work without network. Opening or refreshing the app offline is not supported, and in-app navigation to a page that hasn't been loaded may need network.
 
-### Storage schema (database `macrolens-guest`, version 2)
+### Storage schema (database `macrolens-guest`, version 3)
 
 ```
 version 1 (kept exactly):
@@ -62,11 +72,14 @@ settings:     "id"                      { id: "guest", goals, updatedAt }
 meta:         "key"                     { key: "initialization", seedVersion: 1, initializedAt }
 version 2 adds:
 customFoods:  "id"                      Food + isCustom: true + createdAt (epoch ms)
+version 3 adds:
+recipes:      "id"                      SavedRecipeRecord (ingredient UUIDs + Food snapshots, revision, timestamps)
+meta also accepts one bounded recipe-receipts record after recipe mutation/clear.
 ```
 
-The 1→2 upgrade only adds the empty `customFoods` store (no upgrade function): no diary foods are imported and no examples are seeded. `seedVersion` stays 1.
+The 1→2 and 2→3 upgrades only add empty stores (no upgrade functions): existing version declarations, diary/goals/foods/provenance and marker remain untouched; no foods or recipes are imported or seeded. `seedVersion` stays 1.
 
-Initialization runs in one read/write transaction over all stores and validates saved foods too. Without the marker it validates existing records, fills only missing defaults and writes the marker; it never adds diary entries. With the marker it never reseeds or overwrites. Malformed or missing records show an error; nothing is reset or deleted automatically.
+Initialization runs in one read/write transaction over all stores and validates saved foods, recipes and any retry receipts too. Without the marker it validates existing records, fills only missing defaults and writes the marker; it never adds diary entries. With the marker it never reseeds or overwrites. Malformed or missing records show an error; nothing is reset or deleted automatically.
 
 Future schema changes: add `db.version(n)` with additive stores/indexes and, if needed, a transactional `.upgrade()`. Never delete or recreate the database to recover.
 
