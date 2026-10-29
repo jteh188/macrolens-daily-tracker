@@ -48,6 +48,22 @@ const log = (f: Food) => ({
 });
 
 describe("saved USDA foods", () => {
+  it("two fresh concurrent saves of one FDC ID commit a single first snapshot", async () => {
+    const h = harness(), a = h.client(), b = h.client();
+    await a.repo.initializeGuest();
+    const f = food();
+    const results = await Promise.all([
+      a.repo.saveUsdaFood({ food: f, operation: h.op() }),
+      b.repo.saveUsdaFood({ food: f, operation: h.op() }),
+    ]);
+    expect(results.sort()).toEqual(["already-saved", "saved"]);
+    expect(await a.db.savedUsdaFoods.count()).toBe(1);
+    const saved = await a.db.savedUsdaFoods.get(f.id);
+    expect(saved && pickFood(saved)).toEqual(f);
+    const book = await a.db.meta.get("saved-food-receipts");
+    if (book?.key !== "saved-food-receipts") throw new Error("Missing receipts");
+    expect(book.receipts).toHaveLength(2);
+  });
   it("v3 to v4 adds only an empty store, preserving populated old records byte-for-byte", async () => {
     const h = harness(),
       old = new Dexie(h.name);
