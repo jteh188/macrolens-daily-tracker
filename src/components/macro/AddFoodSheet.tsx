@@ -308,7 +308,7 @@ function FoodRow({
         <span className="block truncate font-semibold">{f.name}</span>
         {serving && (
           <span className="block text-[11px] text-muted-foreground">
-            Default serving {fmtG(f.defaultServingGrams)}
+            Default portion {fmtG(f.defaultServingGrams)}
           </span>
         )}
         {f.source && (
@@ -564,7 +564,7 @@ function FoodDetail({
       {food.source && (
         <div className="space-y-1">
           <p className="text-xs text-muted-foreground">
-            {food.source.dataType} · values per 100 g · default serving{" "}
+            {food.source.dataType} · values per 100 g · default portion{" "}
             {fmtG(food.defaultServingGrams)}
           </p>
           <UsdaAttribution fdcId={food.source.fdcId} />
