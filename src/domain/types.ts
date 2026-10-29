@@ -1,3 +1,5 @@
+import type { FoodMeasure, RecipeMeasure } from "./units";
+
 export interface Nutrients {
   kcal: number;
   protein: number;
@@ -47,6 +49,8 @@ export interface FoodDiaryEntry {
   meal: Meal;
   grams: number;
   food: Food;
+  /** M2.8: what the user entered (e.g. 2 oz). Optional; `grams` stays canonical. */
+  measure?: FoodMeasure;
 }
 
 /**
@@ -62,6 +66,8 @@ export interface RecipeSnapshot {
   /** Recipe yield: how many servings the ingredients make. */
   servings: number;
   ingredients: RecipeIngredient[];
+  /** M2.8: explicit final cooked weight (g) copied from the source; enables mass logging. */
+  cookedWeightGrams?: number;
 }
 
 /** Servings-based recipe entry. Never expressed in grams. */
@@ -70,9 +76,11 @@ export interface RecipeDiaryEntry {
   id: string;
   date: string;
   meal: Meal;
-  /** Servings eaten. */
+  /** Servings eaten (canonical). */
   servings: number;
   recipe: RecipeSnapshot;
+  /** M2.8: entered quantity/unit (servings or mass via the snapshot's cooked weight). */
+  measure?: RecipeMeasure;
 }
 
 export type DiaryEntry = FoodDiaryEntry | RecipeDiaryEntry;
@@ -80,6 +88,8 @@ export type DiaryEntry = FoodDiaryEntry | RecipeDiaryEntry;
 export interface RecipeIngredient {
   food: Food;
   grams: number;
+  /** M2.8: entered quantity/unit; `grams` stays canonical. */
+  measure?: FoodMeasure;
 }
 
 export interface Recipe {
@@ -104,6 +114,8 @@ export interface RecipeContent {
   minutes: number;
   ingredients: SavedRecipeIngredient[];
   steps: string[];
+  /** M2.8: optional explicit final cooked weight in grams. Never inferred. */
+  cookedWeightGrams?: number;
 }
 export interface SavedRecipeRecord extends RecipeContent {
   id: string;
