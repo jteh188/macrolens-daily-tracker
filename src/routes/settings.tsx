@@ -169,8 +169,8 @@ function SettingsContent() {
           Clear guest data
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Delete every diary entry, My foods item and personal recipe saved in this browser and restore the
-          default goals.
+          Delete every diary entry, My foods item and personal recipe saved in this browser and
+          restore the default goals.
         </p>
         <AlertDialog open={confirmOpen} onOpenChange={(o) => !clearing && setConfirmOpen(o)}>
           <AlertDialogTrigger asChild>
@@ -182,10 +182,10 @@ function SettingsContent() {
             <AlertDialogHeader>
               <AlertDialogTitle>Clear guest data?</AlertDialogTitle>
               <AlertDialogDescription>
-                This permanently deletes your diary entries, saved My foods and My recipes in this browser
-                and restores the default goals ({DEFAULT_GOALS.kcal} kcal, {DEFAULT_GOALS.protein}g
-                protein, {DEFAULT_GOALS.carbs}g carbs, {DEFAULT_GOALS.fat}g fat). It can't be
-                undone.
+                This permanently deletes your diary entries, saved My foods and My recipes in this
+                browser and restores the default goals ({DEFAULT_GOALS.kcal} kcal,{" "}
+                {DEFAULT_GOALS.protein}g protein, {DEFAULT_GOALS.carbs}g carbs, {DEFAULT_GOALS.fat}g
+                fat). It can't be undone.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>

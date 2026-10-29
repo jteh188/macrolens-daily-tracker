@@ -29,7 +29,10 @@ export interface InitializationRecord {
   initializedAt: number;
 }
 
-export interface RecipeOperation { id: string; issuedAt: number }
+export interface RecipeOperation {
+  id: string;
+  issuedAt: number;
+}
 export interface RecipeReceiptRecord {
   key: "recipe-receipts";
   expiredThrough: number;

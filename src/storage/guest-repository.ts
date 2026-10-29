@@ -8,13 +8,7 @@ export { IntegrityError, ValidationError } from "./errors";
 import { DEFAULT_GOALS } from "@/data/fixtures";
 import { isValidDateKey } from "@/domain/dates";
 import { scaleNutrients } from "@/domain/nutrition";
-import {
-  MEALS,
-  type DiaryEntry,
-  type Food,
-  type Goals,
-  type Meal,
-} from "@/domain/types";
+import { MEALS, type DiaryEntry, type Food, type Goals, type Meal } from "@/domain/types";
 import {
   SCHEMA_VERSION,
   SEED_VERSION,
@@ -243,26 +237,30 @@ export function createGuestRepository(db: MacroLensDB, now: () => number = Date.
 
     /** Reads and validates everything; malformed data raises IntegrityError. */
     readSnapshot: (): Promise<GuestSnapshot> =>
-      db.transaction("r", [db.diaryEntries, db.settings, db.meta, db.customFoods, db.recipes], async () => {
-        await requireMarker();
-        const settings = await db.settings.get("guest");
-        const sp = settingsProblem(settings);
-        if (sp) throw new IntegrityError(`Stored settings problem: ${sp}.`);
-        const entries = await db.diaryEntries.toArray();
-        for (const e of entries) {
-          const p = recordProblem(e);
-          if (p) throw new IntegrityError(`Stored diary entry problem: ${p}.`);
-        }
-        const recipes = await validateRecipes();
-        const customFoods = await db.customFoods.toArray();
-        validateCustomFoods(customFoods);
-        return {
-          entries: entries.sort(compareEntries),
-          goals: (settings as SettingsRecord).goals,
-          customFoods: customFoods.sort(compareFoods),
-          recipes,
-        };
-      }),
+      db.transaction(
+        "r",
+        [db.diaryEntries, db.settings, db.meta, db.customFoods, db.recipes],
+        async () => {
+          await requireMarker();
+          const settings = await db.settings.get("guest");
+          const sp = settingsProblem(settings);
+          if (sp) throw new IntegrityError(`Stored settings problem: ${sp}.`);
+          const entries = await db.diaryEntries.toArray();
+          for (const e of entries) {
+            const p = recordProblem(e);
+            if (p) throw new IntegrityError(`Stored diary entry problem: ${p}.`);
+          }
+          const recipes = await validateRecipes();
+          const customFoods = await db.customFoods.toArray();
+          validateCustomFoods(customFoods);
+          return {
+            entries: entries.sort(compareEntries),
+            goals: (settings as SettingsRecord).goals,
+            customFoods: customFoods.sort(compareFoods),
+            recipes,
+          };
+        },
+      ),
 
     /**
      * Insert one entry. Re-submitting the same operation id with identical data is a no-op success.
@@ -461,14 +459,18 @@ export function createGuestRepository(db: MacroLensDB, now: () => number = Date.
     /** Atomically delete all diary entries and saved foods and restore default goals; keeps the marker and the database. */
     clearGuestData: () =>
       serial(() =>
-        db.transaction("rw", [db.diaryEntries, db.settings, db.meta, db.customFoods, db.recipes], async () => {
-          await requireMarker();
-          await db.diaryEntries.clear();
-          await db.customFoods.clear();
-          await db.recipes.clear();
-          await db.meta.put({ key: "recipe-receipts", expiredThrough: now(), receipts: [] });
-          await db.settings.put({ id: "guest", goals: { ...DEFAULT_GOALS }, updatedAt: now() });
-        }),
+        db.transaction(
+          "rw",
+          [db.diaryEntries, db.settings, db.meta, db.customFoods, db.recipes],
+          async () => {
+            await requireMarker();
+            await db.diaryEntries.clear();
+            await db.customFoods.clear();
+            await db.recipes.clear();
+            await db.meta.put({ key: "recipe-receipts", expiredThrough: now(), receipts: [] });
+            await db.settings.put({ id: "guest", goals: { ...DEFAULT_GOALS }, updatedAt: now() });
+          },
+        ),
       ),
   };
 }
@@ -500,8 +502,13 @@ export function describeStorageError(err: unknown): { kind: StorageErrorKind; me
       message:
         "Saved guest data in this browser looks damaged or incomplete. Nothing was deleted. Try again, or clear site data for this site in your browser settings to start over.",
     };
-  if (has("RecipeMissingError")) return { kind: "missing", message: "This recipe is no longer available." };
-  if (has("RecipeConflictError")) return { kind: "conflict", message: "This recipe changed in another tab. Reload the saved recipe." };
+  if (has("RecipeMissingError"))
+    return { kind: "missing", message: "This recipe is no longer available." };
+  if (has("RecipeConflictError"))
+    return {
+      kind: "conflict",
+      message: "This recipe changed in another tab. Reload the saved recipe.",
+    };
   if (has("EntryMissingError"))
     return { kind: "missing", message: "This entry is no longer available." };
   if (has("FoodMissingError"))

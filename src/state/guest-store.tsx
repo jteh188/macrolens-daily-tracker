@@ -20,7 +20,13 @@ import {
 } from "./guest-context";
 
 type Live =
-  | { ok: true; entries: DiaryEntryRecord[]; goals: Goals; customFoods: CustomFoodRecord[]; recipes: SavedRecipeRecord[] }
+  | {
+      ok: true;
+      entries: DiaryEntryRecord[];
+      goals: Goals;
+      customFoods: CustomFoodRecord[];
+      recipes: SavedRecipeRecord[];
+    }
   | { ok: false; error: GuestError };
 
 /**
@@ -102,7 +108,13 @@ export function GuestStoreProvider({
     if (!repo) return null;
     try {
       const s = await repo.readSnapshot();
-      return { ok: true, entries: s.entries, goals: s.goals, customFoods: s.customFoods, recipes: s.recipes };
+      return {
+        ok: true,
+        entries: s.entries,
+        goals: s.goals,
+        customFoods: s.customFoods,
+        recipes: s.recipes,
+      };
     } catch (e) {
       return { ok: false, error: describeStorageError(e) };
     }
