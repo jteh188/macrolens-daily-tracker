@@ -144,7 +144,7 @@ describe("EditDiaryEntrySheet", () => {
 
   it("Cancel and Escape discard without writing; reopening shows saved data", async () => {
     const { other } = await setup(mk());
-    const spy = vi.spyOn(other.diaryEntries, "update");
+    const spy = vi.spyOn(other.diaryEntries, "put");
     fireEvent.click(await screen.findByRole("button", { name: "Edit Test bar" }));
     fireEvent.change(grams(), { target: { value: "99" } });
     fireEvent.click(within(dialog()).getByRole("button", { name: "Cancel" }));
@@ -164,7 +164,7 @@ describe("EditDiaryEntrySheet", () => {
     fireEvent.change(grams(), { target: { value: "100" } });
     fireEvent.click(within(dialog()).getByRole("radio", { name: "Dinner" }));
     const db = providerDbs.at(-1)!;
-    const spy = vi.spyOn(db.diaryEntries, "update");
+    const spy = vi.spyOn(db.diaryEntries, "put");
     fireEvent.click(save());
     fireEvent.click(save());
     expect(save()).toHaveTextContent("Saving…");
@@ -188,7 +188,7 @@ describe("EditDiaryEntrySheet", () => {
     const { providerDbs } = await setup(mk());
     fireEvent.click(await screen.findByRole("button", { name: "Edit Test bar" }));
     fireEvent.change(grams(), { target: { value: "120" } });
-    vi.spyOn(providerDbs.at(-1)!.diaryEntries, "update").mockRejectedValueOnce(new Error("x"));
+    vi.spyOn(providerDbs.at(-1)!.diaryEntries, "put").mockRejectedValueOnce(new Error("x"));
     fireEvent.click(save());
     expect(await within(dialog()).findByRole("alert")).toHaveTextContent("Couldn't save changes.");
     expect(grams().value).toBe("120");
