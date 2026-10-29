@@ -1,7 +1,8 @@
 import type { SaveRecipeInput, DeleteRecipeInput } from "@/storage/recipe-repository";
+import type { LogRecipeInput } from "@/storage/recipe-log-repository";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { localDateKey, msUntilNextLocalMidnight, type Clock } from "@/domain/dates";
-import type { DiaryEntry, Goals, Meal, SavedRecipeRecord } from "@/domain/types";
+import type { FoodDiaryEntry, Goals, Meal, SavedRecipeRecord } from "@/domain/types";
 import type {
   SaveUsdaFoodInput,
   DeleteUsdaFoodInput,
@@ -45,8 +46,9 @@ export interface GuestState {
   today: string | null;
   selectedDate: string | null;
   setSelectedDate: (d: string) => void;
-  addEntry: (input: DiaryEntry, opts?: { saveToLibrary?: boolean }) => Promise<void>;
+  addEntry: (input: FoodDiaryEntry, opts?: { saveToLibrary?: boolean }) => Promise<void>;
   logSavedFood: (input: LogSavedFoodInput) => Promise<void>;
+  logRecipe: (input: LogRecipeInput) => Promise<void>;
   removeCustomFood: (id: string) => Promise<void>;
   removeEntry: (id: string) => Promise<void>;
   updateEntry: (input: UpdateEntryInput) => Promise<void>;

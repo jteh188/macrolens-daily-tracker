@@ -1,5 +1,9 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { ArrowLeft } from "lucide-react";
+import { useState } from "react";
+import { ArrowLeft, Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { LogRecipeSheet } from "@/components/macro/LogRecipeSheet";
+import { useGuest } from "@/state/guest-context";
 import { NutrientGrid } from "@/components/macro/MacroBits";
 import { RECIPES } from "@/data/fixtures";
 import { fmtKcal, recipeTotal, perServing, scaleNutrients } from "@/domain/nutrition";
@@ -39,6 +43,8 @@ function RecipeDetail() {
   const { recipe } = Route.useLoaderData();
   const total = recipeTotal(recipe.ingredients);
   const ps = perServing(total, recipe.servings);
+  const guest = useGuest();
+  const [logging, setLogging] = useState(false);
   return (
     <div className="space-y-5">
       <Link
@@ -53,7 +59,23 @@ function RecipeDetail() {
         <p className="mt-2 text-sm text-muted-foreground">
           {recipe.servings} servings · {recipe.minutes} min
         </p>
+        <Button
+          className="mt-3"
+          onClick={() => setLogging(true)}
+          disabled={guest.status !== "ready" || !guest.today}
+        >
+          <Plus /> Add to diary
+        </Button>
+        {guest.status === "error" && (
+          <p role="alert" className="mt-2 text-sm text-destructive">
+            {guest.error?.message}
+          </p>
+        )}
       </div>
+      <LogRecipeSheet
+        target={logging ? { source: "example", recipe } : null}
+        onClose={() => setLogging(false)}
+      />
       <div className="grid gap-4 md:grid-cols-2">
         <section className="rounded-3xl border border-border bg-card p-4" aria-labelledby="ps">
           <h2 id="ps" className="mb-3 font-semibold">

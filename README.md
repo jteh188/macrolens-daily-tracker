@@ -1,6 +1,16 @@
 # MacroLens Daily Tracker
 
-## Current milestone: 2.6 — saved USDA foods and recipe ingredients
+## Current milestone: 2.7 — log recipes to the diary
+
+- Personal and Example recipe pages have **Add to diary**: servings eaten (default 1, fractions allowed, above 0 and at most 1000), meal and date (default: today when the sheet opens), live nutrition preview and the destination shown before saving. Nothing is written until Add to diary.
+- Recipe entries store servings eaten plus a frozen recipe snapshot (source, id, personal revision, name, yield, every ingredient's full food snapshot and grams, including USDA provenance). Per-serving nutrition is recomputed from that snapshot with the shared math; servings are never converted into grams and no cooked weights are inferred. Editing or deleting the recipe or any saved food later never changes history.
+- Diary and Home totals include food and recipe entries. Recipe rows show the recipe name, a "recipe" tag and servings eaten; editing changes servings/meal/date only.
+- Logging a personal recipe re-checks it inside the save: if it changed or was deleted while the sheet was open, you get a conflict/missing message and **Reload current recipe** keeps your servings, meal and date.
+- Storage: database version 5 declares the same stores/indexes (v1–v4 unchanged, seed version 1, no record rewrites). A bounded `recipe-log-receipts` record makes retries safe; clear expires all of them.
+- Not included (Milestone 2.8): measurement units, conversions, gram-to-serving recipe logging, cooked weights.
+- Checks this milestone: 236 tests pass (new: recipe-entry math/validation, recipe logging storage incl. v4→v5 migration/retries/conflicts/rollback, Add to diary sheet, recipe entry editing); TypeScript (tsgo) and lint clean. The browser-bundle security scan needs a production build first, which this environment doesn't run; localhost desktop and 390px mobile flows were checked in Chromium.
+
+## Previous milestone: 2.6 — saved USDA foods and recipe ingredients
 
 - Recipe ingredients now include the existing USDA search, filters, pagination and safe failure references. Complete usable details are required; choose grams and preview nutrition before **Add ingredient**. Searching, selecting and adding only affect the draft, never the library or diary.
 - **Save to My foods** is an independent explicit action on complete USDA details in recipe and diary flows, with pending/saved/failure/Already saved states. It needs no completed recipe or diary entry and survives draft cancellation. An existing FDC ID keeps its first full snapshot and timestamp; later lookups never overwrite it. Different IDs and same-name manual foods remain independent.
@@ -71,7 +81,7 @@ MacroLens saves a guest diary and goals in this browser using IndexedDB (via Dex
 - Settings: edit goals (saved in this browser) and "Clear guest data" (confirmation; deletes the diary and restores default goals 2200 kcal / 150 g protein / 240 g carbs / 70 g fat).
 - Partial offline: once the app is loaded, adding, deleting and saving goals work without network. Opening or refreshing the app offline is not supported, and in-app navigation to a page that hasn't been loaded may need network.
 
-### Storage schema (database `macrolens-guest`, version 4)
+### Storage schema (database `macrolens-guest`, version 5)
 
 ```
 version 1 (kept exactly):

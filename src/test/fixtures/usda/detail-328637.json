@@ -5,8 +5,8 @@
   "publicationDate": "4/1/2019",
   "foodPortions": [
     {
-      "gramWeight": 17.00000000,
-      "amount": 1.00000000,
+      "gramWeight": 17.0,
+      "amount": 1.0,
       "modifier": null,
       "portionDescription": null,
       "measureUnit": {
@@ -14,8 +14,8 @@
       }
     },
     {
-      "gramWeight": 105.00000000,
-      "amount": 1.00000000,
+      "gramWeight": 105.0,
+      "amount": 1.0,
       "modifier": null,
       "portionDescription": "shredded",
       "measureUnit": {
@@ -23,8 +23,8 @@
       }
     },
     {
-      "gramWeight": 30.00000000,
-      "amount": 1.00000000,
+      "gramWeight": 30.0,
+      "amount": 1.0,
       "modifier": null,
       "portionDescription": null,
       "measureUnit": {
@@ -41,7 +41,7 @@
         "name": "Energy",
         "unitName": "kcal"
       },
-      "amount": 408.00000000
+      "amount": 408.0
     },
     {
       "type": "FoodNutrient",
@@ -51,7 +51,7 @@
         "name": "Energy",
         "unitName": "kJ"
       },
-      "amount": 1710.00000000
+      "amount": 1710.0
     },
     {
       "type": "FoodNutrient",
@@ -61,7 +61,7 @@
         "name": "Protein",
         "unitName": "g"
       },
-      "amount": 23.30000000
+      "amount": 23.3
     },
     {
       "type": "FoodNutrient",
@@ -71,7 +71,7 @@
         "name": "Total lipid (fat)",
         "unitName": "g"
       },
-      "amount": 34.00000000
+      "amount": 34.0
     },
     {
       "type": "FoodNutrient",
@@ -81,7 +81,7 @@
         "name": "Total fat (NLEA)",
         "unitName": "g"
       },
-      "amount": 29.00000000
+      "amount": 29.0
     },
     {
       "type": "FoodNutrient",
@@ -91,7 +91,7 @@
         "name": "Carbohydrate, by difference",
         "unitName": "g"
       },
-      "amount": 2.44000000
+      "amount": 2.44
     }
   ]
 }

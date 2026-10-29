@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { asFood } from "@/test/entries";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GuestStoreProvider } from "@/state/guest-store";
 import { useGuest } from "@/state/guest-context";
@@ -266,7 +267,7 @@ describe("USDA ingredients and explicit saved-food actions", () => {
     fireEvent.change(screen.getByLabelText("Amount (grams)"), { target: { value: "200" } });
     fireEvent.click(screen.getByRole("button", { name: "Add to diary" }));
     await waitFor(() => expect(screen.getByTestId("entries")).toHaveTextContent("1"));
-    expect((await db.diaryEntries.toArray())[0]?.food).toEqual(f);
+    expect(asFood((await db.diaryEntries.toArray())[0]).food).toEqual(f);
     fireEvent.click(screen.getByText("Open diary search"));
     tab("My foods");
     fireEvent.click(
@@ -309,6 +310,6 @@ describe("USDA ingredients and explicit saved-food actions", () => {
     expect(await db.savedUsdaFoods.count()).toBe(1);
     fireEvent.click(screen.getByRole("button", { name: "Delete saved food" }));
     await waitFor(async () => expect(await db.savedUsdaFoods.count()).toBe(0));
-    expect((await db.diaryEntries.toArray())[0]?.food).toEqual(f);
+    expect(asFood((await db.diaryEntries.toArray())[0]).food).toEqual(f);
   });
 });

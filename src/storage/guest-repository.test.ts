@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { asFood } from "@/test/entries";
 import { liveQuery } from "dexie";
 import { DEFAULT_GOALS } from "@/data/fixtures";
 import { entryNutrients, roundNutrients } from "@/domain/nutrition";
-import type { DiaryEntry, Food } from "@/domain/types";
+import type { FoodDiaryEntry, Food } from "@/domain/types";
 import { deleteTestDb, makeTestFactory } from "@/test/test-db";
 import type { MacroLensDB } from "./db";
 import { createGuestRepository, describeStorageError } from "./guest-repository";
@@ -29,7 +30,7 @@ const testFood = (): Food => ({
   per100g: { kcal: 380, protein: 13, carbs: 60, fat: 7 },
   defaultServingGrams: 50,
 });
-const entry = (over: Partial<DiaryEntry> = {}): DiaryEntry => ({
+const entry = (over: Partial<FoodDiaryEntry> = {}): FoodDiaryEntry => ({
   id: crypto.randomUUID(),
   date: "2026-10-26",
   meal: "lunch",
@@ -93,9 +94,9 @@ describe("B: snapshot persistence", () => {
     const snap = await again.repo.readSnapshot();
     expect(snap.entries).toHaveLength(1);
     const first = snap.entries[0]!;
-    expect(first.grams).toBe(150);
-    expect(first.food.per100g).toEqual({ kcal: 380, protein: 13, carbs: 60, fat: 7 });
-    expect(first.food.name).toBe("Test bar");
+    expect(asFood(first).grams).toBe(150);
+    expect(asFood(first).food.per100g).toEqual({ kcal: 380, protein: 13, carbs: 60, fat: 7 });
+    expect(asFood(first).food.name).toBe("Test bar");
     expect(roundNutrients(entryNutrients(first))).toEqual({
       kcal: 570,
       protein: 19.5,
@@ -119,8 +120,8 @@ describe("C: identity", () => {
     await repo.addEntry(entry({ food: mk(100) }));
     await repo.addEntry(entry({ food: mk(200) }));
     const snap = await repo.readSnapshot();
-    expect(snap.entries.map((e) => e.food.per100g.kcal).sort()).toEqual([100, 200]);
-    expect(new Set(snap.entries.map((e) => e.food.id)).size).toBe(2);
+    expect(snap.entries.map((e) => asFood(e).food.per100g.kcal).sort()).toEqual([100, 200]);
+    expect(new Set(snap.entries.map((e) => asFood(e).food.id)).size).toBe(2);
     expect(new Set(snap.entries.map((e) => e.id)).size).toBe(2);
   });
   it("double-submit of one pending operation yields exactly one entry; id reuse with different data is rejected", async () => {
@@ -225,7 +226,7 @@ describe("E: atomic failures", () => {
 
 describe("F: input validation", () => {
   const f = testFood();
-  const bad: [string, Partial<DiaryEntry>][] = [
+  const bad: [string, Partial<FoodDiaryEntry>][] = [
     ["blank name", { food: { ...f, name: "  " } }],
     ["zero grams", { grams: 0 }],
     ["negative grams", { grams: -5 }],
@@ -330,7 +331,7 @@ describe("I: failures and integrity", () => {
     const Dexie = (await import("dexie")).default;
     const newer = new Dexie(s.name);
     newer
-      .version(5)
+      .version(6)
       .stores({ diaryEntries: "id, date, [date+meal]", settings: "id", meta: "key", extra: "id" });
     await newer.open();
     newer.close();
@@ -338,7 +339,7 @@ describe("I: failures and integrity", () => {
     const err = await old.repo.initializeGuest().catch((e) => e);
     expect(describeStorageError(err).kind).toBe("newer-version");
     const check = new Dexie(s.name);
-    check.version(5).stores({ diaryEntries: "id", settings: "id", meta: "key", extra: "id" });
+    check.version(6).stores({ diaryEntries: "id", settings: "id", meta: "key", extra: "id" });
     expect(await check.table("diaryEntries").count()).toBe(1);
     check.close();
   });
@@ -353,7 +354,7 @@ describe("I: failures and integrity", () => {
     db.on("versionchange", onChange);
     const Dexie = (await import("dexie")).default;
     const newer = new Dexie(s.name);
-    newer.version(5).stores({
+    newer.version(6).stores({
       diaryEntries: "id, date, [date+meal]",
       settings: "id",
       meta: "key",

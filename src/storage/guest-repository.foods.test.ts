@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { asFood } from "@/test/entries";
 import Dexie from "dexie";
 import { DEFAULT_GOALS } from "@/data/fixtures";
 import { scaleNutrients, totalForEntries } from "@/domain/nutrition";
-import type { DiaryEntry, Food } from "@/domain/types";
+import type { FoodDiaryEntry, Food } from "@/domain/types";
 import { deleteTestDb, makeTestFactory } from "@/test/test-db";
 import { MacroLensDB } from "./db";
 import { createGuestRepository, describeStorageError } from "./guest-repository";
@@ -32,7 +33,7 @@ const manualFood = (over: Partial<Food> = {}): Food => ({
   per100g: { kcal: 451.3, protein: 6.25, carbs: 58.1, fat: 21.7 },
   ...over,
 });
-const entryFor = (food: Food, over: Partial<DiaryEntry> = {}): DiaryEntry => ({
+const entryFor = (food: Food, over: Partial<FoodDiaryEntry> = {}): FoodDiaryEntry => ({
   id: crypto.randomUUID(),
   date: "2026-10-26",
   meal: "snacks",
@@ -68,7 +69,7 @@ describe("1–2: schema version 2", () => {
 
     const { db, repo } = s.client();
     await repo.initializeGuest();
-    expect(db.verno).toBe(4);
+    expect(db.verno).toBe(5);
     expect((await db.diaryEntries.toArray()).sort((a, b) => a.createdAt - b.createdAt)).toEqual(
       records,
     );
@@ -88,7 +89,7 @@ describe("1–2: schema version 2", () => {
       savedUsdaFoods: [],
       goals: DEFAULT_GOALS,
     });
-    expect(db.verno).toBe(4);
+    expect(db.verno).toBe(5);
     expect(await db.meta.get("initialization")).toMatchObject({ seedVersion: 1 });
   });
 });
@@ -176,8 +177,8 @@ describe("7–10: logging and deleting saved foods", () => {
     expect(snap.customFoods).toHaveLength(1);
     const logged = snap.entries.find((e) => e.id === "op-1")!;
     expect(logged).toMatchObject({ date: "2026-10-20", meal: "dinner", grams: 130 });
-    expect(logged.food).toEqual(f);
-    expect(scaleNutrients(logged.food.per100g, 130).kcal).toBeCloseTo(586.69);
+    expect(asFood(logged).food).toEqual(f);
+    expect(scaleNutrients(asFood(logged).food.per100g, 130).kcal).toBeCloseTo(586.69);
   });
 
   it("deleting a saved food leaves diary snapshots and totals unchanged", async () => {
@@ -241,7 +242,7 @@ describe("7–10: logging and deleting saved foods", () => {
     const p = repo.logSavedFood(input);
     input.grams = 999;
     await p;
-    expect((await db.diaryEntries.get("m"))!.grams).toBe(10);
+    expect(asFood(await db.diaryEntries.get("m")).grams).toBe(10);
   });
 });
 
@@ -263,7 +264,7 @@ describe("11: clear guest data", () => {
       savedUsdaFoods: [],
       goals: DEFAULT_GOALS,
     });
-    expect(await db.meta.count()).toBe(3);
+    expect(await db.meta.count()).toBe(4);
   });
 });
 

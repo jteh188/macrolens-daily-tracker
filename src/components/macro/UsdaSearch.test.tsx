@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { asFood } from "@/test/entries";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AddFoodSheet } from "@/components/macro/AddFoodSheet";
 import { GuestStoreProvider } from "@/state/guest-store";
@@ -68,7 +69,10 @@ function Probe() {
     <div>
       <p data-testid="status">{g.status}</p>
       <p data-testid="entries">
-        {g.entries.map((e) => `${e.food.id}:${e.grams}:${e.date}:${e.meal}`).join("|")}
+        {g.entries
+          .map(asFood)
+          .map((e) => `${e.food.id}:${e.grams}:${e.date}:${e.meal}`)
+          .join("|")}
       </p>
       <button onClick={() => g.openAdd("search", { date: "2026-10-21", meal: "dinner" })}>
         open search
@@ -176,7 +180,7 @@ describe("USDA search tab", () => {
     expect(api.details).toHaveBeenCalledTimes(1);
     const rows = await db().diaryEntries.toArray();
     expect(rows).toHaveLength(1);
-    expect(rows[0]!.food).toEqual({
+    expect(asFood(rows[0]).food).toEqual({
       id: "usda:170899",
       name: "Cheese, cheddar, sharp, sliced",
       per100g: { kcal: 410, protein: 24.25, carbs: 2.13, fat: 33.82 },

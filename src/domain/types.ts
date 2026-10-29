@@ -38,7 +38,9 @@ export const MEAL_LABELS: Record<Meal, string> = {
   snacks: "Snacks",
 };
 
-export interface DiaryEntry {
+/** Gram-based food entry. Legacy records have no `kind`; new ones are also written without it. */
+export interface FoodDiaryEntry {
+  kind?: "food";
   id: string;
   /** ISO date yyyy-mm-dd */
   date: string;
@@ -46,6 +48,34 @@ export interface DiaryEntry {
   grams: number;
   food: Food;
 }
+
+/**
+ * Frozen recipe inputs captured when a recipe was logged. Nutrition is always recomputed from
+ * these ingredients and `servings` (the yield) with the shared pure math; no totals are stored.
+ */
+export interface RecipeSnapshot {
+  source: "personal" | "example";
+  recipeId: string;
+  /** Personal recipe revision that was logged; null for bundled examples. */
+  revision: number | null;
+  name: string;
+  /** Recipe yield: how many servings the ingredients make. */
+  servings: number;
+  ingredients: RecipeIngredient[];
+}
+
+/** Servings-based recipe entry. Never expressed in grams. */
+export interface RecipeDiaryEntry {
+  kind: "recipe";
+  id: string;
+  date: string;
+  meal: Meal;
+  /** Servings eaten. */
+  servings: number;
+  recipe: RecipeSnapshot;
+}
+
+export type DiaryEntry = FoodDiaryEntry | RecipeDiaryEntry;
 
 export interface RecipeIngredient {
   food: Food;

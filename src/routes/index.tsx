@@ -7,6 +7,7 @@ import { GuestNotice, MacroBars, MacroInline } from "@/components/macro/MacroBit
 import { addDestination } from "@/domain/dates";
 import { fmtKcal, totalForEntries } from "@/domain/nutrition";
 import { MEALS, MEAL_LABELS } from "@/domain/types";
+import { entryName } from "@/domain/recipe-entry";
 import { useGuest } from "@/state/guest-context";
 
 export const Route = createFileRoute("/")({
@@ -129,7 +130,7 @@ function HomeContent() {
                 <div className="min-w-0">
                   <p className="font-semibold">{MEAL_LABELS[m]}</p>
                   <p className="truncate text-xs text-muted-foreground">
-                    {items.length ? items.map((i) => i.food.name).join(", ") : "Nothing logged yet"}
+                    {items.length ? items.map(entryName).join(", ") : "Nothing logged yet"}
                   </p>
                   {items.length > 0 && <MacroInline n={t} className="mt-1" />}
                 </div>

@@ -1,5 +1,12 @@
 import Dexie, { type DexieOptions, type Table } from "dexie";
-import type { DiaryEntry, Food, Goals, SavedRecipeRecord } from "@/domain/types";
+import type {
+  DiaryEntry,
+  Food,
+  FoodDiaryEntry,
+  Goals,
+  RecipeDiaryEntry,
+  SavedRecipeRecord,
+} from "@/domain/types";
 
 /**
  * Browser-local guest database (IndexedDB via Dexie).
@@ -13,9 +20,11 @@ import type { DiaryEntry, Food, Goals, SavedRecipeRecord } from "@/domain/types"
 export const GUEST_DB_NAME = "macrolens-guest";
 export const SEED_VERSION = 1;
 /** Schema version this build declares. */
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 
 export type DiaryEntryRecord = DiaryEntry & { createdAt: number };
+export type FoodEntryRecord = FoodDiaryEntry & { createdAt: number };
+export type RecipeEntryRecord = RecipeDiaryEntry & { createdAt: number };
 /** Saved "My foods" entry: a complete read-only Food with isCustom true. */
 export type CustomFoodRecord = Food & { isCustom: true; createdAt: number };
 export type SavedUsdaFoodRecord = Food & { createdAt: number };
@@ -49,10 +58,20 @@ export interface RecipeReceiptRecord {
   receipts: { operation: RecipeOperation; signature: string }[];
 }
 
+/** Bounded retry receipts for logging recipes to the diary (M2.7). */
+export interface RecipeLogReceiptRecord {
+  key: "recipe-log-receipts";
+  expiredThrough: number;
+  receipts: { operation: RecipeOperation; signature: string }[];
+}
+
 export class MacroLensDB extends Dexie {
   diaryEntries!: Table<DiaryEntryRecord, string>;
   settings!: Table<SettingsRecord, string>;
-  meta!: Table<InitializationRecord | RecipeReceiptRecord | SavedFoodReceiptRecord, string>;
+  meta!: Table<
+    InitializationRecord | RecipeReceiptRecord | SavedFoodReceiptRecord | RecipeLogReceiptRecord,
+    string
+  >;
   customFoods!: Table<CustomFoodRecord, string>;
   recipes!: Table<SavedRecipeRecord, string>;
   savedUsdaFoods!: Table<SavedUsdaFoodRecord, string>;
@@ -78,6 +97,17 @@ export class MacroLensDB extends Dexie {
       recipes: "id",
     });
     this.version(4).stores({
+      diaryEntries: "id, date, [date+meal]",
+      settings: "id",
+      meta: "key",
+      customFoods: "id",
+      recipes: "id",
+      savedUsdaFoods: "id",
+    });
+    // v5 (M2.7): same stores/indexes. diaryEntries may now hold servings-based recipe
+    // entries (kind "recipe"); existing records are never rewritten. The bump guards
+    // older builds from reading the new union.
+    this.version(5).stores({
       diaryEntries: "id, date, [date+meal]",
       settings: "id",
       meta: "key",
