@@ -14,6 +14,14 @@ import { DEFAULT_GOALS } from "@/data/fixtures";
 import { isValidDateKey } from "@/domain/dates";
 import { scaleNutrients } from "@/domain/nutrition";
 import {
+  foodConverter,
+  measureProblem,
+  pickMeasure,
+  sameMeasure,
+  type FoodMeasure,
+  type RecipeMeasure,
+} from "@/domain/units";
+import {
   MEALS,
   type DiaryEntry,
   type Food,
@@ -91,6 +99,10 @@ function entryProblem(e: Partial<FoodDiaryEntry>): string | null {
   const fp = foodProblem(e.food);
   if (fp) return fp;
   if (!e.food) return "food missing";
+  if (e.measure !== undefined) {
+    const mp = measureProblem(e.measure, e.grams, foodConverter(e.food.defaultServingGrams));
+    if (mp) return mp;
+  }
   const scaled = scaleNutrients(e.food.per100g, e.grams);
   if (NUTRIENT_KEYS.some((k) => !Number.isFinite(scaled[k]))) return "nutrient values overflow";
   return null;
@@ -148,7 +160,7 @@ export const compareEntries = (a: DiaryEntryRecord, b: DiaryEntryRecord) =>
   a.createdAt - b.createdAt || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
 const sameEntry = (a: DiaryEntry, b: DiaryEntry): boolean => {
-  if (a.date !== b.date || a.meal !== b.meal) return false;
+  if (a.date !== b.date || a.meal !== b.meal || !sameMeasure(a.measure, b.measure)) return false;
   if (a.kind === "recipe" || b.kind === "recipe")
     return (
       a.kind === "recipe" &&
@@ -171,6 +183,7 @@ export const copyEntryRecord = (r: DiaryEntryRecord): DiaryEntryRecord =>
         meal: r.meal,
         servings: r.servings,
         recipe: pickRecipeSnapshot(r.recipe),
+        ...pickMeasure(r.measure),
         createdAt: r.createdAt,
       }
     : {
@@ -180,6 +193,7 @@ export const copyEntryRecord = (r: DiaryEntryRecord): DiaryEntryRecord =>
         meal: r.meal,
         grams: r.grams,
         food: pickFood(r.food),
+        ...pickMeasure(r.measure),
         createdAt: r.createdAt,
       };
 
@@ -189,11 +203,14 @@ export const sameEntryRecord = (a: DiaryEntryRecord, b: DiaryEntryRecord) =>
 
 export interface EntryChanges {
   grams: number;
+  /** Entered quantity/unit; omit to store no measure (legacy grams-only). */
+  measure?: FoodMeasure;
   meal: Meal;
   date: string;
 }
 export interface RecipeEntryChanges {
   servings: number;
+  measure?: RecipeMeasure;
   meal: Meal;
   date: string;
 }
@@ -221,6 +238,8 @@ export interface LogSavedFoodInput {
   date: string;
   meal: Meal;
   grams: number;
+  /** Entered quantity/unit, validated against the saved food's own default portion. */
+  measure?: FoodMeasure;
 }
 
 const sameFood = (a: Food, b: Food) => JSON.stringify(pickFood(a)) === JSON.stringify(pickFood(b));
@@ -354,6 +373,7 @@ export function createGuestRepository(db: MacroLensDB, now: () => number = Date.
         meal: input.meal,
         grams: input.grams,
         food: pickFood(input.food),
+        ...pickMeasure(input.measure),
         createdAt: ts,
       };
       const saved: CustomFoodRecord | null = save
@@ -399,6 +419,14 @@ export function createGuestRepository(db: MacroLensDB, now: () => number = Date.
         date: input?.date,
         meal: input?.meal,
         grams: input?.grams,
+        ...(input?.measure !== undefined
+          ? {
+              measure:
+                input.measure && typeof input.measure === "object"
+                  ? { quantity: input.measure.quantity, unit: input.measure.unit }
+                  : input.measure,
+            }
+          : {}),
       };
       if (c.library !== "manual" && c.library !== "usda")
         return Promise.reject(new ValidationError("Invalid saved library."));
@@ -423,7 +451,8 @@ export function createGuestRepository(db: MacroLensDB, now: () => number = Date.
                 existing.food.id === c.foodId &&
                 existing.date === c.date &&
                 existing.meal === c.meal &&
-                existing.grams === c.grams
+                existing.grams === c.grams &&
+                sameMeasure(existing.measure, c.measure)
               )
                 return;
               throw new ValidationError("Entry rejected: id already used.");
@@ -441,6 +470,7 @@ export function createGuestRepository(db: MacroLensDB, now: () => number = Date.
               meal: c.meal,
               grams: c.grams,
               food: pickFood(food),
+              ...pickMeasure(c.measure),
               createdAt: now(),
             };
             const ep = entryProblem(record);
@@ -498,20 +528,34 @@ export function createGuestRepository(db: MacroLensDB, now: () => number = Date.
         const rc = c as Partial<RecipeEntryChanges>;
         if ("grams" in c)
           return Promise.reject(new ValidationError("Recipe entries use servings."));
+        const { measure: _m, ...base } = copyEntryRecord(expected) as RecipeDiaryEntry & {
+          createdAt: number;
+        };
+        void _m;
         intended = {
-          ...copyEntryRecord(expected),
+          ...base,
           servings: rc.servings as number,
           meal: rc.meal as Meal,
           date: rc.date as string,
+          ...(rc.measure !== undefined
+            ? { measure: { quantity: rc.measure.quantity, unit: rc.measure.unit } }
+            : {}),
         } as RecipeDiaryEntry & { createdAt: number };
       } else {
         const fc = c as Partial<EntryChanges>;
         if ("servings" in c) return Promise.reject(new ValidationError("Food entries use grams."));
+        const { measure: _m, ...base } = copyEntryRecord(expected) as FoodDiaryEntry & {
+          createdAt: number;
+        };
+        void _m;
         intended = {
-          ...copyEntryRecord(expected),
+          ...base,
           grams: fc.grams as number,
           meal: fc.meal as Meal,
           date: fc.date as string,
+          ...(fc.measure !== undefined
+            ? { measure: { quantity: fc.measure.quantity, unit: fc.measure.unit } }
+            : {}),
         } as FoodDiaryEntry & { createdAt: number };
       }
       const ip = recordProblem(intended);
@@ -526,16 +570,9 @@ export function createGuestRepository(db: MacroLensDB, now: () => number = Date.
           if (sameEntryRecord(current, intended)) return;
           if (!sameEntryRecord(current, expected))
             throw new EntryConflictError("Entry changed since editing began.");
-          await db.diaryEntries.update(
-            id,
-            intended.kind === "recipe"
-              ? ({
-                  servings: intended.servings,
-                  meal: intended.meal,
-                  date: intended.date,
-                } as Partial<Record<string, unknown>>)
-              : { grams: intended.grams, meal: intended.meal, date: intended.date },
-          );
+          // Full replacement with the validated intended record (same id/createdAt/snapshot),
+          // so a removed measure is removed too.
+          await db.diaryEntries.put(intended);
         }),
       );
     },
