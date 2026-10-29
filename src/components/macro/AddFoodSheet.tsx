@@ -666,7 +666,7 @@ function ManualEntry({ onBack }: { onBack: () => void }) {
         <ArrowLeft /> Back to search
       </Button>
       {field("name", "Food name", { autoComplete: "off" })}
-      {field("grams", "Serving (grams)", num)}
+      {field("grams", "Amount eaten = default portion (grams)", num)}
       <p className="text-sm font-medium text-muted-foreground">Per 100g</p>
       <div className="grid grid-cols-2 gap-3">
         {field("kcal", "Calories (kcal)", num)}

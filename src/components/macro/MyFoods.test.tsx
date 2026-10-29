@@ -100,7 +100,7 @@ describe("My foods", () => {
     await openMyFoods();
     fireEvent.change(screen.getByLabelText("Search foods"), { target: { value: "FLAP" } });
     const list = await screen.findByRole("list", { name: "My foods results" });
-    expect(within(list).getByText("Default serving 80g")).toBeInTheDocument();
+    expect(within(list).getByText("Default portion 80g")).toBeInTheDocument();
     fireEvent.click(within(list).getByText("Flapjack"));
     fireEvent.change(await screen.findByLabelText("Amount (grams)"), { target: { value: "150" } });
     expect(screen.getByText("Nutrients for 150g")).toBeInTheDocument();
