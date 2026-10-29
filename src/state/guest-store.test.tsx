@@ -252,7 +252,7 @@ describe("GuestStoreProvider", () => {
       expect((await h.inspect().settings.get("guest"))!.goals).toEqual(DEFAULT_GOALS),
     );
     await waitFor(() => expect(screen.getByLabelText("Calories (kcal)")).toHaveValue(2200));
-    expect(await h.inspect().meta.count()).toBe(3);
+    expect(await h.inspect().meta.count()).toBe(4);
   });
 });
 
