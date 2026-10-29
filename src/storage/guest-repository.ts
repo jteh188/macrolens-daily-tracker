@@ -1,15 +1,19 @@
+import { foodProblem, pickFood } from "@/domain/food";
+export { foodProblem } from "@/domain/food";
+import { savedRecipeProblem, compareRecipes } from "@/domain/recipes";
+import type { SavedRecipeRecord } from "@/domain/types";
+import { createRecipeRepository, validateRecipeReceipts } from "./recipe-repository";
+import { IntegrityError, ValidationError } from "./errors";
+export { IntegrityError, ValidationError } from "./errors";
 import { DEFAULT_GOALS } from "@/data/fixtures";
 import { isValidDateKey } from "@/domain/dates";
 import { scaleNutrients } from "@/domain/nutrition";
 import {
   MEALS,
-  USDA_DATA_TYPES,
   type DiaryEntry,
   type Food,
   type Goals,
   type Meal,
-  type FoodSource,
-  type Nutrients,
 } from "@/domain/types";
 import {
   SCHEMA_VERSION,
@@ -21,14 +25,6 @@ import {
   type SettingsRecord,
 } from "./db";
 
-/** Input rejected before any write. Messages never contain diary contents. */
-export class ValidationError extends Error {
-  override name = "ValidationError";
-}
-/** Stored data is malformed or a required record is missing. Never auto-reset. */
-export class IntegrityError extends Error {
-  override name = "IntegrityError";
-}
 /** On-disk database was created by a newer MacroLens. Never downgrade or delete. */
 export class NewerSchemaError extends Error {
   override name = "VersionError";
@@ -65,36 +61,6 @@ function nutrientsProblem(n: unknown): string | null {
   return null;
 }
 
-export function foodProblem(f: unknown): string | null {
-  if (!f || typeof f !== "object") return "food missing";
-  const food = f as Partial<Food>;
-  if (typeof food.id !== "string" || !food.id) return "food id missing";
-  if (typeof food.name !== "string" || !food.name.trim() || food.name !== food.name.trim())
-    return "food name must be trimmed and non-empty";
-  if (food.brand !== undefined && typeof food.brand !== "string") return "brand must be text";
-  if (food.isCustom !== undefined && typeof food.isCustom !== "boolean")
-    return "isCustom must be boolean";
-  if (!isFiniteNum(food.defaultServingGrams) || food.defaultServingGrams <= 0)
-    return "default serving must be > 0";
-  if (food.source !== undefined) {
-    const sp = sourceProblem(food.source);
-    if (sp) return sp;
-    if (food.id !== `usda:${food.source.fdcId}`) return "USDA food id must match its record";
-  }
-  return nutrientsProblem(food.per100g);
-}
-
-/** Optional provenance; foods without it (all pre-2.4 records) stay valid. */
-function sourceProblem(s: unknown): string | null {
-  if (!s || typeof s !== "object") return "source invalid";
-  const src = s as Partial<FoodSource>;
-  if (src.provider !== "usda") return "source provider unsupported";
-  if (!Number.isSafeInteger(src.fdcId) || (src.fdcId as number) <= 0) return "fdcId invalid";
-  if (!(USDA_DATA_TYPES as readonly unknown[]).includes(src.dataType))
-    return "USDA data type unsupported";
-  return isEpoch(src.retrievedAt) ? null : "retrievedAt invalid";
-}
-
 export function goalsProblem(g: unknown): string | null {
   const p = nutrientsProblem(g);
   if (p) return p;
@@ -109,7 +75,8 @@ function entryProblem(e: Partial<DiaryEntry>): string | null {
   if (!isFiniteNum(e.grams) || e.grams <= 0) return "grams must be > 0";
   const fp = foodProblem(e.food);
   if (fp) return fp;
-  const scaled = scaleNutrients(e.food!.per100g, e.grams);
+  if (!e.food) return "food missing";
+  const scaled = scaleNutrients(e.food.per100g, e.grams);
   if (NUTRIENT_KEYS.some((k) => !Number.isFinite(scaled[k]))) return "nutrient values overflow";
   return null;
 }
@@ -164,30 +131,6 @@ export const compareFoods = (a: Food, b: Food) => {
 export const compareEntries = (a: DiaryEntryRecord, b: DiaryEntryRecord) =>
   a.createdAt - b.createdAt || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
-const pickFood = (f: Food): Food => ({
-  id: f.id,
-  name: f.name,
-  ...(f.brand !== undefined ? { brand: f.brand } : {}),
-  per100g: {
-    kcal: f.per100g.kcal,
-    protein: f.per100g.protein,
-    carbs: f.per100g.carbs,
-    fat: f.per100g.fat,
-  } as Nutrients,
-  defaultServingGrams: f.defaultServingGrams,
-  ...(f.isCustom !== undefined ? { isCustom: f.isCustom } : {}),
-  ...(f.source !== undefined
-    ? {
-        source: {
-          provider: f.source.provider,
-          fdcId: f.source.fdcId,
-          dataType: f.source.dataType,
-          retrievedAt: f.source.retrievedAt,
-        },
-      }
-    : {}),
-});
-
 const sameEntry = (a: DiaryEntry, b: DiaryEntry) =>
   a.date === b.date &&
   a.meal === b.meal &&
@@ -214,6 +157,7 @@ export interface GuestSnapshot {
   entries: DiaryEntryRecord[];
   goals: Goals;
   customFoods: CustomFoodRecord[];
+  recipes: SavedRecipeRecord[];
 }
 
 export interface LogSavedFoodInput {
@@ -243,7 +187,17 @@ export function createGuestRepository(db: MacroLensDB, now: () => number = Date.
     if (p) throw new IntegrityError(`Stored data problem: ${p}.`);
   };
 
+  const validateRecipes = async () => {
+    const recipes = await db.recipes.toArray();
+    for (const recipe of recipes) {
+      if (savedRecipeProblem(recipe)) throw new IntegrityError("Stored recipe is invalid.");
+    }
+    validateRecipeReceipts(await db.meta.get("recipe-receipts"));
+    return recipes.sort(compareRecipes);
+  };
+
   return {
+    ...createRecipeRepository(db, now, serial, requireMarker),
     /** Idempotent; one transaction over all stores. Never seeds diary entries. */
     initializeGuest: () =>
       serial(async () => {
@@ -254,9 +208,10 @@ export function createGuestRepository(db: MacroLensDB, now: () => number = Date.
           throw new NewerSchemaError("Stored data comes from a newer app version.");
         return db.transaction(
           "rw",
-          [db.diaryEntries, db.settings, db.meta, db.customFoods],
+          [db.diaryEntries, db.settings, db.meta, db.customFoods, db.recipes],
           async () => {
             const marker = await db.meta.get("initialization");
+            await validateRecipes();
             validateCustomFoods(await db.customFoods.toArray());
             const settings = await db.settings.get("guest");
             const entries = await db.diaryEntries.toArray();
@@ -288,7 +243,7 @@ export function createGuestRepository(db: MacroLensDB, now: () => number = Date.
 
     /** Reads and validates everything; malformed data raises IntegrityError. */
     readSnapshot: (): Promise<GuestSnapshot> =>
-      db.transaction("r", [db.diaryEntries, db.settings, db.meta, db.customFoods], async () => {
+      db.transaction("r", [db.diaryEntries, db.settings, db.meta, db.customFoods, db.recipes], async () => {
         await requireMarker();
         const settings = await db.settings.get("guest");
         const sp = settingsProblem(settings);
@@ -298,12 +253,14 @@ export function createGuestRepository(db: MacroLensDB, now: () => number = Date.
           const p = recordProblem(e);
           if (p) throw new IntegrityError(`Stored diary entry problem: ${p}.`);
         }
+        const recipes = await validateRecipes();
         const customFoods = await db.customFoods.toArray();
         validateCustomFoods(customFoods);
         return {
           entries: entries.sort(compareEntries),
-          goals: settings!.goals,
+          goals: (settings as SettingsRecord).goals,
           customFoods: customFoods.sort(compareFoods),
+          recipes,
         };
       }),
 
@@ -504,10 +461,12 @@ export function createGuestRepository(db: MacroLensDB, now: () => number = Date.
     /** Atomically delete all diary entries and saved foods and restore default goals; keeps the marker and the database. */
     clearGuestData: () =>
       serial(() =>
-        db.transaction("rw", [db.diaryEntries, db.settings, db.meta, db.customFoods], async () => {
+        db.transaction("rw", [db.diaryEntries, db.settings, db.meta, db.customFoods, db.recipes], async () => {
           await requireMarker();
           await db.diaryEntries.clear();
           await db.customFoods.clear();
+          await db.recipes.clear();
+          await db.meta.put({ key: "recipe-receipts", expiredThrough: now(), receipts: [] });
           await db.settings.put({ id: "guest", goals: { ...DEFAULT_GOALS }, updatedAt: now() });
         }),
       ),
@@ -541,6 +500,8 @@ export function describeStorageError(err: unknown): { kind: StorageErrorKind; me
       message:
         "Saved guest data in this browser looks damaged or incomplete. Nothing was deleted. Try again, or clear site data for this site in your browser settings to start over.",
     };
+  if (has("RecipeMissingError")) return { kind: "missing", message: "This recipe is no longer available." };
+  if (has("RecipeConflictError")) return { kind: "conflict", message: "This recipe changed in another tab. Reload the saved recipe." };
   if (has("EntryMissingError"))
     return { kind: "missing", message: "This entry is no longer available." };
   if (has("FoodMissingError"))
