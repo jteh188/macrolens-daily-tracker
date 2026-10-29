@@ -239,3 +239,10 @@ export function measureText(m: Measure<string>, defaultServingGrams?: number): s
   if (m.unit === "serving") return `${q} ${m.quantity === 1 ? "serving" : "servings"}`;
   return `${q} ${m.unit}`;
 }
+
+/**
+ * After a recipe source reload: keep the represented amount (text + unit) and recompute against
+ * the new basis. Servings are basis-independent, so their exact anchor is kept.
+ */
+export const rebaseRecipeDraft = (d: QuantityDraft<RecipeUnit>): QuantityDraft<RecipeUnit> =>
+  d.unit === "serving" ? d : { text: d.text, unit: d.unit, anchor: null };

@@ -58,6 +58,11 @@ export function QuantityField<U extends string>({
           onChange={(e) => onChange(switchUnit(draft, e.target.value as U, converter))}
           className="h-11 max-w-[55%] shrink-0 rounded-md border border-input bg-background px-2 text-sm text-foreground"
         >
+          {!converter.units.includes(draft.unit) && (
+            <option value={draft.unit} disabled>
+              {unitLabel(draft.unit)} (unavailable)
+            </option>
+          )}
           {converter.units.map((u) => (
             <option key={u} value={u}>
               {unitLabel(u)}
