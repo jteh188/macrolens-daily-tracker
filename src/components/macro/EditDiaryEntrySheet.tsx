@@ -14,16 +14,18 @@ import { Label } from "@/components/ui/label";
 import { fmtKcal, scaleNutrients } from "@/domain/nutrition";
 import { MEAL_LABELS, type Meal } from "@/domain/types";
 import { useGuest } from "@/state/guest-context";
-import type { DiaryEntryRecord } from "@/storage/db";
-import { describeStorageError, sameEntryRecord } from "@/storage/guest-repository";
+import type { DiaryEntryRecord, FoodEntryRecord } from "@/storage/db";
+import {
+  copyEntryRecord,
+  describeStorageError,
+  sameEntryRecord,
+} from "@/storage/guest-repository";
+import { EditRecipeEntryForm } from "./EditRecipeEntryForm";
 import { MealPicker } from "./AddFoodSheet";
 import { MacroInline, NutrientGrid } from "./MacroBits";
 import { validateEditDraft, type EditDraft } from "./edit-validation";
 
-const copyRecord = (r: DiaryEntryRecord): DiaryEntryRecord => ({
-  ...r,
-  food: { ...r.food, per100g: { ...r.food.per100g } },
-});
+const copyRecord = (r: FoodEntryRecord): FoodEntryRecord => copyEntryRecord(r) as FoodEntryRecord;
 
 const fmtDay = (d: string) => format(parseISO(d), "EEE d MMM yyyy");
 
@@ -61,7 +63,17 @@ export function EditDiaryEntrySheet({
         onInteractOutside={(e) => pendingRef.current && e.preventDefault()}
         className="mx-auto flex max-h-[92vh] w-full max-w-xl flex-col gap-0 rounded-t-3xl border-border bg-popover p-0 sm:bottom-6 sm:rounded-3xl sm:border [&>button:last-child]:disabled:opacity-40"
       >
-        {entry && (
+        {entry?.kind === "recipe" ? (
+          <EditRecipeEntryForm
+            key={`${entry.id}-${entry.createdAt}`}
+            initial={entry}
+            pendingRef={pendingRef}
+            setPending={setPending}
+            onClose={close}
+            onDone={onClose}
+          />
+        ) : (
+          entry && (
           <EditForm
             key={`${entry.id}-${entry.createdAt}`}
             initial={entry}
@@ -70,6 +82,7 @@ export function EditDiaryEntrySheet({
             onClose={close}
             onDone={onClose}
           />
+          )
         )}
       </SheetContent>
     </Sheet>
@@ -83,7 +96,7 @@ function EditForm({
   onClose,
   onDone,
 }: {
-  initial: DiaryEntryRecord;
+  initial: FoodEntryRecord;
   pendingRef: React.MutableRefObject<boolean>;
   setPending: (p: boolean) => void;
   onClose: () => void;
@@ -127,7 +140,7 @@ function EditForm({
   };
 
   const reload = () => {
-    if (!live) return;
+    if (!live || live.kind === "recipe") return;
     setExpected(copyRecord(live));
     setDraft({ grams: String(live.grams), meal: live.meal, date: live.date });
     setError(null);

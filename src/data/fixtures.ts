@@ -1,4 +1,4 @@
-import type { DiaryEntry, Food, Goals, Recipe } from "@/domain/types";
+import type { FoodDiaryEntry, Food, Goals, Recipe } from "@/domain/types";
 
 /** Fixed date used only by test fixtures. Production uses the browser local date. */
 export const FIXTURE_DATE = "2026-10-26";
@@ -56,7 +56,7 @@ const food = (id: string) => {
 export const DEFAULT_GOALS: Goals = { kcal: 2200, protein: 150, carbs: 240, fat: 70 };
 
 /** Test fixtures only — never seeded into guest storage. */
-export const INITIAL_ENTRIES: DiaryEntry[] = [
+export const INITIAL_ENTRIES: FoodDiaryEntry[] = [
   { id: "d1", date: FIXTURE_DATE, meal: "breakfast", grams: 60, food: food("oats") },
   { id: "d2", date: FIXTURE_DATE, meal: "breakfast", grams: 120, food: food("banana") },
   { id: "d3", date: FIXTURE_DATE, meal: "breakfast", grams: 170, food: food("greek-yogurt") },

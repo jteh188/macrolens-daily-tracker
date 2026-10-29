@@ -1,5 +1,12 @@
 import Dexie, { type DexieOptions, type Table } from "dexie";
-import type { DiaryEntry, Food, Goals, SavedRecipeRecord } from "@/domain/types";
+import type {
+  DiaryEntry,
+  Food,
+  FoodDiaryEntry,
+  Goals,
+  RecipeDiaryEntry,
+  SavedRecipeRecord,
+} from "@/domain/types";
 
 /**
  * Browser-local guest database (IndexedDB via Dexie).
@@ -16,6 +23,8 @@ export const SEED_VERSION = 1;
 export const SCHEMA_VERSION = 5;
 
 export type DiaryEntryRecord = DiaryEntry & { createdAt: number };
+export type FoodEntryRecord = FoodDiaryEntry & { createdAt: number };
+export type RecipeEntryRecord = RecipeDiaryEntry & { createdAt: number };
 /** Saved "My foods" entry: a complete read-only Food with isCustom true. */
 export type CustomFoodRecord = Food & { isCustom: true; createdAt: number };
 export type SavedUsdaFoodRecord = Food & { createdAt: number };
