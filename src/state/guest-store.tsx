@@ -156,6 +156,7 @@ export function GuestStoreProvider({
       setSelectedDate,
       addEntry: (input, opts) => guard((r) => r.addEntry(input, opts)),
       logSavedFood: (input) => guard((r) => r.logSavedFood(input)),
+      logRecipe: (input) => guard((r) => r.logRecipe(input)),
       removeCustomFood: (id) => guard((r) => r.removeCustomFood(id)),
       removeEntry: (id) => guard((r) => r.removeEntry(id)),
       updateEntry: (input) => guard((r) => r.updateEntry(input)),
