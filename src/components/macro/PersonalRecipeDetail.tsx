@@ -17,6 +17,7 @@ import type { SavedRecipeRecord } from "@/domain/types";
 import type { RecipeOperation } from "@/storage/db";
 import { describeStorageError } from "@/storage/guest-repository";
 import { recipeTotal, recipePerServing, fmtKcal, scaleNutrients } from "@/domain/nutrition";
+import { measureText } from "@/domain/units";
 import { GuestGate } from "./GuestGate";
 import { NutrientGrid } from "./MacroBits";
 import { RecipeEditor } from "./RecipeEditor";
@@ -70,6 +71,11 @@ export function PersonalRecipeDetail({ recipeId }: { recipeId: string }) {
               <p className="text-sm text-muted-foreground">
                 {recipe.servings} servings{recipe.minutes > 0 ? ` · ${recipe.minutes} min` : ""}
               </p>
+              {recipe.cookedWeightGrams !== undefined && (
+                <p className="text-sm text-muted-foreground">
+                  Final cooked weight: {recipe.cookedWeightGrams} g
+                </p>
+              )}
               <div className="flex flex-wrap gap-2">
                 <Button onClick={() => setLogging(recipe)} disabled={!guest.today}>
                   <Plus />
@@ -112,7 +118,12 @@ export function PersonalRecipeDetail({ recipeId }: { recipeId: string }) {
                       {i.food.brand && (
                         <span className="block text-xs text-muted-foreground">{i.food.brand}</span>
                       )}
-                      <span className="block text-muted-foreground">{i.grams}g</span>
+                      <span className="block text-muted-foreground">
+                        {i.measure && i.measure.unit !== "g"
+                          ? `${measureText(i.measure, i.food.defaultServingGrams)} · `
+                          : ""}
+                        {i.grams}g
+                      </span>
                     </span>
                     <span className="shrink-0 tabular">
                       {fmtKcal(scaleNutrients(i.food.per100g, i.grams).kcal)} kcal

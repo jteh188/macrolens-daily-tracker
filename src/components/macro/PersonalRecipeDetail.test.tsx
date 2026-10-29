@@ -37,7 +37,16 @@ describe("personal detail local navigation", () => {
         description: "Saved description",
         servings: 2.5,
         minutes: 0,
-        ingredients: [{ id: crypto.randomUUID(), food, grams: 12.3456 }],
+        cookedWeightGrams: 600,
+        ingredients: [
+          { id: crypto.randomUUID(), food, grams: 12.3456 },
+          {
+            id: crypto.randomUUID(),
+            food,
+            grams: 60,
+            measure: { quantity: 1.5, unit: "portion" },
+          },
+        ],
         steps: ["Saved step"],
       },
       operation: { id: crypto.randomUUID(), issuedAt: Date.now() },
@@ -56,6 +65,8 @@ describe("personal detail local navigation", () => {
     expect(await screen.findByRole("heading", { name: "Direct recipe" })).toBeInTheDocument();
     expect(screen.getByText("12.3456g")).toBeInTheDocument();
     expect(screen.getByText("2.5 servings")).toBeInTheDocument();
+    expect(screen.getByText("Final cooked weight: 600 g")).toBeInTheDocument();
+    expect(screen.getByText("1.5 × default portion (40 g) · 60g")).toBeInTheDocument();
   });
   it("genuinely missing is shown only after ready", async () => {
     const db = open();

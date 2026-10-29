@@ -4,7 +4,7 @@
 - [x] Food diary log/edit, recipe ingredients (examples, My foods, USDA), recipe diary log/edit use the shared control; optional final cooked weight in the recipe editor.
 - [x] Version 6 storage; optional measure/cookedWeightGrams validated against canonical amounts; edits/receipts include measures.
 - [x] Pure, repository, migration (v5→v6), concurrency and React tests; lint 0/0; localhost desktop/mobile flows.
-- [ ] Coordinator: production build, explicit `tsc --noEmit`, full suite incl. bundle security scan, hosted signed-in checks.
+- [x] Independent production build, explicit TypeScript, clean ESLint and 269 passing tests with zero skips, including bundle security scan. Hosted desktop and actual 390px mobile checks cover exact unit switching, persistence, cooked-weight snapshots, source weight removal and unit-only edits; disposable data removed individually. Added precision regressions and ingredient/cooked-weight detail display.
 - [x] Stop at M2.8; project unpublished.
 
 # Milestone 2.7
