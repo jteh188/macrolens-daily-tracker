@@ -69,15 +69,12 @@ describe("saved USDA foods", () => {
         customFoods: "id",
         recipes: "id",
       });
-    const f = food(),
-      manual = {
-        ...pickFood(f),
-        id: crypto.randomUUID(),
-        isCustom: true,
-        source: undefined,
-        createdAt: 50,
-      };
-    delete manual.source;
+    const f = food();
+    const manual = {
+      id: crypto.randomUUID(), name: f.name, brand: f.brand,
+      defaultServingGrams: f.defaultServingGrams, per100g: f.per100g,
+      isCustom: true, createdAt: 50,
+    };
     const rows = {
       diaryEntries: [
         {
