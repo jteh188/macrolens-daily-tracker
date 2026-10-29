@@ -33,7 +33,7 @@ function fill() {
     target: { value: "Disposable editor test" },
   });
   fireEvent.click(screen.getByRole("button", { name: "Rolled oats" }));
-  fireEvent.change(screen.getByLabelText("Grams · ingredient 1"), {
+  fireEvent.change(screen.getByLabelText("Amount · ingredient 1"), {
     target: { value: "200.12345" },
   });
 }
@@ -55,7 +55,7 @@ describe("recipe editor transactions and drafts", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save recipe" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't save recipe");
     expect(screen.getByLabelText("Recipe name")).toHaveValue("Disposable editor test");
-    expect(screen.getByLabelText("Grams · ingredient 1")).toHaveValue(200.12345);
+    expect(screen.getByLabelText("Amount · ingredient 1")).toHaveValue(200.12345);
     expect(done).not.toHaveBeenCalled();
     expect(await db.recipes.count()).toBe(0);
     const save = screen.getByRole("button", { name: "Save recipe" });

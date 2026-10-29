@@ -7,6 +7,7 @@ import {
   snapshotFromSaved,
 } from "@/domain/recipe-entry";
 import { isUuid, savedRecipeProblem } from "@/domain/recipes";
+import { MAX_QUANTITY, RECIPE_UNITS, type RecipeMeasure } from "@/domain/units";
 import { MEALS, type Meal, type RecipeSnapshot } from "@/domain/types";
 import type { DiaryEntryRecord, MacroLensDB, RecipeLogReceiptRecord, RecipeOperation } from "./db";
 import { IntegrityError, RecipeConflictError, RecipeMissingError, ValidationError } from "./errors";
@@ -22,6 +23,8 @@ export type LogRecipeInput = {
   date: string;
   meal: Meal;
   servings: number;
+  /** M2.8: entered quantity/unit, validated against the snapshot read in the transaction. */
+  measure?: RecipeMeasure;
 } & (
   | { source: "personal"; recipeId: string; expectedRevision: number }
   | { source: "example"; recipeId: string }
@@ -42,7 +45,9 @@ interface Signed {
   date: string;
   meal: Meal;
   servings: number;
+  measure?: RecipeMeasure;
 }
+// Measure is appended only when present so pre-M2.8 receipts keep their exact signatures.
 const sign = (s: Omit<Signed, "kind">) =>
   JSON.stringify({
     kind: "recipe-log",
@@ -52,7 +57,19 @@ const sign = (s: Omit<Signed, "kind">) =>
     date: s.date,
     meal: s.meal,
     servings: s.servings,
+    ...(s.measure !== undefined
+      ? { measure: { quantity: s.measure.quantity, unit: s.measure.unit } }
+      : {}),
   });
+
+const measureShapeValid = (m: unknown): m is RecipeMeasure =>
+  !!m &&
+  typeof m === "object" &&
+  (RECIPE_UNITS as readonly unknown[]).includes((m as RecipeMeasure).unit) &&
+  typeof (m as RecipeMeasure).quantity === "number" &&
+  Number.isFinite((m as RecipeMeasure).quantity) &&
+  (m as RecipeMeasure).quantity > 0 &&
+  (m as RecipeMeasure).quantity <= MAX_QUANTITY;
 
 function signatureValid(signature: unknown): boolean {
   if (typeof signature !== "string") return false;
@@ -73,6 +90,7 @@ function signatureValid(signature: unknown): boolean {
       Number.isFinite(r.servings) &&
       r.servings > 0 &&
       r.servings <= MAX_SERVINGS_EATEN &&
+      (r.measure === undefined || measureShapeValid(r.measure)) &&
       signature === sign(r)
     );
   } catch {
@@ -138,6 +156,8 @@ export function createRecipeLogRepository(
         input.servings > MAX_SERVINGS_EATEN
       )
         return Promise.reject(new ValidationError("Servings invalid."));
+      if (input.measure !== undefined && !measureShapeValid(input.measure))
+        return Promise.reject(new ValidationError("Recipe quantity invalid."));
       if (typeof input.recipeId !== "string" || !input.recipeId)
         return Promise.reject(new ValidationError("Recipe id missing."));
       let example: RecipeSnapshot | null = null;
@@ -164,6 +184,9 @@ export function createRecipeLogRepository(
         date: input.date,
         meal: input.meal,
         servings: input.servings,
+        ...(input.measure !== undefined
+          ? { measure: { quantity: input.measure.quantity, unit: input.measure.unit } }
+          : {}),
       };
       const signature = sign(fields);
       return serial(() =>
@@ -209,6 +232,7 @@ export function createRecipeLogRepository(
             meal: fields.meal,
             servings: fields.servings,
             recipe: snapshot,
+            ...(fields.measure ? { measure: fields.measure } : {}),
             createdAt: time,
           };
           const p = recipeEntryProblem(record);

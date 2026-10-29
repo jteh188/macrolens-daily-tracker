@@ -1,3 +1,12 @@
+import { QuantityField } from "./QuantityField";
+import {
+  fmtQuantity,
+  foodConverter,
+  foodUnitLabel,
+  gramsBasis,
+  newFoodDraft,
+  resolveDraft,
+} from "@/domain/units";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { format, parseISO } from "date-fns";
 import { ArrowLeft, Camera, PencilLine, Search, Trash2 } from "lucide-react";
@@ -299,7 +308,7 @@ function FoodRow({
         <span className="block truncate font-semibold">{f.name}</span>
         {serving && (
           <span className="block text-[11px] text-muted-foreground">
-            Default serving {fmtG(f.defaultServingGrams)}
+            Default portion {fmtG(f.defaultServingGrams)}
           </span>
         )}
         {f.source && (
@@ -487,16 +496,16 @@ function FoodDetail({
   const deleted =
     saved && !(library === "usda" ? savedUsdaFoods : customFoods).some((f) => f.id === food.id);
   const { submit, pending, error, disabled, resetOp } = useSubmit();
-  const [grams, setGrams] = useState(String(food.defaultServingGrams));
+  const [amount, setAmount] = useState(() => newFoodDraft(food.defaultServingGrams));
   const [meal, setMeal] = useState<Meal>(sheet.meal);
   const id = useId();
-  const g = Number(grams);
+  const conv = foodConverter(food.defaultServingGrams);
+  const resolved = resolveDraft(amount, conv);
+  const g = resolved?.base ?? 0;
   const valid =
-    grams.trim() !== "" &&
-    Number.isFinite(g) &&
-    g > 0 &&
-    Object.values(scaleNutrients(food.per100g, g)).every(Number.isFinite);
+    resolved !== null && Object.values(scaleNutrients(food.per100g, g)).every(Number.isFinite);
   const preview = scaleNutrients(food.per100g, valid ? g : 0);
+  const measure = resolved?.measure;
 
   return (
     <form
@@ -515,8 +524,9 @@ function FoodDetail({
                   date,
                   meal,
                   grams: g,
+                  ...(measure ? { measure } : {}),
                 })
-              : addEntry({ id, date, meal, grams: g, food }),
+              : addEntry({ id, date, meal, grams: g, food, ...(measure ? { measure } : {}) }),
           msg,
         );
       }}
@@ -525,31 +535,19 @@ function FoodDetail({
       <Button type="button" variant="ghost" size="sm" onClick={onBack} className="-ml-2">
         <ArrowLeft /> {food.source ? "Back to results" : "Back to search"}
       </Button>
-      <div>
-        <Label htmlFor={`${id}-g`} className="mb-1.5 block text-sm">
-          Amount (grams)
-        </Label>
-        <Input
-          id={`${id}-g`}
-          inputMode="decimal"
-          type="number"
-          min={0}
-          step="any"
-          value={grams}
-          onChange={(e) => {
-            resetOp();
-            setGrams(e.target.value);
-          }}
-          className="h-11"
-          aria-invalid={!valid}
-          aria-describedby={`${id}-err`}
-        />
-        {!valid && (
-          <p id={`${id}-err`} className="mt-1 text-sm text-destructive">
-            Enter a positive amount in grams.
-          </p>
-        )}
-      </div>
+      <QuantityField
+        id={`${id}-g`}
+        label="Amount"
+        draft={amount}
+        converter={conv}
+        unitLabel={foodUnitLabel(food.defaultServingGrams)}
+        error={valid ? null : "Enter a positive amount (at most 100000 in the chosen unit)."}
+        basis={valid && amount.unit !== "g" ? gramsBasis(g) : null}
+        onChange={(d) => {
+          resetOp();
+          setAmount(d);
+        }}
+      />
       <MealPicker
         value={meal}
         onChange={(m) => {
@@ -559,14 +557,14 @@ function FoodDetail({
       />
       <div aria-live="polite">
         <p className="mb-2 text-sm font-medium text-muted-foreground">
-          Nutrients for {valid ? g : 0}g
+          Nutrients for {valid ? fmtQuantity(g) : 0}g
         </p>
         <NutrientGrid n={preview} />
       </div>
       {food.source && (
         <div className="space-y-1">
           <p className="text-xs text-muted-foreground">
-            {food.source.dataType} · values per 100 g · default serving{" "}
+            {food.source.dataType} · values per 100 g · default portion{" "}
             {fmtG(food.defaultServingGrams)}
           </p>
           <UsdaAttribution fdcId={food.source.fdcId} />

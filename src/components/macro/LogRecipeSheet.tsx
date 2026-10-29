@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { recipeEntryNutrients, recipePerServing, ZERO } from "@/domain/nutrition";
 import {
   servingsLabel,
+  snapshotConverter,
   snapshotFromExample,
   snapshotFromSaved,
   validateRecipeLogDraft,
@@ -21,11 +22,16 @@ import { MEAL_LABELS, type Recipe, type SavedRecipeRecord } from "@/domain/types
 import { useGuest } from "@/state/guest-context";
 import type { RecipeOperation } from "@/storage/db";
 import { describeStorageError } from "@/storage/guest-repository";
+import { fmtQuantity, measureText, rebaseRecipeDraft, recipeDraftFor } from "@/domain/units";
 import { MacroInline, NutrientGrid } from "./MacroBits";
 import { RecipeLogFields } from "./RecipeLogFields";
 import type { LogRecipeTarget } from "./log-recipe-target";
 
 const fmtDay = (d: string) => format(parseISO(d), "EEE d MMM yyyy");
+const amountText = (c: { servings: number; measure?: { quantity: number; unit: string } }) => {
+  const s = servingsLabel(+fmtQuantity(c.servings));
+  return c.measure && c.measure.unit !== "serving" ? `${measureText(c.measure)} (${s})` : s;
+};
 
 /** Log servings of a personal or example recipe. Nothing is written until "Add to diary". */
 export function LogRecipeSheet({
@@ -82,7 +88,7 @@ function LogForm({
   const [expected, setExpected] = useState(() => snapshotOf(target));
   // Destination captured when the sheet opens.
   const [draft, setDraft] = useState<RecipeLogDraft>(() => ({
-    servings: "1",
+    amount: recipeDraftFor(1, snapshotConverter(snapshotOf(target))),
     meal: guest.sheet.meal,
     date: guest.today ?? "",
   }));
@@ -110,6 +116,9 @@ function LogForm({
   const reload = () => {
     if (!live) return;
     setExpected(snapshotFromSaved(live));
+    // Keep the typed amount/unit and destination; it is re-validated against the new basis
+    // (a mass amount needs the new snapshot's own cooked weight — never guessed).
+    setDraft((d) => ({ ...d, amount: rebaseRecipeDraft(d.amount) }));
     op.current = null;
     setError(null);
   };
@@ -132,7 +141,7 @@ function LogForm({
       );
       pendingRef.current = false;
       toast.success(
-        `Logged ${servingsLabel(changes.servings)} of ${expected.name} to ${MEAL_LABELS[changes.meal]} · ${fmtDay(changes.date)}`,
+        `Logged ${amountText(changes)} of ${expected.name} to ${MEAL_LABELS[changes.meal]} · ${fmtDay(changes.date)}`,
       );
       onDone();
     } catch (e) {
@@ -146,7 +155,8 @@ function LogForm({
       <SheetHeader className="border-b border-border px-5 pb-4 pt-5 text-left">
         <SheetTitle className="font-display text-xl">Add {expected.name} to diary</SheetTitle>
         <SheetDescription className="text-xs">
-          Log servings eaten. The recipe as it is now is saved with the entry.
+          Log servings eaten, or weight when the recipe has a final cooked weight. The recipe as it
+          is now is saved with the entry.
         </SheetDescription>
       </SheetHeader>
       <form
@@ -187,6 +197,7 @@ function LogForm({
         <RecipeLogFields
           idBase={id}
           draft={draft}
+          snapshot={expected}
           errors={errors}
           disabled={pending || gone}
           onChange={(patch) => {
@@ -201,7 +212,7 @@ function LogForm({
             data-testid="log-destination"
           >
             {changes
-              ? `Adds ${servingsLabel(changes.servings)} to ${MEAL_LABELS[changes.meal]} on ${fmtDay(changes.date)}`
+              ? `Adds ${amountText(changes)} to ${MEAL_LABELS[changes.meal]} on ${fmtDay(changes.date)}`
               : "Fix the highlighted fields to see the preview."}
           </p>
           <NutrientGrid n={preview} />

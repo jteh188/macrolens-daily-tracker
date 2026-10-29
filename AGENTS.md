@@ -15,7 +15,10 @@
 
 - Format: `<type>(<area>): <specific user-visible change>`, e.g. `feat(diary): edit saved portions, meals, and dates`, `fix(diary): reject edits after another tab changes an entry`, `test(diary): cover edit persistence and transaction failures`. Substantial commits get a body explaining why, the final behavior/design, and the checks actually run. Never use vague subjects like "Changes", "Update code" or "Fix issues". Never amend/rebase/squash/force-push published history to rename commits, and no empty commits just for history.
 
-## Architecture rules (active: Milestone 2.7)
+## Architecture rules (active: Milestone 2.8)
+
+- Units live only in pure `src/domain/units.ts` (converters, measure validation, quantity drafts with an unrounded canonical anchor) and the shared `QuantityField` control. Canonical grams/servings stay the source of truth; optional `measure` metadata must reproduce them within `MEASURE_TOLERANCE`, and recipe mass units exist only when the snapshot carries an explicit `cookedWeightGrams`, because history must stay reproducible without inferred densities or yields.
+- Persisted comparisons (entry edits, receipts) include `measure`; signatures append it only when present so older receipts keep validating.
 
 - Diary entries are a discriminated union: kindless/`kind:"food"` gram entries (legacy shape, written unchanged) and `kind:"recipe"` servings entries holding a frozen `RecipeSnapshot` (source personal/example, recipeId, personal revision, name, yield, full ingredient food+grams). Nutrition is always recomputed from the snapshot via `entryNutrients` in `src/domain/nutrition.ts`; no totals stored, servings never converted to grams, because history must stay reproducible and independent of later recipe/library changes.
 - Recipe logging goes through `src/storage/recipe-log-repository.ts`: personal sources are re-read and revision-checked inside the write transaction; examples come from bundled fixtures inside the repository (never seeded). The operation id is the entry id; bounded receipts (`recipe-log-receipts` meta record + watermark, extended by clear past every receipt) make committed retries succeed without rereading sources and prevent resurrection after delete/clear.

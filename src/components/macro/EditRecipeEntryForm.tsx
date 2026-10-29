@@ -4,7 +4,13 @@ import { toast } from "sonner";
 import { SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { recipeEntryNutrients, recipePerServing, ZERO } from "@/domain/nutrition";
-import { servingsLabel, validateRecipeLogDraft, type RecipeLogDraft } from "@/domain/recipe-entry";
+import {
+  servingsLabel,
+  snapshotConverter,
+  validateRecipeLogDraft,
+  type RecipeLogDraft,
+} from "@/domain/recipe-entry";
+import { fmtQuantity, measureText, recipeDraftFor, sameMeasure } from "@/domain/units";
 import { MEAL_LABELS } from "@/domain/types";
 import { useGuest } from "@/state/guest-context";
 import type { RecipeEntryRecord } from "@/storage/db";
@@ -32,7 +38,7 @@ export function EditRecipeEntryForm({
   const { entries, status, updateEntry } = useGuest();
   const [expected, setExpected] = useState(() => copy(initial));
   const [draft, setDraft] = useState<RecipeLogDraft>({
-    servings: String(initial.servings),
+    amount: recipeDraftFor(initial.servings, snapshotConverter(initial.recipe), initial.measure),
     meal: initial.meal,
     date: initial.date,
   });
@@ -48,10 +54,14 @@ export function EditRecipeEntryForm({
   const gone = status === "ready" && !live;
   const changedElsewhere = !!live && !sameEntryRecord(live, expected) && !pending;
   const snap = expected.recipe;
-  const { errors, changes } = validateRecipeLogDraft(draft, snap);
+  // Units/factors come only from the logged snapshot, never the current source recipe.
+  const { errors, changes } = validateRecipeLogDraft(draft, snap, {
+    omitDefaultMeasure: expected.measure === undefined,
+  });
   const unchanged =
     !!changes &&
     changes.servings === expected.servings &&
+    sameMeasure(changes.measure, expected.measure) &&
     changes.meal === expected.meal &&
     changes.date === expected.date;
   const canSave =
@@ -63,7 +73,11 @@ export function EditRecipeEntryForm({
   const reload = () => {
     if (!live || live.kind !== "recipe") return;
     setExpected(copy(live));
-    setDraft({ servings: String(live.servings), meal: live.meal, date: live.date });
+    setDraft({
+      amount: recipeDraftFor(live.servings, snapshotConverter(live.recipe), live.measure),
+      meal: live.meal,
+      date: live.date,
+    });
     setError(null);
   };
   const save = async () => {
@@ -111,6 +125,9 @@ export function EditRecipeEntryForm({
           </p>
           <p className="text-xs text-muted-foreground">
             As logged: makes {servingsLabel(snap.servings)} · {snap.ingredients.length} ingredients
+            {snap.cookedWeightGrams !== undefined
+              ? ` · final cooked weight ${fmtQuantity(snap.cookedWeightGrams)} g`
+              : ""}
             {snap.source === "example" ? " · example recipe" : ""}
           </p>
           <MacroInline n={recipePerServing(snap) ?? ZERO} />
@@ -138,6 +155,7 @@ export function EditRecipeEntryForm({
         <RecipeLogFields
           idBase={id}
           draft={draft}
+          snapshot={snap}
           errors={errors}
           disabled={pending || gone}
           onChange={(patch) => {
@@ -147,7 +165,12 @@ export function EditRecipeEntryForm({
         />
         <div aria-live="polite">
           <p className="mb-2 text-sm font-medium text-muted-foreground">
-            Preview for {changes ? servingsLabel(changes.servings) : "0 servings"}
+            Preview for{" "}
+            {changes
+              ? changes.measure && changes.measure.unit !== "serving"
+                ? `${measureText(changes.measure)} (${servingsLabel(+fmtQuantity(changes.servings))})`
+                : servingsLabel(+fmtQuantity(changes.servings))
+              : "0 servings"}
           </p>
           <NutrientGrid n={preview} />
         </div>

@@ -464,7 +464,7 @@ describe("schema version 5", () => {
     old.close();
     const { db, repo } = h.client();
     await repo.initializeGuest();
-    expect(db.verno).toBe(5);
+    expect(db.verno).toBe(6);
     expect(await dump(db)).toEqual(before);
     const snap = await repo.readSnapshot();
     expect(snap.entries[0]).not.toHaveProperty("kind");

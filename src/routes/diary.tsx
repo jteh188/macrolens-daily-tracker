@@ -13,7 +13,7 @@ import { describeStorageError } from "@/storage/guest-repository";
 import { entryNutrients, fmtKcal, totalForEntries } from "@/domain/nutrition";
 import { MEALS, MEAL_LABELS } from "@/domain/types";
 import { useGuest } from "@/state/guest-context";
-import { entryName, servingsLabel } from "@/domain/recipe-entry";
+import { entryAmountLabel, entryName } from "@/domain/recipe-entry";
 
 export const Route = createFileRoute("/diary")({
   head: () => ({
@@ -188,9 +188,7 @@ function DiaryContent() {
                               </span>
                             )}
                           </p>
-                          <p className="text-xs text-muted-foreground">
-                            {e.kind === "recipe" ? servingsLabel(e.servings) : `${e.grams}g`}
-                          </p>
+                          <p className="text-xs text-muted-foreground">{entryAmountLabel(e)}</p>
                           <MacroInline n={n} />
                         </div>
                         <div className="flex shrink-0 items-center gap-1">

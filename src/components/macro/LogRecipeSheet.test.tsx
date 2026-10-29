@@ -133,3 +133,55 @@ describe("LogRecipeSheet", () => {
     expect(await db.diaryEntries.count()).toBe(1);
   });
 });
+
+describe("LogRecipeSheet with final cooked weight", () => {
+  it("logs 150 g as 1 serving; a reload to a weightless revision keeps 150 g but requires servings", async () => {
+    const db = open();
+    const repo = createGuestRepository(db);
+    await repo.initializeGuest();
+    const id = crypto.randomUUID();
+    const content = (cookedWeightGrams?: number) => ({
+      name: "Weighed stew",
+      description: "",
+      servings: 4,
+      minutes: 0,
+      ingredients: [{ id: crypto.randomUUID(), food: FOODS[0]!, grams: 300 }],
+      steps: [],
+      ...(cookedWeightGrams !== undefined ? { cookedWeightGrams } : {}),
+    });
+    await repo.saveRecipe({
+      id,
+      expectedRevision: null,
+      content: content(600),
+      operation: { id: crypto.randomUUID(), issuedAt: Date.now() },
+    });
+    renderWith(db, (g) => ({ source: "personal", recipe: g.recipes[0]! }));
+    await openSheet();
+    fireEvent.change(screen.getByLabelText("Amount eaten unit"), { target: { value: "g" } });
+    fireEvent.change(screen.getByLabelText("Amount eaten"), { target: { value: "150" } });
+    expect(screen.getByTestId("log-destination")).toHaveTextContent("150 g (1 serving)");
+    expect(screen.getByTestId("count")).toHaveTextContent("0");
+    await createGuestRepository(db).saveRecipe({
+      id,
+      expectedRevision: 1,
+      content: content(),
+      operation: { id: crypto.randomUUID(), issuedAt: Date.now() },
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "Reload current recipe" }));
+    expect(screen.getByLabelText("Servings eaten")).toHaveValue(150);
+    expect(
+      screen.getByText("This recipe has no final cooked weight. Choose servings."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add to diary" })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Servings eaten unit"), {
+      target: { value: "serving" },
+    });
+    fireEvent.change(screen.getByLabelText("Servings eaten"), { target: { value: "1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add to diary" }));
+    await waitFor(() => expect(screen.getByTestId("count")).toHaveTextContent("1"));
+    const [e] = (await db.diaryEntries.toArray()) as RecipeEntryRecord[];
+    expect(e!.recipe.revision).toBe(2);
+    expect(e!.servings).toBe(1);
+    expect(e!.measure).toEqual({ quantity: 1, unit: "serving" });
+  });
+});

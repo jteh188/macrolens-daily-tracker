@@ -96,7 +96,7 @@ describe("personal recipe storage", () => {
     old.close();
     const { db, repo } = h.client();
     await repo.initializeGuest();
-    expect(db.verno).toBe(5);
+    expect(db.verno).toBe(6);
     expect(await db.recipes.count()).toBe(0);
     for (const [k, raw] of Object.entries(before))
       expect(JSON.stringify(await db.table(k).toArray())).toBe(raw);

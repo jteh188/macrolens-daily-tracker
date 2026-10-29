@@ -1,47 +1,50 @@
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import type { RecipeLogDraft } from "@/domain/recipe-entry";
+import { snapshotConverter, type RecipeLogDraft } from "@/domain/recipe-entry";
+import type { RecipeSnapshot } from "@/domain/types";
+import { recipeUnitLabel, resolveDraft, servingsBasis } from "@/domain/units";
 import { MealPicker } from "./AddFoodSheet";
+import { QuantityField } from "./QuantityField";
 
-/** Servings eaten, meal and date controls shared by recipe log and edit. No unit choices. */
+/**
+ * Amount eaten (servings, or mass only when the logged snapshot has a final cooked weight),
+ * meal and date controls shared by recipe log and edit.
+ */
 export function RecipeLogFields({
   idBase,
   draft,
+  snapshot,
   errors,
   disabled,
   onChange,
 }: {
   idBase: string;
   draft: RecipeLogDraft;
+  snapshot: RecipeSnapshot;
   errors: Partial<Record<"servings" | "date", string>>;
   disabled?: boolean;
   onChange: (patch: Partial<RecipeLogDraft>) => void;
 }) {
+  const conv = snapshotConverter(snapshot);
+  const r =
+    draft.amount.unit !== "serving" && !errors.servings ? resolveDraft(draft.amount, conv) : null;
   return (
     <fieldset disabled={disabled} className="space-y-5">
-      <div>
-        <Label htmlFor={`${idBase}-s`} className="mb-1.5 block text-sm">
-          Servings eaten
-        </Label>
-        <Input
-          id={`${idBase}-s`}
-          type="number"
-          inputMode="decimal"
-          min={0}
-          max={1000}
-          step="any"
-          value={draft.servings}
-          onChange={(e) => onChange({ servings: e.target.value })}
-          className="h-11"
-          aria-invalid={!!errors.servings}
-          aria-describedby={errors.servings ? `${idBase}-s-err` : undefined}
-        />
-        {errors.servings && (
-          <p id={`${idBase}-s-err`} className="mt-1 text-sm text-destructive">
-            {errors.servings}
-          </p>
-        )}
-      </div>
+      <QuantityField
+        id={`${idBase}-s`}
+        label={conv.units.length > 1 ? "Amount eaten" : "Servings eaten"}
+        draft={draft.amount}
+        converter={conv}
+        unitLabel={recipeUnitLabel}
+        error={errors.servings}
+        basis={r ? servingsBasis(r.base) : null}
+        onChange={(amount) => onChange({ amount })}
+      />
+      <p className="-mt-3 text-xs text-muted-foreground">
+        {snapshot.cookedWeightGrams !== undefined
+          ? `Final cooked weight ${snapshot.cookedWeightGrams} g makes ${snapshot.servings} servings.`
+          : "Servings only: this recipe has no final cooked weight."}
+      </p>
       <MealPicker
         name={`${idBase}-meal`}
         value={draft.meal}

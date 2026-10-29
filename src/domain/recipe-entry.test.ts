@@ -89,7 +89,11 @@ describe("recipe entry nutrition", () => {
     ];
     expect(recipeSnapshotProblem(huge)).not.toBeNull();
     const { errors, changes } = validateRecipeLogDraft(
-      { servings: "1", meal: "lunch", date: "2026-10-29" },
+      {
+        amount: { text: "1", unit: "serving" as const, anchor: null },
+        meal: "lunch",
+        date: "2026-10-29",
+      },
       {
         ...fixtureSnapshot(),
         ingredients: [
@@ -109,7 +113,11 @@ describe("recipe entry nutrition", () => {
     expect(recipeEntryProblem({ ...entry(1), meal: "brunch" })).toBe("invalid meal");
     expect(
       validateRecipeLogDraft(
-        { servings: "1", meal: "lunch", date: "29/10/2026" },
+        {
+          amount: { text: "1", unit: "serving" as const, anchor: null },
+          meal: "lunch",
+          date: "29/10/2026",
+        },
         fixtureSnapshot(),
       ).errors.date,
     ).toBeDefined();

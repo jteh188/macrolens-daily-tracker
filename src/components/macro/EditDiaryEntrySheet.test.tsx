@@ -106,21 +106,37 @@ async function setup(...seed: FoodDiaryEntry[]) {
 }
 
 const dialog = () => screen.getByRole("dialog");
-const grams = () => within(dialog()).getByLabelText("Amount (grams)") as HTMLInputElement;
+const grams = () => within(dialog()).getByLabelText("Amount") as HTMLInputElement;
 const save = () => within(dialog()).getByRole("button", { name: /Save changes|Saving/ });
 
+const gd = (text: string) => ({ text, unit: "g" as const, anchor: null });
 describe("validateEditDraft", () => {
   it("accepts positive decimals and real dates only", () => {
-    expect(validateEditDraft({ grams: "12.5", meal: "lunch", date: "2026-10-20" }).changes).toEqual(
-      { grams: 12.5, meal: "lunch", date: "2026-10-20" },
-    );
+    expect(
+      validateEditDraft({ amount: gd("12.5"), meal: "lunch", date: "2026-10-20" }, 40).changes,
+    ).toEqual({
+      grams: 12.5,
+      measure: { quantity: 12.5, unit: "g" },
+      meal: "lunch",
+      date: "2026-10-20",
+    });
     for (const g of ["", "0", "-1", "abc", "Infinity"])
       expect(
-        validateEditDraft({ grams: g, meal: "lunch", date: "2026-10-20" }).errors.grams,
+        validateEditDraft({ amount: gd(g), meal: "lunch", date: "2026-10-20" }, 40).errors.grams,
       ).toBeTruthy();
     expect(
-      validateEditDraft({ grams: "1", meal: "lunch", date: "2026-02-30" }).errors.date,
+      validateEditDraft({ amount: gd("1"), meal: "lunch", date: "2026-02-30" }, 40).errors.date,
     ).toBeTruthy();
+  });
+  it("portion uses the entry's own default grams; legacy grams omit the measure", () => {
+    const portion = { text: "1.5", unit: "portion" as const, anchor: null };
+    expect(
+      validateEditDraft({ amount: portion, meal: "lunch", date: "2026-10-20" }, 40).changes,
+    ).toMatchObject({ grams: 60, measure: { quantity: 1.5, unit: "portion" } });
+    const legacy = validateEditDraft({ amount: gd("50"), meal: "lunch", date: "2026-10-20" }, 40, {
+      omitDefaultMeasure: true,
+    }).changes;
+    expect(legacy).toEqual({ grams: 50, meal: "lunch", date: "2026-10-20" });
   });
 });
 
@@ -138,13 +154,42 @@ describe("EditDiaryEntrySheet", () => {
     expect(save()).toBeEnabled();
     fireEvent.change(grams(), { target: { value: "0" } });
     expect(save()).toBeDisabled();
-    expect(within(dialog()).getByText("Enter a positive amount in grams.")).toBeInTheDocument();
+    expect(
+      within(dialog()).getByText("Enter a positive amount (at most 100000 in the chosen unit)."),
+    ).toBeInTheDocument();
     expect(grams()).toHaveAttribute("aria-invalid", "true");
+  });
+
+  it("unit-only change (same grams) is a real edit; unit switch never submits", async () => {
+    const { providerDbs } = await setup(
+      mk({ grams: 56.69904625, measure: { quantity: 2, unit: "oz" } }),
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Edit Test bar" }));
+    expect(grams().value).toBe("2");
+    const unit = within(dialog()).getByLabelText("Amount unit");
+    expect(unit).toHaveValue("oz");
+    expect(
+      within(unit).getByRole("option", { name: "Default portion (50 g)" }),
+    ).toBeInTheDocument();
+    expect(save()).toBeDisabled();
+    const db = providerDbs.at(-1)!;
+    const spy = vi.spyOn(db.diaryEntries, "put");
+    fireEvent.change(unit, { target: { value: "g" } });
+    fireEvent.change(unit, { target: { value: "lb" } });
+    fireEvent.change(unit, { target: { value: "g" } });
+    expect(grams().value).toBe("56.699046");
+    expect(spy).not.toHaveBeenCalled();
+    expect(save()).toBeEnabled();
+    fireEvent.click(save());
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    const stored = asFood(await db.diaryEntries.toCollection().first());
+    expect(stored.grams).toBe(56.69904625);
+    expect(stored.measure).toEqual({ quantity: 56.69904625, unit: "g" });
   });
 
   it("Cancel and Escape discard without writing; reopening shows saved data", async () => {
     const { other } = await setup(mk());
-    const spy = vi.spyOn(other.diaryEntries, "update");
+    const spy = vi.spyOn(other.diaryEntries, "put");
     fireEvent.click(await screen.findByRole("button", { name: "Edit Test bar" }));
     fireEvent.change(grams(), { target: { value: "99" } });
     fireEvent.click(within(dialog()).getByRole("button", { name: "Cancel" }));
@@ -164,7 +209,7 @@ describe("EditDiaryEntrySheet", () => {
     fireEvent.change(grams(), { target: { value: "100" } });
     fireEvent.click(within(dialog()).getByRole("radio", { name: "Dinner" }));
     const db = providerDbs.at(-1)!;
-    const spy = vi.spyOn(db.diaryEntries, "update");
+    const spy = vi.spyOn(db.diaryEntries, "put");
     fireEvent.click(save());
     fireEvent.click(save());
     expect(save()).toHaveTextContent("Saving…");
@@ -188,7 +233,7 @@ describe("EditDiaryEntrySheet", () => {
     const { providerDbs } = await setup(mk());
     fireEvent.click(await screen.findByRole("button", { name: "Edit Test bar" }));
     fireEvent.change(grams(), { target: { value: "120" } });
-    vi.spyOn(providerDbs.at(-1)!.diaryEntries, "update").mockRejectedValueOnce(new Error("x"));
+    vi.spyOn(providerDbs.at(-1)!.diaryEntries, "put").mockRejectedValueOnce(new Error("x"));
     fireEvent.click(save());
     expect(await within(dialog()).findByRole("alert")).toHaveTextContent("Couldn't save changes.");
     expect(grams().value).toBe("120");

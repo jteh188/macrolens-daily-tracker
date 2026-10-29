@@ -20,7 +20,7 @@ import type {
 export const GUEST_DB_NAME = "macrolens-guest";
 export const SEED_VERSION = 1;
 /** Schema version this build declares. */
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 6;
 
 export type DiaryEntryRecord = DiaryEntry & { createdAt: number };
 export type FoodEntryRecord = FoodDiaryEntry & { createdAt: number };
@@ -108,6 +108,17 @@ export class MacroLensDB extends Dexie {
     // entries (kind "recipe"); existing records are never rewritten. The bump guards
     // older builds from reading the new union.
     this.version(5).stores({
+      diaryEntries: "id, date, [date+meal]",
+      settings: "id",
+      meta: "key",
+      customFoods: "id",
+      recipes: "id",
+      savedUsdaFoods: "id",
+    });
+    // v6 (M2.8): same stores/indexes. Records may carry optional `measure` (entered quantity +
+    // unit) and recipes/snapshots optional `cookedWeightGrams`; old records stay valid and are
+    // never rewritten. The bump guards older builds from misreading the new fields.
+    this.version(6).stores({
       diaryEntries: "id, date, [date+meal]",
       settings: "id",
       meta: "key",

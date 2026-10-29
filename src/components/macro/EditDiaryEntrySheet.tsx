@@ -19,6 +19,15 @@ import { copyEntryRecord, describeStorageError, sameEntryRecord } from "@/storag
 import { EditRecipeEntryForm } from "./EditRecipeEntryForm";
 import { MealPicker } from "./AddFoodSheet";
 import { MacroInline, NutrientGrid } from "./MacroBits";
+import { QuantityField } from "./QuantityField";
+import {
+  fmtQuantity,
+  foodConverter,
+  foodDraftFor,
+  foodUnitLabel,
+  gramsBasis,
+  sameMeasure,
+} from "@/domain/units";
 import { validateEditDraft, type EditDraft } from "./edit-validation";
 
 const copyRecord = (r: FoodEntryRecord): FoodEntryRecord => copyEntryRecord(r) as FoodEntryRecord;
@@ -101,7 +110,7 @@ function EditForm({
   const { entries, status, updateEntry } = useGuest();
   const [expected, setExpected] = useState(() => copyRecord(initial));
   const [draft, setDraft] = useState<EditDraft>({
-    grams: String(initial.grams),
+    amount: foodDraftFor(initial.grams, initial.food.defaultServingGrams, initial.measure),
     meal: initial.meal,
     date: initial.date,
   });
@@ -119,10 +128,14 @@ function EditForm({
   const gone = status === "ready" && !live;
   const changedElsewhere = !!live && !sameEntryRecord(live, expected) && !pending;
 
-  const { errors, changes } = validateEditDraft(draft);
+  const { errors, changes } = validateEditDraft(draft, expected.food.defaultServingGrams, {
+    omitDefaultMeasure: expected.measure === undefined,
+  });
+  // A unit-only change (same grams, different entered unit) is a real edit.
   const unchanged =
     !!changes &&
     changes.grams === expected.grams &&
+    sameMeasure(changes.measure, expected.measure) &&
     changes.meal === expected.meal &&
     changes.date === expected.date;
   const canSave =
@@ -138,7 +151,11 @@ function EditForm({
   const reload = () => {
     if (!live || live.kind === "recipe") return;
     setExpected(copyRecord(live));
-    setDraft({ grams: String(live.grams), meal: live.meal, date: live.date });
+    setDraft({
+      amount: foodDraftFor(live.grams, live.food.defaultServingGrams, live.measure),
+      meal: live.meal,
+      date: live.date,
+    });
     setError(null);
   };
 
@@ -186,8 +203,8 @@ function EditForm({
             )}
           </p>
           <p className="text-xs text-muted-foreground">
-            Per 100g: {fmtKcal(food.per100g.kcal)} kcal · default serving {food.defaultServingGrams}
-            g
+            Per 100g: {fmtKcal(food.per100g.kcal)} kcal · default portion{" "}
+            {fmtQuantity(food.defaultServingGrams)}g
           </p>
           <MacroInline n={food.per100g} />
         </section>
@@ -213,28 +230,16 @@ function EditForm({
         )}
 
         <fieldset disabled={pending || gone} className="space-y-5">
-          <div>
-            <Label htmlFor={`${id}-g`} className="mb-1.5 block text-sm">
-              Amount (grams)
-            </Label>
-            <Input
-              id={`${id}-g`}
-              type="number"
-              inputMode="decimal"
-              min={0}
-              step="any"
-              value={draft.grams}
-              onChange={(e) => edit({ grams: e.target.value })}
-              className="h-11"
-              aria-invalid={!!errors.grams}
-              aria-describedby={errors.grams ? `${id}-g-err` : undefined}
-            />
-            {errors.grams && (
-              <p id={`${id}-g-err`} className="mt-1 text-sm text-destructive">
-                {errors.grams}
-              </p>
-            )}
-          </div>
+          <QuantityField
+            id={`${id}-g`}
+            label="Amount"
+            draft={draft.amount}
+            converter={foodConverter(food.defaultServingGrams)}
+            unitLabel={foodUnitLabel(food.defaultServingGrams)}
+            error={errors.grams}
+            basis={changes && draft.amount.unit !== "g" ? gramsBasis(changes.grams) : null}
+            onChange={(amount) => edit({ amount })}
+          />
           <MealPicker name={`${id}-meal`} value={draft.meal} onChange={(meal) => edit({ meal })} />
           <div>
             <Label htmlFor={`${id}-d`} className="mb-1.5 block text-sm">
@@ -260,7 +265,7 @@ function EditForm({
 
         <div aria-live="polite">
           <p className="mb-2 text-sm font-medium text-muted-foreground">
-            Preview for {changes ? changes.grams : 0}g
+            Preview for {changes ? fmtQuantity(changes.grams) : 0}g
           </p>
           <NutrientGrid n={preview} />
         </div>
