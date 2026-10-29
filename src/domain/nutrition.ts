@@ -1,4 +1,4 @@
-import type { DiaryEntry, Nutrients, Recipe, RecipeIngredient } from "./types";
+import type { Food, Nutrients, Recipe, RecipeDiaryEntry, RecipeIngredient } from "./types";
 
 export const ZERO: Nutrients = { kcal: 0, protein: 0, carbs: 0, fat: 0 };
 
@@ -28,10 +28,31 @@ export function sumNutrients(list: Nutrients[]): Nutrients {
   );
 }
 
-export const entryNutrients = (e: Pick<DiaryEntry, "food" | "grams">) =>
-  scaleNutrients(e.food.per100g, e.grams);
+export type NutrientEntry =
+  | { kind?: "food"; food: Food; grams: number }
+  | Pick<RecipeDiaryEntry, "kind" | "recipe" | "servings">;
 
-export const totalForEntries = (entries: Pick<DiaryEntry, "food" | "grams">[]) =>
+/** Multiply every nutrient by a factor. Invalid factors (negative/non-finite) yield zero. */
+export function multiplyNutrients(n: Nutrients, factor: number): Nutrients {
+  if (!isValidAmount(factor)) return { ...ZERO };
+  return {
+    kcal: n.kcal * factor,
+    protein: n.protein * factor,
+    carbs: n.carbs * factor,
+    fat: n.fat * factor,
+  };
+}
+
+/** Recipe entry: per-serving of the frozen snapshot × servings eaten. Invalid yield → zero. */
+export const recipeEntryNutrients = (e: Pick<RecipeDiaryEntry, "recipe" | "servings">) => {
+  const per = perServing(recipeTotal(e.recipe.ingredients), e.recipe.servings);
+  return per ? multiplyNutrients(per, e.servings) : { ...ZERO };
+};
+
+export const entryNutrients = (e: NutrientEntry): Nutrients =>
+  e.kind === "recipe" ? recipeEntryNutrients(e) : scaleNutrients(e.food.per100g, e.grams);
+
+export const totalForEntries = (entries: NutrientEntry[]) =>
   sumNutrients(entries.map(entryNutrients));
 
 export const recipeTotal = (ingredients: RecipeIngredient[]) =>
