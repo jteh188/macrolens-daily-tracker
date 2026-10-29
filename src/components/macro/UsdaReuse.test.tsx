@@ -83,7 +83,7 @@ async function searchDetail() {
   fireEvent.change(await screen.findByLabelText("Search USDA foods"), {
     target: { value: "  oats  " },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Search", exact: true }));
+  fireEvent.click(screen.getByRole("button", { name: "Search" }));
   fireEvent.click(await screen.findByRole("button", { name: /Disposable USDA oats/ }));
   await screen.findByLabelText("Amount (grams)");
 }
@@ -143,10 +143,10 @@ describe("USDA ingredients and explicit saved-food actions", () => {
     await ready();
     fireEvent.change(screen.getByLabelText("Recipe name"), { target: { value: "Cancel me" } });
     await searchDetail();
-    fireEvent.click(screen.getByRole("button", { name: "Save to My foods", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: "Save to My foods" }));
     expect(await screen.findByText("Saved to My foods.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Already saved" })).toBeDisabled();
-    fireEvent.click(screen.getByRole("button", { name: "Cancel", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     fireEvent.click(await screen.findByRole("button", { name: "Discard changes" }));
     expect(close).toHaveBeenCalledOnce();
     expect(await db.savedUsdaFoods.count()).toBe(1);
@@ -160,12 +160,12 @@ describe("USDA ingredients and explicit saved-food actions", () => {
     await searchDetail();
     fireEvent.change(screen.getByLabelText("Amount (grams)"), { target: { value: "42.12345" } });
     vi.spyOn(db.meta, "put").mockRejectedValueOnce(new Error("injected"));
-    fireEvent.click(screen.getByRole("button", { name: "Save to My foods", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: "Save to My foods" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't save to My foods");
     expect(screen.getByLabelText("Amount (grams)")).toHaveValue(42.12345);
     expect(screen.getByLabelText("Recipe name")).toHaveValue("Retained draft");
     expect(await db.savedUsdaFoods.count()).toBe(0);
-    const save = screen.getByRole("button", { name: "Save to My foods", exact: true });
+    const save = screen.getByRole("button", { name: "Save to My foods" });
     fireEvent.click(save);
     fireEvent.click(save);
     expect(await screen.findByRole("button", { name: "Saving to My foods…" })).toBeDisabled();
@@ -181,10 +181,10 @@ describe("USDA ingredients and explicit saved-food actions", () => {
     const pending = deferred<UsdaDetailResult>();
     api.details.mockReturnValueOnce(pending.promise);
     fireEvent.change(screen.getByLabelText("Search USDA foods"), { target: { value: "oats" } });
-    fireEvent.click(screen.getByRole("button", { name: "Search", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
     fireEvent.click(await screen.findByRole("button", { name: /Disposable USDA oats/ }));
     expect(screen.queryByRole("button", { name: "Add ingredient" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Save to My foods", exact: true })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Save to My foods" })).toBeNull();
     tab("Example foods");
     await act(async () => pending.resolve(detail));
     expect(screen.queryByLabelText("Amount (grams)")).toBeNull();
@@ -197,11 +197,11 @@ describe("USDA ingredients and explicit saved-food actions", () => {
     });
     tab("USDA");
     fireEvent.change(screen.getByLabelText("Search USDA foods"), { target: { value: "oats" } });
-    fireEvent.click(screen.getByRole("button", { name: "Search", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
     fireEvent.click(await screen.findByRole("button", { name: /Disposable USDA oats/ }));
     expect(await screen.findByText("fat missing")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Add ingredient" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Save to My foods", exact: true })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Save to My foods" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Back to results" }));
     const late = deferred<UsdaDetailResult>();
     api.details.mockReturnValueOnce(late.promise);
@@ -214,7 +214,7 @@ describe("USDA ingredients and explicit saved-food actions", () => {
     const { db, done, other } = setup();
     await ready();
     await searchDetail();
-    fireEvent.click(screen.getByRole("button", { name: "Save to My foods", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: "Save to My foods" }));
     await screen.findByText("Saved to My foods.");
     tab("My foods");
     online = false;
@@ -251,10 +251,10 @@ describe("USDA ingredients and explicit saved-food actions", () => {
     fireEvent.click(screen.getByText("Open diary search"));
     await searchDetail();
     expect(await db.savedUsdaFoods.count()).toBe(0);
-    fireEvent.click(screen.getByRole("button", { name: "Save to My foods", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: "Save to My foods" }));
     await screen.findByText("Saved to My foods.");
     expect(await db.diaryEntries.count()).toBe(0);
-    fireEvent.click(screen.getByRole("button", { name: "Cancel", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     online = false;
     api.search.mockClear();
     api.details.mockClear();
@@ -293,14 +293,14 @@ describe("USDA ingredients and explicit saved-food actions", () => {
     await ready();
     fireEvent.click(screen.getByText("Open diary search"));
     await searchDetail();
-    fireEvent.click(screen.getByRole("button", { name: "Save to My foods", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: "Save to My foods" }));
     await screen.findByText("Saved to My foods.");
     fireEvent.click(screen.getByRole("button", { name: "Add to diary" }));
     await waitFor(() => expect(screen.getByTestId("entries")).toHaveTextContent("1"));
     fireEvent.click(screen.getByText("Open diary search"));
     tab("My foods");
     fireEvent.click(await screen.findByRole("button", { name: `Delete ${f.name} from My foods` }));
-    fireEvent.click(screen.getByRole("button", { name: "Cancel", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(await db.savedUsdaFoods.count()).toBe(1);
     fireEvent.click(screen.getByRole("button", { name: `Delete ${f.name} from My foods` }));
     vi.spyOn(db.meta, "put").mockRejectedValueOnce(new Error("injected"));
