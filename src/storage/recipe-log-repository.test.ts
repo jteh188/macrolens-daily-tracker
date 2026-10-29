@@ -20,7 +20,7 @@ const oats = (): Food => ({
   per100g: { kcal: 380, protein: 13, carbs: 60, fat: 7 },
 });
 const egg = (): Food => ({
-  id: crypto.randomUUID(),
+  id: "usda:171287",
   name: "Egg",
   defaultServingGrams: 50,
   per100g: { kcal: 140, protein: 12, carbs: 1, fat: 10 },
@@ -279,7 +279,7 @@ describe("schema version 5", () => {
       diaryEntries: [{ id: "legacy", food: usda, grams: 12.3456, date: "2026-10-20", meal: "lunch", createdAt: 5 }],
       settings: [{ id: "guest", goals: { kcal: 1800.25, protein: 100.5, carbs: 210, fat: 70 }, updatedAt: 6 }],
       customFoods: [{ ...oats(), isCustom: true, createdAt: 7 }],
-      savedUsdaFoods: [{ ...usda, id: "usda:171287", createdAt: 8 }],
+      savedUsdaFoods: [{ ...usda, createdAt: 8 }],
       meta: [{ key: "initialization", seedVersion: 1, initializedAt: 4 }],
     };
     for (const [t, rows] of Object.entries(records)) await old.table(t).bulkAdd(rows);
