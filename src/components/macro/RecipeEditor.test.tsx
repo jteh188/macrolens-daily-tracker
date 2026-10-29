@@ -78,12 +78,12 @@ describe("recipe editor transactions and drafts", () => {
     );
     await screen.findByText("Ready");
     fill();
-    fireEvent.click(screen.getByRole("button", { name: "Cancel", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
     expect(close).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
     expect(screen.getByLabelText("Recipe name")).toHaveValue("Disposable editor test");
-    fireEvent.click(screen.getByRole("button", { name: "Cancel", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     fireEvent.click(screen.getByRole("button", { name: "Discard changes" }));
     expect(close).toHaveBeenCalledOnce();
     expect(await db.recipes.count()).toBe(0);

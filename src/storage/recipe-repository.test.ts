@@ -154,7 +154,7 @@ describe("personal recipe storage", () => {
       source: { provider: "usda", fdcId: 169901, dataType: "SR Legacy", retrievedAt: 9 },
     };
     await repo.saveRecipe(sourced);
-    expect((await db.recipes.get(sourced.id))?.ingredients[0].food.source).toEqual(
+    expect((await db.recipes.get(sourced.id))?.ingredients[0]?.food.source).toEqual(
       first(sourced.content.ingredients).food.source,
     );
   });
