@@ -20,7 +20,7 @@ const egg: Food = {
   defaultServingGrams: 50,
   per100g: { kcal: 140, protein: 12, carbs: 1, fat: 10 },
 };
-export const fixtureSnapshot = (): RecipeSnapshot => ({
+const fixtureSnapshot = (): RecipeSnapshot => ({
   source: "personal",
   recipeId: crypto.randomUUID(),
   revision: 1,
