@@ -104,6 +104,13 @@ bunx tsc --noEmit
 
 There is no CI workflow in this repository.
 
+### Milestone 2.6 verification (2026-10-29)
+
+- Changed storage: `src/storage/db.ts`, `saved-usda-repository.ts`, `guest-repository.ts`; provider/context: `src/state/guest-store.tsx`, `guest-context.ts`; UI: `RecipeEditor.tsx`, `RecipeUsdaPicker.tsx`, `SaveUsdaFood.tsx`, `UsdaSearch.tsx`, `AddFoodSheet.tsx`, Settings clear confirmation. New repository/UI tests plus updated schema/clear expectations in existing regressions; README, AGENTS and roadmap updated. Server gateway, key handling, CSRF, nutrient mapping and production security test remain unchanged.
+- Full tests: **210 passed, 1 failed, zero skips**. The only failure is the unchanged client security scan, which correctly refuses to pass without production JavaScript in `.output/public` or `dist/client`; neither exists in this agent sandbox. Manual production build and explicit TypeScript checks are prohibited here, so the coordinator must build first and rerun the entire suite in a separate checkout. Automatic preview build/type signals report `build OK`; this is not a claim that a production build/security scan passed.
+- ESLint: **zero errors, zero warnings**. Local Chromium desktop (1280×1800) and mobile (390×844): live USDA search/filter/detail, explicit independent save, draft ingredient insertion, recipe save/direct-link reload/edit, offline saved-food reuse for recipe and diary, and UI-only cleanup of disposable recipe/food/entry all passed; no page errors or horizontal overflow. Fresh browser contexts contained only test-created data; no actual user storage was inspected or cleared. Cross-client deletion, retry/rollback, incomplete/stale detail guards and draft retention are covered by tests.
+- Hosted navigation returned HTTP 200 but not the Recipes app, so authenticated hosted flows remain unverified. GitHub sync is also unverified; platform saves use automatic “Changes” subjects. Suggested descriptive change title: `feat(foods): reuse saved USDA foods in recipes and diary`. The app remains unpublished.
+
 ## History: Milestone 1 brief (superseded)
 
 The original Milestone 1 brief below is kept for history. Its restrictions on persistence/IndexedDB and its "resets on refresh" wording no longer apply.
