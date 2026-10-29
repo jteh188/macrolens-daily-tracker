@@ -25,6 +25,8 @@ import { describeStorageError } from "@/storage/guest-repository";
 export const Route = createFileRoute("/settings")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
       { title: "Settings — MacroLens" },
       {
         name: "description",

@@ -49,7 +49,7 @@ describe("A: initialization", () => {
     await repo.initializeGuest();
     expect(await counts(db)).toEqual({ entries: 0, settings: 1, meta: 1 });
     expect((await db.settings.get("guest"))!.goals).toEqual(DEFAULT_GOALS);
-    expect((await db.meta.get("initialization"))!.seedVersion).toBe(1);
+    expect(await db.meta.get("initialization")).toMatchObject({ seedVersion: 1 });
   });
   it("repeated, concurrent and multi-client init never duplicates or overwrites", async () => {
     const s = setup();
@@ -216,6 +216,7 @@ describe("E: atomic failures", () => {
       entries: [],
       goals: DEFAULT_GOALS,
       customFoods: [],
+      recipes: [],
     });
     expect(await db.meta.get("initialization")).toEqual(marker);
   });
@@ -351,7 +352,7 @@ describe("I: failures and integrity", () => {
     db.on("versionchange", onChange);
     const Dexie = (await import("dexie")).default;
     const newer = new Dexie(s.name);
-    newer.version(3).stores({
+    newer.version(4).stores({
       diaryEntries: "id, date, [date+meal]",
       settings: "id",
       meta: "key",

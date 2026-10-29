@@ -12,6 +12,8 @@ import { useGuest } from "@/state/guest-context";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
       { title: "MacroLens — Today" },
       {
         name: "description",
