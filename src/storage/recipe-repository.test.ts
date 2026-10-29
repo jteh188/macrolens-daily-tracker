@@ -277,6 +277,8 @@ describe("personal recipe storage", () => {
     await expect(repo.initializeGuest()).rejects.toMatchObject({ name: "IntegrityError" });
     expect(await db.recipes.count()).toBe(1);
     await db.recipes.update(input.id, { servings: 4 });
+    await db.meta.put({ key: "recipe-receipts", expiredThrough: 0, receipts: [{ operation: h.operation(), signature: "not a canonical recipe request" }] });
+    await expect(repo.readSnapshot()).rejects.toMatchObject({ name: "IntegrityError" });
     await db.meta.put({ key: "recipe-receipts", expiredThrough: -1, receipts: [] });
     await expect(repo.readSnapshot()).rejects.toMatchObject({ name: "IntegrityError" });
     expect(await db.recipes.count()).toBe(1);
