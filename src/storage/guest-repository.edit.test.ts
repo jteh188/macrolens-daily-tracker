@@ -138,7 +138,7 @@ describe("updateEntry", () => {
       changes: { grams: 100, meal: "dinner" as const, date: saved.date },
     };
     await a.repo.updateEntry(input);
-    const spy = vi.spyOn(a.db.diaryEntries, "update");
+    const spy = vi.spyOn(a.db.diaryEntries, "put");
     await a.repo.updateEntry(input);
     expect(spy).not.toHaveBeenCalled();
     expect(await a.db.diaryEntries.count()).toBe(1);
@@ -146,7 +146,7 @@ describe("updateEntry", () => {
 
   it("a write failure leaves the original record unchanged", async () => {
     const { a, saved } = await seeded();
-    vi.spyOn(a.db.diaryEntries, "update").mockRejectedValueOnce(new Error("boom"));
+    vi.spyOn(a.db.diaryEntries, "put").mockRejectedValueOnce(new Error("boom"));
     await expect(
       a.repo.updateEntry({
         id: saved.id,
