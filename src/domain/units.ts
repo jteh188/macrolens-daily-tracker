@@ -121,7 +121,7 @@ export const sameMeasure = (a: Measure<string> | undefined, b: Measure<string> |
 
 /** Display-only rounding (never used for storage or math). */
 export const fmtQuantity = (n: number) =>
-  Number.isFinite(n) ? String(Math.round(n * 10000) / 10000) : "";
+  Number.isFinite(n) ? String(Math.round(n * 1e6) / 1e6) : "";
 
 export const UNIT_LABELS: Record<FoodUnit | RecipeUnit, string> = {
   g: "g",

@@ -32,7 +32,16 @@ import { describeStorageError } from "@/storage/guest-repository";
 import { useGuest } from "@/state/guest-context";
 import { GuestGate } from "./GuestGate";
 import { NutrientGrid } from "./MacroBits";
-import { draftContent, recipeDraft, type RecipeDraft } from "./recipe-draft";
+import { draftContent, ingredientAmount, recipeDraft, type RecipeDraft } from "./recipe-draft";
+import { QuantityField } from "./QuantityField";
+import {
+  foodConverter,
+  foodUnitLabel,
+  gramsBasis,
+  newFoodDraft,
+  type FoodUnit,
+  type QuantityDraft,
+} from "@/domain/units";
 import { useUsdaSearch } from "./use-usda-search";
 import { RecipeUsdaPicker } from "./RecipeUsdaPicker";
 import { UsdaAttribution } from "./UsdaSearch";
@@ -88,12 +97,9 @@ export function RecipeEditor({
     operation.current = null;
     setError(null);
   };
-  const add = (food: Food, grams = food.defaultServingGrams) =>
+  const add = (food: Food, amount: QuantityDraft<FoodUnit> = newFoodDraft(food.defaultServingGrams)) =>
     edit({
-      ingredients: [
-        ...draft.ingredients,
-        { id: crypto.randomUUID(), food: pickFood(food), grams: String(grams) },
-      ],
+      ingredients: [...draft.ingredients, { id: crypto.randomUUID(), food: pickFood(food), amount }],
     });
   const save = async () => {
     if (pendingRef.current || !valid || gone || conflict || guest.status !== "ready" || !dirty)
@@ -207,6 +213,24 @@ export function RecipeEditor({
                     onChange={(e) => edit({ servings: e.target.value })}
                   />
                 </div>
+                <div className="col-span-2">
+                  <Label htmlFor="recipe-cooked-weight">Final cooked weight (grams, optional)</Label>
+                  <Input
+                    id="recipe-cooked-weight"
+                    type="number"
+                    step="any"
+                    min="0"
+                    max="100000"
+                    inputMode="decimal"
+                    value={draft.cookedWeight}
+                    aria-describedby="recipe-cooked-weight-help"
+                    onChange={(e) => edit({ cookedWeight: e.target.value })}
+                  />
+                  <p id="recipe-cooked-weight-help" className="mt-1 text-xs text-muted-foreground">
+                    Weigh the finished dish to log future portions by weight. Leave blank to log
+                    servings only. It never changes the servings above.
+                  </p>
+                </div>
                 <div>
                   <Label htmlFor="recipe-minutes">Preparation minutes</Label>
                   <Input
@@ -228,20 +252,21 @@ export function RecipeEditor({
                       {row.food.brand && (
                         <p className="text-xs text-muted-foreground">{row.food.brand}</p>
                       )}
-                      <Label htmlFor={`ingredient-${row.id}`} className="text-xs">
-                        Grams · ingredient {index + 1}
-                      </Label>
-                      <Input
+                      <QuantityField
                         id={`ingredient-${row.id}`}
-                        type="number"
-                        step="any"
-                        min="0"
-                        max="100000"
-                        value={row.grams}
-                        onChange={(e) =>
+                        label={`Amount · ingredient ${index + 1}`}
+                        draft={row.amount}
+                        converter={foodConverter(row.food.defaultServingGrams)}
+                        unitLabel={foodUnitLabel(row.food.defaultServingGrams)}
+                        basis={
+                          row.amount.unit !== "g" && Number.isFinite(ingredientAmount(row).grams)
+                            ? gramsBasis(ingredientAmount(row).grams)
+                            : null
+                        }
+                        onChange={(amount) =>
                           edit({
                             ingredients: draft.ingredients.map((i) =>
-                              i.id === row.id ? { ...i, grams: e.target.value } : i,
+                              i.id === row.id ? { ...i, amount } : i,
                             ),
                           })
                         }
