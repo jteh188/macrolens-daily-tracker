@@ -109,18 +109,34 @@ const dialog = () => screen.getByRole("dialog");
 const grams = () => within(dialog()).getByLabelText("Amount") as HTMLInputElement;
 const save = () => within(dialog()).getByRole("button", { name: /Save changes|Saving/ });
 
+const gd = (text: string) => ({ text, unit: "g" as const, anchor: null });
 describe("validateEditDraft", () => {
   it("accepts positive decimals and real dates only", () => {
-    expect(validateEditDraft({ grams: "12.5", meal: "lunch", date: "2026-10-20" }).changes).toEqual(
-      { grams: 12.5, meal: "lunch", date: "2026-10-20" },
-    );
+    expect(
+      validateEditDraft({ amount: gd("12.5"), meal: "lunch", date: "2026-10-20" }, 40).changes,
+    ).toEqual({
+      grams: 12.5,
+      measure: { quantity: 12.5, unit: "g" },
+      meal: "lunch",
+      date: "2026-10-20",
+    });
     for (const g of ["", "0", "-1", "abc", "Infinity"])
       expect(
-        validateEditDraft({ grams: g, meal: "lunch", date: "2026-10-20" }).errors.grams,
+        validateEditDraft({ amount: gd(g), meal: "lunch", date: "2026-10-20" }, 40).errors.grams,
       ).toBeTruthy();
     expect(
-      validateEditDraft({ grams: "1", meal: "lunch", date: "2026-02-30" }).errors.date,
+      validateEditDraft({ amount: gd("1"), meal: "lunch", date: "2026-02-30" }, 40).errors.date,
     ).toBeTruthy();
+  });
+  it("portion uses the entry's own default grams; legacy grams omit the measure", () => {
+    const portion = { text: "1.5", unit: "portion" as const, anchor: null };
+    expect(
+      validateEditDraft({ amount: portion, meal: "lunch", date: "2026-10-20" }, 40).changes,
+    ).toMatchObject({ grams: 60, measure: { quantity: 1.5, unit: "portion" } });
+    const legacy = validateEditDraft({ amount: gd("50"), meal: "lunch", date: "2026-10-20" }, 40, {
+      omitDefaultMeasure: true,
+    }).changes;
+    expect(legacy).toEqual({ grams: 50, meal: "lunch", date: "2026-10-20" });
   });
 });
 
@@ -138,7 +154,7 @@ describe("EditDiaryEntrySheet", () => {
     expect(save()).toBeEnabled();
     fireEvent.change(grams(), { target: { value: "0" } });
     expect(save()).toBeDisabled();
-    expect(within(dialog()).getByText("Enter a positive amount in grams.")).toBeInTheDocument();
+    expect(within(dialog()).getByText("Enter a positive amount (at most 100000 in the chosen unit).")).toBeInTheDocument();
     expect(grams()).toHaveAttribute("aria-invalid", "true");
   });
 
