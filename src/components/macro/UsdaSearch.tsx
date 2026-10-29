@@ -7,7 +7,7 @@ import { USDA_DATA_TYPES } from "@/domain/types";
 import { USDA_QUERY_MAX, usdaRecordUrl, type UsdaTypeFilter } from "@/domain/usda";
 import type { UsdaSearchController } from "./use-usda-search";
 
-export function UsdaAttribution({ fdcId }: { fdcId?: number }) {
+export function UsdaAttribution({ fdcId }: { fdcId?: number | undefined }) {
   return (
     <p className="text-xs text-muted-foreground" data-testid="usda-attribution">
       Data: U.S. Department of Agriculture, Agricultural Research Service.{" "}

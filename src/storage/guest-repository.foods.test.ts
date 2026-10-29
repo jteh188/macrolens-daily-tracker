@@ -68,7 +68,7 @@ describe("1–2: schema version 2", () => {
 
     const { db, repo } = s.client();
     await repo.initializeGuest();
-    expect(db.verno).toBe(3);
+    expect(db.verno).toBe(4);
     expect((await db.diaryEntries.toArray()).sort((a, b) => a.createdAt - b.createdAt)).toEqual(
       records,
     );
@@ -81,8 +81,8 @@ describe("1–2: schema version 2", () => {
     const { db, repo } = setup().client();
     await repo.initializeGuest();
     const snap = await repo.readSnapshot();
-    expect(snap).toEqual({ entries: [], customFoods: [], recipes: [], goals: DEFAULT_GOALS });
-    expect(db.verno).toBe(3);
+    expect(snap).toEqual({ entries: [], customFoods: [], recipes: [], savedUsdaFoods: [], goals: DEFAULT_GOALS });
+    expect(db.verno).toBe(4);
     expect(await db.meta.get("initialization")).toMatchObject({ seedVersion: 1 });
   });
 });
@@ -254,9 +254,10 @@ describe("11: clear guest data", () => {
       entries: [],
       customFoods: [],
       recipes: [],
+      savedUsdaFoods: [],
       goals: DEFAULT_GOALS,
     });
-    expect(await db.meta.count()).toBe(2);
+    expect(await db.meta.count()).toBe(3);
   });
 });
 

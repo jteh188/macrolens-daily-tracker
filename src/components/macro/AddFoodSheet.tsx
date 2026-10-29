@@ -481,7 +481,7 @@ function FoodDetail({
 }: {
   food: Food;
   onBack: () => void;
-  library?: "manual" | "usda";
+  library?: "manual" | "usda" | undefined;
 }) {
   const { sheet, setSheetOpen, addEntry, logSavedFood, customFoods, savedUsdaFoods } = useGuest();
   const saved = library !== undefined;
@@ -510,7 +510,7 @@ function FoodDetail({
         void submit(
           (id, date) =>
             saved
-              ? logSavedFood({ entryId: id, foodId: food.id, library, date, meal, grams: g })
+              ? logSavedFood({ entryId: id, foodId: food.id, library: library ?? "manual", date, meal, grams: g })
               : addEntry({ id, date, meal, grams: g, food }),
           msg,
         );
