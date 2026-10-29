@@ -59,8 +59,8 @@ describe("recipe entry nutrition", () => {
   it("totals mixed food and recipe entries at full precision", () => {
     const food = { food: oats, grams: 33.3 };
     const t = totalForEntries([food, entry(1.5)]);
-    expect(t.kcal).toBe(380 * 0.333 + 337.5);
-    expect(t.carbs).toBe(60 * 0.333 + 45.375);
+    expect(t.kcal).toBe(380 * (33.3 / 100) + 337.5);
+    expect(t.carbs).toBe(60 * (33.3 / 100) + 45.375);
   });
   it("accepts positive fractions and zero-nutrient recipes", () => {
     for (const v of ["0.5", "1.5", "2.25", "1000"]) expect(parseServings(v).value).toBe(Number(v));
