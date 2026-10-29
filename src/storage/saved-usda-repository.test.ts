@@ -49,7 +49,9 @@ const log = (f: Food) => ({
 
 describe("saved USDA foods", () => {
   it("two fresh concurrent saves of one FDC ID commit a single first snapshot", async () => {
-    const h = harness(), a = h.client(), b = h.client();
+    const h = harness(),
+      a = h.client(),
+      b = h.client();
     await a.repo.initializeGuest();
     const f = food();
     const results = await Promise.all([
