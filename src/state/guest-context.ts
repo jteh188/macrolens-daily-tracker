@@ -2,7 +2,11 @@ import type { SaveRecipeInput, DeleteRecipeInput } from "@/storage/recipe-reposi
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { localDateKey, msUntilNextLocalMidnight, type Clock } from "@/domain/dates";
 import type { DiaryEntry, Goals, Meal, SavedRecipeRecord } from "@/domain/types";
-import type { SaveUsdaFoodInput, DeleteUsdaFoodInput, SaveUsdaFoodResult } from "@/storage/saved-usda-repository";
+import type {
+  SaveUsdaFoodInput,
+  DeleteUsdaFoodInput,
+  SaveUsdaFoodResult,
+} from "@/storage/saved-usda-repository";
 import type { CustomFoodRecord, DiaryEntryRecord, SavedUsdaFoodRecord } from "@/storage/db";
 import type {
   LogSavedFoodInput,

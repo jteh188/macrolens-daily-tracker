@@ -21,7 +21,10 @@ export function SaveUsdaFood({ food }: { food: Food }) {
     setPending(true);
     setError(null);
     try {
-      await guest.saveUsdaFood({ food, operation: (operation.current ??= { id: crypto.randomUUID(), issuedAt: Date.now() }) });
+      await guest.saveUsdaFood({
+        food,
+        operation: (operation.current ??= { id: crypto.randomUUID(), issuedAt: Date.now() }),
+      });
       operation.current = null;
       setSaved(true);
     } catch (e) {
@@ -33,11 +36,25 @@ export function SaveUsdaFood({ food }: { food: Food }) {
   };
   return (
     <div className="space-y-2">
-      <Button type="button" variant="secondary" disabled={pending || exists || guest.status !== "ready"} onClick={() => void save()}>
-        <BookmarkPlus /> {pending ? "Saving to My foods…" : exists ? "Already saved" : "Save to My foods"}
+      <Button
+        type="button"
+        variant="secondary"
+        disabled={pending || exists || guest.status !== "ready"}
+        onClick={() => void save()}
+      >
+        <BookmarkPlus />{" "}
+        {pending ? "Saving to My foods…" : exists ? "Already saved" : "Save to My foods"}
       </Button>
-      {saved && exists && <p role="status" className="text-sm text-muted-foreground">Saved to My foods.</p>}
-      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      {saved && exists && (
+        <p role="status" className="text-sm text-muted-foreground">
+          Saved to My foods.
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

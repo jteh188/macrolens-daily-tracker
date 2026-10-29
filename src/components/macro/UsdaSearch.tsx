@@ -134,7 +134,12 @@ export function UsdaSearchPanel({
       {s.status === "error" && (
         <Problem message={s.message} reference={s.reference}>
           {s.kind !== "missing-key" && s.kind !== "key-rejected" && (
-            <Button size="sm" variant="secondary" onClick={() => ctl.goToPage(s.page)}>
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={() => ctl.goToPage(s.page)}
+            >
               Try again
             </Button>
           )}
@@ -180,6 +185,7 @@ export function UsdaSearchPanel({
           </ul>
           <nav aria-label="USDA result pages" className="flex items-center justify-between gap-2">
             <Button
+              type="button"
               size="sm"
               variant="secondary"
               disabled={s.page <= 1}
@@ -191,6 +197,7 @@ export function UsdaSearchPanel({
               Page {s.page} of {s.totalPages}
             </span>
             <Button
+              type="button"
               size="sm"
               variant="secondary"
               disabled={s.page >= s.totalPages}
@@ -229,10 +236,15 @@ export function UsdaDetailStatus({
       )}
       {d.status === "error" && (
         <Problem message={d.message} reference={d.reference}>
-          <Button size="sm" variant="secondary" onClick={() => void ctl.openDetail(d.item)}>
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            onClick={() => void ctl.openDetail(d.item)}
+          >
             Try again
           </Button>
-          <Button size="sm" variant="secondary" onClick={onManual}>
+          <Button type="button" size="sm" variant="secondary" onClick={onManual}>
             <PencilLine /> Enter manually
           </Button>
         </Problem>
@@ -244,7 +256,7 @@ export function UsdaDetailStatus({
               <li key={p}>{p}</li>
             ))}
           </ul>
-          <Button size="sm" onClick={onManual}>
+          <Button type="button" size="sm" onClick={onManual}>
             <PencilLine /> Enter manually instead
           </Button>
         </Problem>

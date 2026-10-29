@@ -4,7 +4,11 @@ import { savedRecipeProblem, compareRecipes } from "@/domain/recipes";
 import type { SavedRecipeRecord } from "@/domain/types";
 import { createRecipeRepository, validateRecipeReceipts } from "./recipe-repository";
 import { IntegrityError, ValidationError } from "./errors";
-import { createSavedUsdaRepository, savedUsdaFoodProblem, validateSavedFoodReceipts } from "./saved-usda-repository";
+import {
+  createSavedUsdaRepository,
+  savedUsdaFoodProblem,
+  validateSavedFoodReceipts,
+} from "./saved-usda-repository";
 export { IntegrityError, ValidationError } from "./errors";
 import { DEFAULT_GOALS } from "@/data/fixtures";
 import { isValidDateKey } from "@/domain/dates";
@@ -301,25 +305,29 @@ export function createGuestRepository(db: MacroLensDB, now: () => number = Date.
         ? { ...pickFood(input.food), isCustom: true, createdAt: ts }
         : null;
       return serial(() =>
-        db.transaction("rw", [db.diaryEntries, db.meta, db.customFoods, db.savedUsdaFoods], async () => {
-          await requireMarker();
-          const existing = await db.diaryEntries.get(record.id);
-          if (existing) {
-            // Already committed: succeed without touching the library (it may have been deleted since).
-            if (sameEntry(existing, record)) return;
-            throw new ValidationError("Entry rejected: id already used.");
-          }
-          if (saved) {
-            const prior = await db.customFoods.get(saved.id);
-            if (prior) {
-              if (!sameFood(prior, saved))
-                throw new ValidationError("Saved food rejected: id already used.");
-            } else {
-              await db.customFoods.add(saved);
+        db.transaction(
+          "rw",
+          [db.diaryEntries, db.meta, db.customFoods, db.savedUsdaFoods],
+          async () => {
+            await requireMarker();
+            const existing = await db.diaryEntries.get(record.id);
+            if (existing) {
+              // Already committed: succeed without touching the library (it may have been deleted since).
+              if (sameEntry(existing, record)) return;
+              throw new ValidationError("Entry rejected: id already used.");
             }
-          }
-          await db.diaryEntries.add(record);
-        }),
+            if (saved) {
+              const prior = await db.customFoods.get(saved.id);
+              if (prior) {
+                if (!sameFood(prior, saved))
+                  throw new ValidationError("Saved food rejected: id already used.");
+              } else {
+                await db.customFoods.add(saved);
+              }
+            }
+            await db.diaryEntries.add(record);
+          },
+        ),
       );
     },
 
@@ -337,7 +345,8 @@ export function createGuestRepository(db: MacroLensDB, now: () => number = Date.
         meal: input?.meal,
         grams: input?.grams,
       };
-      if (c.library !== "manual" && c.library !== "usda") return Promise.reject(new ValidationError("Invalid saved library."));
+      if (c.library !== "manual" && c.library !== "usda")
+        return Promise.reject(new ValidationError("Invalid saved library."));
       if (typeof c.entryId !== "string" || !c.entryId)
         return Promise.reject(new ValidationError("Entry id missing."));
       if (typeof c.foodId !== "string" || !c.foodId)
@@ -347,35 +356,42 @@ export function createGuestRepository(db: MacroLensDB, now: () => number = Date.
       if (!isFiniteNum(c.grams) || c.grams <= 0)
         return Promise.reject(new ValidationError("Grams must be > 0."));
       return serial(() =>
-        db.transaction("rw", [db.diaryEntries, db.meta, db.customFoods, db.savedUsdaFoods], async () => {
-          await requireMarker();
-          const existing = await db.diaryEntries.get(c.entryId);
-          if (existing) {
-            if (
-              existing.food.id === c.foodId &&
-              existing.date === c.date &&
-              existing.meal === c.meal &&
-              existing.grams === c.grams
-            )
-              return;
-            throw new ValidationError("Entry rejected: id already used.");
-          }
-          const food = c.library === "usda" ? await db.savedUsdaFoods.get(c.foodId) : await db.customFoods.get(c.foodId);
-          if (!food) throw new FoodMissingError("Saved food is no longer available.");
-          const fp = c.library === "usda" ? savedUsdaFoodProblem(food) : customFoodProblem(food);
-          if (fp) throw new IntegrityError(`Stored saved food problem: ${fp}.`);
-          const record: DiaryEntryRecord = {
-            id: c.entryId,
-            date: c.date,
-            meal: c.meal,
-            grams: c.grams,
-            food: pickFood(food),
-            createdAt: now(),
-          };
-          const ep = entryProblem(record);
-          if (ep) throw new ValidationError(`Entry rejected: ${ep}.`);
-          await db.diaryEntries.add(record);
-        }),
+        db.transaction(
+          "rw",
+          [db.diaryEntries, db.meta, db.customFoods, db.savedUsdaFoods],
+          async () => {
+            await requireMarker();
+            const existing = await db.diaryEntries.get(c.entryId);
+            if (existing) {
+              if (
+                existing.food.id === c.foodId &&
+                existing.date === c.date &&
+                existing.meal === c.meal &&
+                existing.grams === c.grams
+              )
+                return;
+              throw new ValidationError("Entry rejected: id already used.");
+            }
+            const food =
+              c.library === "usda"
+                ? await db.savedUsdaFoods.get(c.foodId)
+                : await db.customFoods.get(c.foodId);
+            if (!food) throw new FoodMissingError("Saved food is no longer available.");
+            const fp = c.library === "usda" ? savedUsdaFoodProblem(food) : customFoodProblem(food);
+            if (fp) throw new IntegrityError(`Stored saved food problem: ${fp}.`);
+            const record: DiaryEntryRecord = {
+              id: c.entryId,
+              date: c.date,
+              meal: c.meal,
+              grams: c.grams,
+              food: pickFood(food),
+              createdAt: now(),
+            };
+            const ep = entryProblem(record);
+            if (ep) throw new ValidationError(`Entry rejected: ${ep}.`);
+            await db.diaryEntries.add(record);
+          },
+        ),
       );
     },
 
@@ -487,7 +503,15 @@ export function createGuestRepository(db: MacroLensDB, now: () => number = Date.
             await db.savedUsdaFoods.clear();
             const savedReceipts = await db.meta.get("saved-food-receipts");
             validateSavedFoodReceipts(savedReceipts);
-            await db.meta.put({ key: "saved-food-receipts", expiredThrough: Math.max(now(), savedReceipts?.expiredThrough ?? 0, ...(savedReceipts?.receipts.map((r) => r.operation.issuedAt) ?? [])), receipts: [] });
+            await db.meta.put({
+              key: "saved-food-receipts",
+              expiredThrough: Math.max(
+                now(),
+                savedReceipts?.expiredThrough ?? 0,
+                ...(savedReceipts?.receipts.map((r) => r.operation.issuedAt) ?? []),
+              ),
+              receipts: [],
+            });
             await db.meta.put({ key: "recipe-receipts", expiredThrough: now(), receipts: [] });
             await db.settings.put({ id: "guest", goals: { ...DEFAULT_GOALS }, updatedAt: now() });
           },

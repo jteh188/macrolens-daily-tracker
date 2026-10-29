@@ -3,7 +3,12 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { DEFAULT_GOALS } from "@/data/fixtures";
 import { systemClock, type Clock } from "@/domain/dates";
 import type { Goals, SavedRecipeRecord } from "@/domain/types";
-import { MacroLensDB, type CustomFoodRecord, type DiaryEntryRecord, type SavedUsdaFoodRecord } from "@/storage/db";
+import {
+  MacroLensDB,
+  type CustomFoodRecord,
+  type DiaryEntryRecord,
+  type SavedUsdaFoodRecord,
+} from "@/storage/db";
 import {
   createGuestRepository,
   describeStorageError,
