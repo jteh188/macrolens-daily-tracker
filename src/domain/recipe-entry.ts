@@ -8,6 +8,10 @@ import {
   measureProblem,
   pickMeasure,
   recipeConverter,
+  resolveDraft,
+  type QuantityDraft,
+  type RecipeMeasure,
+  type RecipeUnit,
 } from "./units";
 import {
   MEALS,
@@ -143,25 +147,56 @@ export function parseServings(raw: string): { value: number | null; error: strin
 }
 
 export interface RecipeLogDraft {
-  servings: string;
+  amount: QuantityDraft<RecipeUnit>;
   meal: Meal;
   date: string;
 }
 
-/** Pure draft validation for logging or editing a recipe entry against a snapshot. */
-export function validateRecipeLogDraft(d: RecipeLogDraft, snapshot: RecipeSnapshot) {
+export interface RecipeEntryChangesDraft {
+  servings: number;
+  measure?: RecipeMeasure;
+  meal: Meal;
+  date: string;
+}
+
+/**
+ * Pure draft validation for logging or editing a recipe entry against a snapshot. Mass units
+ * resolve through the snapshot's own final cooked weight only. When `legacyMeasure` is true
+ * (editing an entry stored without a measure) an untouched servings amount omits the measure.
+ */
+export function validateRecipeLogDraft(
+  d: RecipeLogDraft,
+  snapshot: RecipeSnapshot,
+  opts: { omitDefaultMeasure?: boolean } = {},
+) {
   const errors: Partial<Record<"servings" | "date", string>> = {};
-  const s = parseServings(d.servings);
-  if (s.error) errors.servings = s.error;
+  const conv = snapshotConverter(snapshot);
+  let resolved = null as ReturnType<typeof resolveDraft<RecipeUnit>>;
+  if (d.amount.unit !== "serving" && snapshot.cookedWeightGrams === undefined)
+    errors.servings = "This recipe has no final cooked weight. Choose servings.";
+  else {
+    resolved = resolveDraft(d.amount, conv);
+    if (!resolved || resolved.base > MAX_SERVINGS_EATEN)
+      errors.servings =
+        d.amount.unit === "serving"
+          ? `Enter servings above 0 and at most ${MAX_SERVINGS_EATEN} (for example 0.5 or 1.5).`
+          : `Enter a positive amount (at most ${MAX_SERVINGS_EATEN} servings).`;
+  }
   if (!isValidDateKey(d.date)) errors.date = "Enter a real date.";
-  if (s.value !== null) {
-    const n = recipeEntryNutrients({ recipe: snapshot, servings: s.value });
+  if (resolved && !errors.servings) {
+    const n = recipeEntryNutrients({ recipe: snapshot, servings: resolved.base });
     if (NUTRIENT_KEYS.some((k) => !Number.isFinite(n[k])))
       errors.servings = "That many servings is too large to calculate.";
   }
-  const ok = !errors.servings && !errors.date && s.value !== null;
-  return {
-    errors,
-    changes: ok ? { servings: s.value as number, meal: d.meal, date: d.date } : null,
+  const ok = !errors.servings && !errors.date && resolved !== null;
+  if (!ok || !resolved) return { errors, changes: null };
+  const changes: RecipeEntryChangesDraft = {
+    servings: resolved.base,
+    ...(opts.omitDefaultMeasure && resolved.measure.unit === "serving"
+      ? {}
+      : { measure: resolved.measure }),
+    meal: d.meal,
+    date: d.date,
   };
+  return { errors, changes };
 }
