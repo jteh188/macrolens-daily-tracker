@@ -1,4 +1,11 @@
-# Milestone 2.5
+# Milestone 2.6
+
+- [ ] Add version 4 USDA saved-food storage, bounded atomic receipts and unified saved-food logging.
+- [ ] Reuse USDA search/details in recipes; add independent explicit library saving in both flows.
+- [ ] Cover migrations, immutable snapshots, offline reuse, retries, rollback and UI draft retention.
+- [ ] Update documentation and verify tests, lint, automatic build signals and desktop/mobile flows.
+
+## Milestone 2.5 verification
 
 - [x] Add validated recipe snapshots and additive version 3 storage with bounded retry receipts.
 - [x] Add personal recipe list, editor, detail, conflict/reload and deletion flows.
