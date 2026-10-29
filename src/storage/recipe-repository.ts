@@ -22,13 +22,33 @@ const operationValid = (o: RecipeOperation | undefined) => !!o && isUuid(o.id) &
 function signatureValid(signature: unknown): boolean {
   if (typeof signature !== "string") return false;
   try {
-    const r = JSON.parse(signature) as { kind?: string; id?: string; revision?: number | null; content?: unknown };
+    const r = JSON.parse(signature) as {
+      kind?: string;
+      id?: string;
+      revision?: number | null;
+      content?: unknown;
+    };
     if (!r || !isUuid(r.id)) return false;
-    if (r.kind === "delete") return Number.isSafeInteger(r.revision) && Number(r.revision) > 0 && signature === JSON.stringify({ kind: "delete", id: r.id, revision: r.revision });
-    if (r.kind !== "save" || (r.revision !== null && (!Number.isSafeInteger(r.revision) || Number(r.revision) < 1))) return false;
+    if (r.kind === "delete")
+      return (
+        Number.isSafeInteger(r.revision) &&
+        Number(r.revision) > 0 &&
+        signature === JSON.stringify({ kind: "delete", id: r.id, revision: r.revision })
+      );
+    if (
+      r.kind !== "save" ||
+      (r.revision !== null && (!Number.isSafeInteger(r.revision) || Number(r.revision) < 1))
+    )
+      return false;
     const normalized = normalizeRecipe(r.content);
-    return !!normalized.value && signature === JSON.stringify({ kind: "save", id: r.id, revision: r.revision, content: normalized.value });
-  } catch { return false; }
+    return (
+      !!normalized.value &&
+      signature ===
+        JSON.stringify({ kind: "save", id: r.id, revision: r.revision, content: normalized.value })
+    );
+  } catch {
+    return false;
+  }
 }
 
 export function validateRecipeReceipts(r: unknown): asserts r is RecipeReceiptRecord | undefined {
