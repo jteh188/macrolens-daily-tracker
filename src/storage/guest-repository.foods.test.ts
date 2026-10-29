@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import Dexie from "dexie";
 import { DEFAULT_GOALS } from "@/data/fixtures";
 import { scaleNutrients, totalForEntries } from "@/domain/nutrition";
-import type { DiaryEntry, Food } from "@/domain/types";
+import type { FoodDiaryEntry, Food } from "@/domain/types";
 import { deleteTestDb, makeTestFactory } from "@/test/test-db";
 import { MacroLensDB } from "./db";
 import { createGuestRepository, describeStorageError } from "./guest-repository";
@@ -32,7 +32,7 @@ const manualFood = (over: Partial<Food> = {}): Food => ({
   per100g: { kcal: 451.3, protein: 6.25, carbs: 58.1, fat: 21.7 },
   ...over,
 });
-const entryFor = (food: Food, over: Partial<DiaryEntry> = {}): DiaryEntry => ({
+const entryFor = (food: Food, over: Partial<FoodDiaryEntry> = {}): FoodDiaryEntry => ({
   id: crypto.randomUUID(),
   date: "2026-10-26",
   meal: "snacks",

@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useRef, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { DiaryEntry } from "@/domain/types";
+import type { FoodDiaryEntry } from "@/domain/types";
 import { GuestStoreProvider } from "@/state/guest-store";
 import { useGuest } from "@/state/guest-context";
 import type { DiaryEntryRecord, MacroLensDB } from "@/storage/db";
@@ -20,7 +20,7 @@ afterEach(async () => {
   for (const db of dbs.splice(0)) await deleteTestDb(db).catch(() => undefined);
 });
 
-const mk = (over: Partial<DiaryEntry> = {}): DiaryEntry => ({
+const mk = (over: Partial<FoodDiaryEntry> = {}): FoodDiaryEntry => ({
   id: crypto.randomUUID(),
   date: "2026-10-20",
   meal: "lunch",
@@ -72,7 +72,7 @@ function Harness() {
   );
 }
 
-async function setup(...seed: DiaryEntry[]) {
+async function setup(...seed: FoodDiaryEntry[]) {
   const t = makeTestFactory();
   const createDb = () => {
     const db = t.open();

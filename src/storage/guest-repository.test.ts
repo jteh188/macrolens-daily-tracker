@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { liveQuery } from "dexie";
 import { DEFAULT_GOALS } from "@/data/fixtures";
 import { entryNutrients, roundNutrients } from "@/domain/nutrition";
-import type { DiaryEntry, Food } from "@/domain/types";
+import type { FoodDiaryEntry, Food } from "@/domain/types";
 import { deleteTestDb, makeTestFactory } from "@/test/test-db";
 import type { MacroLensDB } from "./db";
 import { createGuestRepository, describeStorageError } from "./guest-repository";
@@ -29,7 +29,7 @@ const testFood = (): Food => ({
   per100g: { kcal: 380, protein: 13, carbs: 60, fat: 7 },
   defaultServingGrams: 50,
 });
-const entry = (over: Partial<DiaryEntry> = {}): DiaryEntry => ({
+const entry = (over: Partial<FoodDiaryEntry> = {}): FoodDiaryEntry => ({
   id: crypto.randomUUID(),
   date: "2026-10-26",
   meal: "lunch",
@@ -225,7 +225,7 @@ describe("E: atomic failures", () => {
 
 describe("F: input validation", () => {
   const f = testFood();
-  const bad: [string, Partial<DiaryEntry>][] = [
+  const bad: [string, Partial<FoodDiaryEntry>][] = [
     ["blank name", { food: { ...f, name: "  " } }],
     ["zero grams", { grams: 0 }],
     ["negative grams", { grams: -5 }],
