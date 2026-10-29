@@ -155,7 +155,8 @@ function LogForm({
       <SheetHeader className="border-b border-border px-5 pb-4 pt-5 text-left">
         <SheetTitle className="font-display text-xl">Add {expected.name} to diary</SheetTitle>
         <SheetDescription className="text-xs">
-          Log servings eaten. The recipe as it is now is saved with the entry.
+          Log servings eaten, or weight when the recipe has a final cooked weight. The recipe as it
+          is now is saved with the entry.
         </SheetDescription>
       </SheetHeader>
       <form

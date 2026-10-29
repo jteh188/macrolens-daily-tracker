@@ -1,3 +1,12 @@
+# Milestone 2.8
+
+- [x] Shared pure unit helpers (g/kg/oz/lb/default portion; recipe mass via explicit final cooked weight) and one shared Amount + unit control.
+- [x] Food diary log/edit, recipe ingredients (examples, My foods, USDA), recipe diary log/edit use the shared control; optional final cooked weight in the recipe editor.
+- [x] Version 6 storage; optional measure/cookedWeightGrams validated against canonical amounts; edits/receipts include measures.
+- [x] Pure, repository, migration (v5→v6), concurrency and React tests; lint 0/0; localhost desktop/mobile flows.
+- [ ] Coordinator: production build, explicit `tsc --noEmit`, full suite incl. bundle security scan, hosted signed-in checks.
+- [x] Stop at M2.8; project unpublished.
+
 # Milestone 2.7
 
 - [x] Recipe diary entries (discriminated union) with frozen snapshots; shared nutrition dispatch.
