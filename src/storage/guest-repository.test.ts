@@ -331,7 +331,7 @@ describe("I: failures and integrity", () => {
     const Dexie = (await import("dexie")).default;
     const newer = new Dexie(s.name);
     newer
-      .version(5)
+      .version(6)
       .stores({ diaryEntries: "id, date, [date+meal]", settings: "id", meta: "key", extra: "id" });
     await newer.open();
     newer.close();
