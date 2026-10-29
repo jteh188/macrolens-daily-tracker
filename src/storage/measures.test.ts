@@ -26,24 +26,32 @@ const egg = (): Food => ({
   per100g: { kcal: 140, protein: 12, carbs: 1, fat: 10 },
   source: { provider: "usda", fdcId: 171287, dataType: "SR Legacy", retrievedAt: 99 },
 });
-const content = (over: Partial<RecipeContent> = {}): RecipeContent => ({
-  name: "M28 test recipe",
-  description: "",
-  servings: 4,
-  minutes: 0,
-  ingredients: [
-    {
-      id: crypto.randomUUID(),
-      food: oats(),
-      grams: 200,
-      measure: { quantity: 5, unit: "portion" },
-    },
-    { id: crypto.randomUUID(), food: egg(), grams: 100, measure: { quantity: 0.1, unit: "kg" } },
-  ],
-  steps: [],
-  cookedWeightGrams: 600,
-  ...over,
-});
+const content = (
+  over: Partial<Omit<RecipeContent, "cookedWeightGrams">> & {
+    cookedWeightGrams?: number | undefined;
+  } = {},
+): RecipeContent => {
+  const { cookedWeightGrams = 600, ...rest } = over;
+  const noWeight = "cookedWeightGrams" in over && over.cookedWeightGrams === undefined;
+  return {
+    name: "M28 test recipe",
+    description: "",
+    servings: 4,
+    minutes: 0,
+    ingredients: [
+      {
+        id: crypto.randomUUID(),
+        food: oats(),
+        grams: 200,
+        measure: { quantity: 5, unit: "portion" },
+      },
+      { id: crypto.randomUUID(), food: egg(), grams: 100, measure: { quantity: 0.1, unit: "kg" } },
+    ],
+    steps: [],
+    ...rest,
+    ...(noWeight ? {} : { cookedWeightGrams }),
+  };
+};
 
 function harness() {
   const factory = makeTestFactory();
@@ -209,7 +217,7 @@ describe("food entries with units", () => {
 });
 
 describe("recipes with cooked weight", () => {
-  async function withRecipe(over: Partial<RecipeContent> = {}) {
+  async function withRecipe(over: Parameters<typeof content>[0] = {}) {
     const r = await ready();
     const id = crypto.randomUUID();
     await r.repo.saveRecipe({
@@ -235,9 +243,9 @@ describe("recipes with cooked weight", () => {
 
   it("saves ingredient measures and optional cooked weight; rejects invalid weight", async () => {
     const { repo, h } = await withRecipe();
-    const [saved] = (await repo.readSnapshot()).recipes;
+    const saved = (await repo.readSnapshot()).recipes[0]!;
     expect(saved.cookedWeightGrams).toBe(600);
-    expect(saved.ingredients[0].measure).toEqual({ quantity: 5, unit: "portion" });
+    expect(saved.ingredients[0]!.measure).toEqual({ quantity: 5, unit: "portion" });
     for (const w of [0, -1, Infinity, 100001])
       await expect(
         repo.saveRecipe({
@@ -257,11 +265,11 @@ describe("recipes with cooked weight", () => {
     expect(e.servings).toBe(1);
     expect(e.measure).toEqual({ quantity: 150, unit: "g" });
     expect(e.recipe.cookedWeightGrams).toBe(600);
-    expect(e.recipe.ingredients[1].measure).toEqual({ quantity: 0.1, unit: "kg" });
+    expect(e.recipe.ingredients[1]!.measure).toEqual({ quantity: 0.1, unit: "kg" });
     expect(entryNutrients(e)).toEqual({ kcal: 225, protein: 9.5, carbs: 30.25, fat: 6 });
 
     // Removing the source weight (future logs) and deleting the recipe never changes history.
-    const [current] = (await s.repo.readSnapshot()).recipes;
+    const current = (await s.repo.readSnapshot()).recipes[0]!;
     const { cookedWeightGrams: _w, ...rest } = content();
     void _w;
     await s.repo.saveRecipe({
@@ -280,7 +288,7 @@ describe("recipes with cooked weight", () => {
     const input = s.log({ servings: 0.5, measure: { quantity: 75, unit: "g" } });
     await s.repo.logRecipe(input);
     const before = JSON.stringify(await s.db.diaryEntries.get(input.operation.id));
-    const [current] = (await s.repo.readSnapshot()).recipes;
+    const current = (await s.repo.readSnapshot()).recipes[0]!;
     await s.repo.saveRecipe({
       id: s.id,
       expectedRevision: 1,
