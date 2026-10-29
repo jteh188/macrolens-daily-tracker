@@ -63,3 +63,21 @@ export interface Recipe {
 }
 
 export type Goals = Nutrients;
+
+export interface SavedRecipeIngredient extends RecipeIngredient {
+  id: string;
+}
+export interface RecipeContent {
+  name: string;
+  description: string;
+  servings: number;
+  minutes: number;
+  ingredients: SavedRecipeIngredient[];
+  steps: string[];
+}
+export interface SavedRecipeRecord extends RecipeContent {
+  id: string;
+  revision: number;
+  createdAt: number;
+  updatedAt: number;
+}
