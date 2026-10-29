@@ -170,7 +170,10 @@ describe("recipe editor transactions and drafts", () => {
     );
     await screen.findByText("Ready");
     fireEvent.change(screen.getByLabelText("Recipe name"), { target: { value: "Copies" } });
-    fireEvent.mouseDown(screen.getByRole("tab", { name: "My foods" }), { button: 0, ctrlKey: false });
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "My foods" }), {
+      button: 0,
+      ctrlKey: false,
+    });
     const add = screen.getByRole("button", { name: /Disposable custom ingredient/ });
     fireEvent.click(add);
     fireEvent.click(add);
