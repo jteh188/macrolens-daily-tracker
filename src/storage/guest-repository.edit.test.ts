@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { asFood } from "@/test/entries";
 import { liveQuery } from "dexie";
 import { entryNutrients } from "@/domain/nutrition";
 import type { FoodDiaryEntry, Food } from "@/domain/types";
@@ -60,7 +61,7 @@ describe("updateEntry", () => {
     expect(entryNutrients(after)).toEqual({ kcal: 380, protein: 13, carbs: 60, fat: 7 });
     expect(await a.db.diaryEntries.count()).toBe(1);
     expect(after.createdAt).toBe(saved.createdAt);
-    expect(after.food).toEqual(saved.food);
+    expect(asFood(after).food).toEqual(asFood(saved).food);
   });
 
   it("meal and date move persists across reopen; schema and marker unchanged", async () => {
@@ -74,7 +75,7 @@ describe("updateEntry", () => {
     a.db.close();
     const b = s.client();
     const r = (await b.db.diaryEntries.get(saved.id))!;
-    expect([r.grams, r.meal, r.date]).toEqual([87.5, "dinner", "2026-02-28"]);
+    expect([asFood(r).grams, r.meal, r.date]).toEqual([87.5, "dinner", "2026-02-28"]);
     expect(await b.db.meta.get("initialization")).toEqual(marker);
     expect(b.db.verno).toBe(SCHEMA_VERSION);
     expect(b.db.tables.map((t) => t.name).sort()).toEqual([
@@ -126,7 +127,7 @@ describe("updateEntry", () => {
       expected: saved,
       changes: { grams: 33.333333, meal: "snacks", date: saved.date },
     });
-    expect((await s.db.diaryEntries.get(e.id))!.grams).toBe(33.333333);
+    expect(asFood(await s.db.diaryEntries.get(e.id)).grams).toBe(33.333333);
   });
 
   it("identical retry of the intended result succeeds without writing or duplicating", async () => {
@@ -172,7 +173,7 @@ describe("updateEntry", () => {
       })
       .catch((e) => e);
     expect(describeStorageError(err).kind).toBe("conflict");
-    expect((await a.db.diaryEntries.get(saved.id))!.grams).toBe(100);
+    expect(asFood(await a.db.diaryEntries.get(saved.id)).grams).toBe(100);
   });
 
   it("unrelated entries and goals changing do not conflict", async () => {
@@ -185,7 +186,7 @@ describe("updateEntry", () => {
       expected: saved,
       changes: { grams: 75, meal: "lunch", date: saved.date },
     });
-    expect((await a.db.diaryEntries.get(saved.id))!.grams).toBe(75);
+    expect(asFood(await a.db.diaryEntries.get(saved.id)).grams).toBe(75);
     expect(await a.db.diaryEntries.count()).toBe(2);
   });
 
@@ -212,7 +213,7 @@ describe("updateEntry", () => {
 
   it("malformed stored record raises integrity error and is not reset", async () => {
     const { a, saved } = await seeded();
-    await a.db.diaryEntries.put({ ...saved, grams: -1 });
+    await a.db.diaryEntries.put({ ...asFood(saved), grams: -1 });
     const err = await a.repo
       .updateEntry({
         id: saved.id,
@@ -221,7 +222,7 @@ describe("updateEntry", () => {
       })
       .catch((e) => e);
     expect(describeStorageError(err).kind).toBe("integrity");
-    expect((await a.db.diaryEntries.get(saved.id))!.grams).toBe(-1);
+    expect(asFood(await a.db.diaryEntries.get(saved.id)).grams).toBe(-1);
   });
 
   it("copies input before queueing so later caller mutation has no effect", async () => {
@@ -230,11 +231,11 @@ describe("updateEntry", () => {
     const changes = { grams: 60, meal: "breakfast" as const, date: saved.date };
     const p = a.repo.updateEntry({ id: saved.id, expected, changes });
     changes.grams = 9999;
-    expected.food.per100g.kcal = 1;
+    asFood(expected).food.per100g.kcal = 1;
     await p;
     const r = (await a.db.diaryEntries.get(saved.id))!;
-    expect(r.grams).toBe(60);
-    expect(r.food.per100g.kcal).toBe(380);
+    expect(asFood(r).grams).toBe(60);
+    expect(asFood(r).food.per100g.kcal).toBe(380);
   });
 
   it("subscriptions in another client observe the edit", async () => {
@@ -242,7 +243,7 @@ describe("updateEntry", () => {
     const b = s.client();
     const seen: number[] = [];
     const sub = liveQuery(() => b.db.diaryEntries.get(saved.id)).subscribe((r) => {
-      if (r) seen.push(r.grams);
+      if (r) seen.push(asFood(r).grams);
     });
     await vi.waitFor(() => expect(seen).toContain(150));
     await a.repo.updateEntry({

@@ -1,4 +1,5 @@
 import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
+import { asFood } from "@/test/entries";
 import { renderToString } from "react-dom/server";
 import { StrictMode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -126,8 +127,8 @@ describe("GuestStoreProvider", () => {
     await waitFor(() => expect(screen.getByTestId("count")).toHaveTextContent("1"));
     const rec = (await h.inspect().diaryEntries.toArray())[0]!;
     expect(rec.date).toBe("2026-10-26");
-    expect(rec.food.id).toMatch(/^[0-9a-f-]{36}$/);
-    expect(rec.food.per100g).toEqual({ kcal: 380, protein: 13, carbs: 60, fat: 7 });
+    expect(asFood(rec).food.id).toMatch(/^[0-9a-f-]{36}$/);
+    expect(asFood(rec).food.per100g).toEqual({ kcal: 380, protein: 13, carbs: 60, fat: 7 });
     expect(toast.success).toHaveBeenCalledTimes(1);
   });
 

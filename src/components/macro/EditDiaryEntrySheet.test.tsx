@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { asFood } from "@/test/entries";
 import { useRef, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { FoodDiaryEntry } from "@/domain/types";
@@ -46,7 +47,7 @@ function Harness() {
         Diary
       </h1>
       <p data-testid="grams">
-        {entries.map((e) => `${e.food.name}:${e.grams}:${e.meal}:${e.date}`).join("|")}
+        {entries.map(asFood).map((e) => `${e.food.name}:${e.grams}:${e.meal}:${e.date}`).join("|")}
       </p>
       {entries.map((e) => (
         <button
@@ -56,7 +57,7 @@ function Harness() {
             setEditing(e);
           }}
         >
-          Edit {e.food.name}
+          Edit {asFood(e).food.name}
         </button>
       ))}
       <EditDiaryEntrySheet
@@ -219,7 +220,7 @@ describe("EditDiaryEntrySheet", () => {
     fireEvent.change(grams(), { target: { value: "50" } });
     fireEvent.click(save());
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect((await other.diaryEntries.get(e.id))!.grams).toBe(50);
+    expect(asFood(await other.diaryEntries.get(e.id)).grams).toBe(50);
   });
 
   it("deleted entry cannot be saved or recreated; Close focuses heading when opener is gone", async () => {

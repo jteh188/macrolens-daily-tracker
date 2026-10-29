@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { asFood } from "@/test/entries";
 import type { Food } from "@/domain/types";
 import { normalizeDetail } from "@/domain/usda";
 import type { MacroLensDB } from "./db";
@@ -36,7 +37,7 @@ describe("USDA provenance in the local diary", () => {
     });
     const r = await db.diaryEntries.get("e1");
     expect(r).toMatchObject({ date: "2026-10-01", meal: "lunch", grams: 33.3 });
-    expect(r!.food).toEqual(usdaFood());
+    expect(asFood(r).food).toEqual(usdaFood());
   });
 
   it("edit changes only grams/meal/date and keeps provenance", async () => {
@@ -55,8 +56,8 @@ describe("USDA provenance in the local diary", () => {
       changes: { grams: 80, meal: "dinner", date: "2026-10-02" },
     });
     const after = (await db.diaryEntries.get("e1"))!;
-    expect(after.food).toEqual(expected.food);
-    expect(after.food.source).toEqual({
+    expect(asFood(after).food).toEqual(asFood(expected).food);
+    expect(asFood(after).food.source).toEqual({
       provider: "usda",
       fdcId: 170899,
       dataType: "SR Legacy",
@@ -96,7 +97,7 @@ describe("USDA provenance in the local diary", () => {
         grams: 50,
         food: later.food,
       });
-    expect((await db.diaryEntries.get("e1"))!.food.per100g.kcal).toBe(410);
+    expect(asFood(await db.diaryEntries.get("e1")).food.per100g.kcal).toBe(410);
   });
 
   it("old foods without provenance remain valid; invalid provenance is rejected", async () => {

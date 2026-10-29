@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { asFood } from "@/test/entries";
 import Dexie from "dexie";
 import { DEFAULT_GOALS } from "@/data/fixtures";
 import { scaleNutrients, totalForEntries } from "@/domain/nutrition";
@@ -176,8 +177,8 @@ describe("7–10: logging and deleting saved foods", () => {
     expect(snap.customFoods).toHaveLength(1);
     const logged = snap.entries.find((e) => e.id === "op-1")!;
     expect(logged).toMatchObject({ date: "2026-10-20", meal: "dinner", grams: 130 });
-    expect(logged.food).toEqual(f);
-    expect(scaleNutrients(logged.food.per100g, 130).kcal).toBeCloseTo(586.69);
+    expect(asFood(logged).food).toEqual(f);
+    expect(scaleNutrients(asFood(logged).food.per100g, 130).kcal).toBeCloseTo(586.69);
   });
 
   it("deleting a saved food leaves diary snapshots and totals unchanged", async () => {
@@ -241,7 +242,7 @@ describe("7–10: logging and deleting saved foods", () => {
     const p = repo.logSavedFood(input);
     input.grams = 999;
     await p;
-    expect((await db.diaryEntries.get("m"))!.grams).toBe(10);
+    expect(asFood(await db.diaryEntries.get("m")).grams).toBe(10);
   });
 });
 

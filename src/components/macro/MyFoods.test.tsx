@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { asFood } from "@/test/entries";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AddFoodSheet } from "@/components/macro/AddFoodSheet";
 import { GuestStoreProvider } from "@/state/guest-store";
@@ -39,7 +40,7 @@ function Probe() {
     <div>
       <p data-testid="status">{g.status}</p>
       <p data-testid="entries">
-        {g.entries.map((e) => `${e.food.name}:${e.grams}:${e.date}`).join("|")}
+        {g.entries.map(asFood).map((e) => `${e.food.name}:${e.grams}:${e.date}`).join("|")}
       </p>
       <p data-testid="foods">{g.customFoods.length}</p>
       <button onClick={() => g.openAdd("manual", { date: "2026-10-20", meal: "lunch" })}>

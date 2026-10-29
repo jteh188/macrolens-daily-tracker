@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { asFood } from "@/test/entries";
 import { liveQuery } from "dexie";
 import { DEFAULT_GOALS } from "@/data/fixtures";
 import { entryNutrients, roundNutrients } from "@/domain/nutrition";
@@ -93,9 +94,9 @@ describe("B: snapshot persistence", () => {
     const snap = await again.repo.readSnapshot();
     expect(snap.entries).toHaveLength(1);
     const first = snap.entries[0]!;
-    expect(first.grams).toBe(150);
-    expect(first.food.per100g).toEqual({ kcal: 380, protein: 13, carbs: 60, fat: 7 });
-    expect(first.food.name).toBe("Test bar");
+    expect(asFood(first).grams).toBe(150);
+    expect(asFood(first).food.per100g).toEqual({ kcal: 380, protein: 13, carbs: 60, fat: 7 });
+    expect(asFood(first).food.name).toBe("Test bar");
     expect(roundNutrients(entryNutrients(first))).toEqual({
       kcal: 570,
       protein: 19.5,
@@ -119,8 +120,8 @@ describe("C: identity", () => {
     await repo.addEntry(entry({ food: mk(100) }));
     await repo.addEntry(entry({ food: mk(200) }));
     const snap = await repo.readSnapshot();
-    expect(snap.entries.map((e) => e.food.per100g.kcal).sort()).toEqual([100, 200]);
-    expect(new Set(snap.entries.map((e) => e.food.id)).size).toBe(2);
+    expect(snap.entries.map((e) => asFood(e).food.per100g.kcal).sort()).toEqual([100, 200]);
+    expect(new Set(snap.entries.map((e) => asFood(e).food.id)).size).toBe(2);
     expect(new Set(snap.entries.map((e) => e.id)).size).toBe(2);
   });
   it("double-submit of one pending operation yields exactly one entry; id reuse with different data is rejected", async () => {
