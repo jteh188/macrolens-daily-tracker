@@ -61,8 +61,12 @@ function signatureValid(signature: unknown): boolean {
     return (
       !!r &&
       r.kind === "recipe-log" &&
-      (r.source === "personal" || r.source === "example") &&
-      typeof r.recipeId === "string" &&
+      (r.source === "personal"
+        ? isUuid(r.recipeId) && Number.isSafeInteger(r.revision) && Number(r.revision) >= 1
+        : r.source === "example" &&
+          typeof r.recipeId === "string" &&
+          r.recipeId.length > 0 &&
+          r.revision === null) &&
       isValidDateKey(r.date) &&
       isMeal(r.meal) &&
       typeof r.servings === "number" &&
@@ -143,7 +147,11 @@ export function createRecipeLogRepository(
         if (!r) return Promise.reject(new RecipeMissingError("Example recipe not found."));
         example = snapshotFromExample(r);
       } else if (input.source === "personal") {
-        if (!isUuid(input.recipeId) || !Number.isSafeInteger(input.expectedRevision))
+        if (
+          !isUuid(input.recipeId) ||
+          !Number.isSafeInteger(input.expectedRevision) ||
+          input.expectedRevision < 1
+        )
           return Promise.reject(new ValidationError("Recipe identity or revision is invalid."));
         revision = input.expectedRevision;
       } else return Promise.reject(new ValidationError("Recipe source invalid."));

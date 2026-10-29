@@ -35,7 +35,14 @@ describe("editing a recipe diary entry", () => {
     const repo = createGuestRepository(db);
     await repo.initializeGuest();
     const op = { id: crypto.randomUUID(), issuedAt: Date.now() };
-    await repo.logRecipe({ source: "example", recipeId: RECIPES[0]!.id, operation: op, date: "2026-10-29", meal: "lunch", servings: 1.5 });
+    await repo.logRecipe({
+      source: "example",
+      recipeId: RECIPES[0]!.id,
+      operation: op,
+      date: "2026-10-29",
+      meal: "lunch",
+      servings: 1.5,
+    });
     const before = (await db.diaryEntries.get(op.id)) as RecipeEntryRecord;
     render(
       <GuestStoreProvider createDb={() => db}>

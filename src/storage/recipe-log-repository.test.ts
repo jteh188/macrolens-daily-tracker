@@ -7,6 +7,8 @@ import type { LogRecipeInput } from "./recipe-log-repository";
 import type { Food, RecipeContent } from "@/domain/types";
 import { entryNutrients, totalForEntries } from "@/domain/nutrition";
 import { RECIPES } from "@/data/fixtures";
+import { pickFood } from "@/domain/food";
+import { normalizeRecipe } from "@/domain/recipes";
 
 const dbs: MacroLensDB[] = [];
 afterEach(async () => {
@@ -201,6 +203,51 @@ describe("recipe diary logging", () => {
     expect(await s.db.diaryEntries.count()).toBe(1);
   });
 
+  it("bounds log receipts and rejects evicted retries without resurrecting entries", async () => {
+    const h = harness();
+    const s = await withRecipe(h);
+    const recipeBook = await s.db.meta.get("recipe-receipts");
+    const first = s.log();
+    await s.repo.logRecipe(first);
+    await s.repo.removeEntry(first.operation.id);
+    for (let i = 0; i < 64; i++) await s.repo.logRecipe(s.log());
+    const book = await s.db.meta.get("recipe-log-receipts");
+    if (book?.key !== "recipe-log-receipts") throw new Error("Missing log receipts");
+    expect(book.receipts).toHaveLength(64);
+    expect(book.expiredThrough).toBeGreaterThanOrEqual(first.operation.issuedAt);
+    await expect(s.repo.logRecipe(first)).rejects.toMatchObject({ name: "ValidationError" });
+    expect(await s.db.diaryEntries.get(first.operation.id)).toBeUndefined();
+    expect(await s.db.diaryEntries.count()).toBe(64);
+    expect(await s.db.meta.get("recipe-receipts")).toEqual(recipeBook);
+  });
+
+  it("rejects malformed receipt source identities and revisions without altering diary history", async () => {
+    const h = harness();
+    const s = await withRecipe(h);
+    await s.repo.logRecipe(s.log());
+    const book = await s.db.meta.get("recipe-log-receipts");
+    if (book?.key !== "recipe-log-receipts") throw new Error("Missing log receipts");
+    const before = await s.db.diaryEntries.toArray();
+    const original = book.receipts[0]!;
+    for (const patch of [
+      { revision: 0 },
+      { revision: -1 },
+      { revision: 1.5 },
+      { recipeId: "not-a-personal-uuid" },
+      { source: "example", revision: 1 },
+      { source: "example", recipeId: "", revision: null },
+    ]) {
+      const malformed = structuredClone(book);
+      malformed.receipts[0]!.signature = JSON.stringify({
+        ...JSON.parse(original.signature),
+        ...patch,
+      });
+      await s.db.meta.put(malformed);
+      await expect(s.repo.readSnapshot()).rejects.toMatchObject({ name: "IntegrityError" });
+      expect(await s.db.diaryEntries.toArray()).toEqual(before);
+    }
+  });
+
   it("two clients logging concurrently both survive", async () => {
     const h = harness();
     const a = await withRecipe(h);
@@ -353,6 +400,8 @@ describe("schema version 5", () => {
       savedUsdaFoods: "id",
     });
     const usda = egg();
+    const recipeId = crypto.randomUUID();
+    const recipe = normalizeRecipe(content()).value!;
     const records = {
       diaryEntries: [
         {
@@ -373,7 +422,36 @@ describe("schema version 5", () => {
       ],
       customFoods: [{ ...oats(), isCustom: true, createdAt: 7 }],
       savedUsdaFoods: [{ ...usda, createdAt: 8 }],
-      meta: [{ key: "initialization", seedVersion: 1, initializedAt: 4 }],
+      recipes: [{ ...recipe, id: recipeId, revision: 1, createdAt: 9, updatedAt: 9 }],
+      meta: [
+        { key: "initialization", seedVersion: 1, initializedAt: 4 },
+        {
+          key: "recipe-receipts",
+          expiredThrough: 0,
+          receipts: [
+            {
+              operation: { id: crypto.randomUUID(), issuedAt: 9 },
+              signature: JSON.stringify({
+                kind: "save",
+                id: recipeId,
+                revision: null,
+                content: recipe,
+              }),
+            },
+          ],
+        },
+        {
+          key: "saved-food-receipts",
+          expiredThrough: 0,
+          receipts: [
+            {
+              operation: { id: crypto.randomUUID(), issuedAt: 8 },
+              signature: JSON.stringify({ kind: "save", food: pickFood(usda) }),
+              result: "saved",
+            },
+          ],
+        },
+      ],
     };
     for (const [t, rows] of Object.entries(records)) await old.table(t).bulkAdd(rows);
     const dump = async (d: Dexie) =>
@@ -390,7 +468,7 @@ describe("schema version 5", () => {
     expect(await dump(db)).toEqual(before);
     const snap = await repo.readSnapshot();
     expect(snap.entries[0]).not.toHaveProperty("kind");
-    expect(snap.recipes).toEqual([]);
+    expect(snap.recipes).toEqual(records.recipes);
   });
 
   it("malformed recipe entries raise an integrity error without deleting anything", async () => {

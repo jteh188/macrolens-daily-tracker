@@ -4,7 +4,10 @@
 - [x] Add to diary on personal and example recipes; servings/meal/date; conflict/missing reload.
 - [x] Version 5 storage, bounded log receipts, clear extension, servings-only recipe entry edits.
 - [x] Tests, docs, lint/types; localhost desktop/mobile flows.
-- [ ] Production build + bundle security scan, hosted signed-in checks (coordinator).
+- [x] Independent production build, explicit TypeScript, clean ESLint, and 240 passing tests with zero skips (including production bundle security scan).
+- [x] Hosted desktop: personal logging, source-change conflict/reload, immutable history after source edit/deletion, serving/date/meal edits, concurrent diary edit protection, and mixed Home/Diary totals. Hosted 390px: example fractional logging/edit/reload/removal, no horizontal overflow in stable sheet/diary. Disposable data removed individually.
+- [x] Strengthened receipt identity/revision validation; covered eviction without resurrection and populated v4 recipes/receipt books surviving migration byte-for-byte. Fixed formatting of a new edit test. Implementation baseline `9eab857c3b8b6da234ad512fb01d9ea01a885d27`; verification fix follows as a separate descriptive commit.
+- [x] Stop at M2.7. M2.8 measurement units/conversions remain deferred; project unpublished.
 
 # Milestone 2.6
 
