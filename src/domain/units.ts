@@ -142,7 +142,8 @@ export const UNIT_LABELS: Record<FoodUnit | RecipeUnit, string> = {
 export interface QuantityDraft<U extends string> {
   text: string;
   unit: U;
-  anchor: number | null;
+  /** Unrounded canonical amount and exact quantity in `unit`; null once the user types. */
+  anchor: { base: number; quantity: number } | null;
 }
 
 export const parseQuantity = (text: string): number | null => {
@@ -158,8 +159,9 @@ export function draftFromBase<U extends string>(
   measure?: Measure<U>,
 ): QuantityDraft<U> {
   if (measure && measure.unit === unit && approxEqual(conv.toBase(measure.quantity, unit), base))
-    return { text: fmtQuantity(measure.quantity), unit, anchor: base };
-  return { text: fmtQuantity(conv.fromBase(base, unit)), unit, anchor: base };
+    return { text: fmtQuantity(measure.quantity), unit, anchor: { base, quantity: measure.quantity } };
+  const quantity = conv.fromBase(base, unit);
+  return { text: fmtQuantity(quantity), unit, anchor: { base, quantity } };
 }
 
 export function typeQuantity<U extends string>(d: QuantityDraft<U>, text: string): QuantityDraft<U> {
@@ -176,7 +178,7 @@ export function switchUnit<U extends string>(
   if (base === null) return { text: d.text, unit, anchor: null };
   const q = conv.fromBase(base, unit);
   if (!Number.isFinite(q)) return { text: "", unit, anchor: null };
-  return { text: fmtQuantity(q), unit, anchor: base };
+  return { text: fmtQuantity(q), unit, anchor: { base, quantity: q } };
 }
 
 /** Resolves a draft into canonical base + exact measure, or null when invalid. */
@@ -185,10 +187,10 @@ export function resolveDraft<U extends string>(
   conv: Converter<U>,
 ): { base: number; measure: Measure<U> } | null {
   if (!(conv.units as readonly string[]).includes(d.unit)) return null;
-  if (d.anchor !== null && Number.isFinite(d.anchor) && d.anchor > 0) {
-    const quantity = conv.fromBase(d.anchor, d.unit);
-    if (Number.isFinite(quantity) && quantity > 0 && quantity <= MAX_QUANTITY)
-      return { base: d.anchor, measure: { quantity, unit: d.unit } };
+  if (d.anchor !== null) {
+    const { base, quantity } = d.anchor;
+    if (base > 0 && Number.isFinite(base) && quantity > 0 && quantity <= MAX_QUANTITY)
+      return { base, measure: { quantity, unit: d.unit } };
     return null;
   }
   const q = parseQuantity(d.text);
