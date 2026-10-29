@@ -4,8 +4,9 @@
 - [x] Reuse USDA search/details in recipes; add independent explicit library saving in both flows.
 - [x] Cover migrations, immutable snapshots, offline reuse, retries, rollback and UI draft retention.
 - [x] Update documentation; lint zero errors/warnings; automatic build/type signal reports build OK; localhost desktop/mobile live USDA save, direct-link/reload, recipe edits, offline recipe/diary reuse and disposable-data cleanup verified with zero page errors/overflow.
-- [ ] Coordinator production build, explicit TypeScript check, then full tests/security scan: this agent environment prohibits manual builds/typechecks and exposes neither `.output/public` nor `dist/client`. Full test run: 210 passed, 1 failed, zero skips; only the unchanged client security test fails because production assets are absent.
-- [ ] Coordinator signed-in hosted flow and GitHub sync verification: hosted navigation returns HTTP 200 but not the Recipes app; latest observed local SHA before final documentation save is `54be14785235d53dcc55e69f24317d2e8ea2aa50`. Platform saves use “Changes”; no history rewrite or publishing.
+- [x] Independent production verification (2026-10-29) at implementation SHA `ba978f3d57e5358e50fb966c10e3dd565efe844b`: production build passed, explicit TypeScript check passed, all 211 tests passed with zero skips (including the unchanged browser-bundle security scan), and ESLint had zero errors/warnings.
+- [x] Signed-in hosted desktop verification: live USDA recipe search/filter/detail; independent save and Already saved state; cancelled recipe draft makes no recipe while the library food survives reload; saved-food reuse in a new recipe and diary without another search; source deletion leaves both snapshots and totals unchanged after reload. Only disposable test food, diary entry and recipe were removed.
+- [x] Implementation downloaded from the connected GitHub main branch; verification documentation follows in a descriptive commit. App remains unpublished. Mobile/offline browser checks were performed by Lovable locally; hosted checks above were desktop/online. Production build retains framework deprecation/configuration and bundle-size notices, separate from the clean lint result.
 
 ## Milestone 2.5 verification
 
