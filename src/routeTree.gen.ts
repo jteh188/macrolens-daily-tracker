@@ -14,6 +14,7 @@ import { Route as DiaryRouteImport } from './routes/diary'
 import { Route as RecipesRouteImport } from './routes/recipes'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as RecipesRecipeIdRouteImport } from './routes/recipes_.$recipeId'
+import { Route as RecipesPersonalRecipeIdRouteImport } from './routes/recipes_.personal.$recipeId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -40,6 +41,11 @@ const RecipesRecipeIdRoute = RecipesRecipeIdRouteImport.update({
   path: '/recipes/$recipeId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RecipesPersonalRecipeIdRoute = RecipesPersonalRecipeIdRouteImport.update({
+  id: '/recipes_/personal/$recipeId',
+  path: '/recipes/personal/$recipeId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -47,6 +53,7 @@ export interface FileRoutesByFullPath {
   '/recipes': typeof RecipesRoute
   '/settings': typeof SettingsRoute
   '/recipes/$recipeId': typeof RecipesRecipeIdRoute
+  '/recipes/personal/$recipeId': typeof RecipesPersonalRecipeIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -54,6 +61,7 @@ export interface FileRoutesByTo {
   '/recipes': typeof RecipesRoute
   '/settings': typeof SettingsRoute
   '/recipes/$recipeId': typeof RecipesRecipeIdRoute
+  '/recipes/personal/$recipeId': typeof RecipesPersonalRecipeIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -62,12 +70,25 @@ export interface FileRoutesById {
   '/recipes': typeof RecipesRoute
   '/settings': typeof SettingsRoute
   '/recipes_/$recipeId': typeof RecipesRecipeIdRoute
+  '/recipes_/personal/$recipeId': typeof RecipesPersonalRecipeIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/diary' | '/recipes' | '/settings' | '/recipes/$recipeId'
+  fullPaths:
+    | '/'
+    | '/diary'
+    | '/recipes'
+    | '/settings'
+    | '/recipes/$recipeId'
+    | '/recipes/personal/$recipeId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/diary' | '/recipes' | '/settings' | '/recipes/$recipeId'
+  to:
+    | '/'
+    | '/diary'
+    | '/recipes'
+    | '/settings'
+    | '/recipes/$recipeId'
+    | '/recipes/personal/$recipeId'
   id:
     | '__root__'
     | '/'
@@ -75,6 +96,7 @@ export interface FileRouteTypes {
     | '/recipes'
     | '/settings'
     | '/recipes_/$recipeId'
+    | '/recipes_/personal/$recipeId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -83,6 +105,7 @@ export interface RootRouteChildren {
   RecipesRoute: typeof RecipesRoute
   SettingsRoute: typeof SettingsRoute
   RecipesRecipeIdRoute: typeof RecipesRecipeIdRoute
+  RecipesPersonalRecipeIdRoute: typeof RecipesPersonalRecipeIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -122,6 +145,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RecipesRecipeIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/recipes_/personal/$recipeId': {
+      id: '/recipes_/personal/$recipeId'
+      path: '/recipes/personal/$recipeId'
+      fullPath: '/recipes/personal/$recipeId'
+      preLoaderRoute: typeof RecipesPersonalRecipeIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -131,6 +161,7 @@ const rootRouteChildren: RootRouteChildren = {
   RecipesRoute: RecipesRoute,
   SettingsRoute: SettingsRoute,
   RecipesRecipeIdRoute: RecipesRecipeIdRoute,
+  RecipesPersonalRecipeIdRoute: RecipesPersonalRecipeIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -15,7 +15,11 @@
 
 - Format: `<type>(<area>): <specific user-visible change>`, e.g. `feat(diary): edit saved portions, meals, and dates`, `fix(diary): reject edits after another tab changes an entry`, `test(diary): cover edit persistence and transaction failures`. Substantial commits get a body explaining why, the final behavior/design, and the checks actually run. Never use vague subjects like "Changes", "Update code" or "Fix issues". Never amend/rebase/squash/force-push published history to rename commits, and no empty commits just for history.
 
-## Architecture rules (active: Milestone 2.4)
+## Architecture rules (active: Milestone 2.5)
+
+- Personal recipes use `src/domain/recipes.ts` normalization and existing pure nutrient math; full ingredient snapshots use the shared `src/domain/food.ts` validator/copier so diary and recipe provenance stay consistent.
+- `src/storage/recipe-repository.ts` runs revision-checked recipe saves/deletes through the guest repository serial queue, with recipe and retry receipt writes in one transaction; bounded receipts in the existing meta store plus an expiry watermark reject evicted operations rather than replaying them, including after clear.
+- Personal recipe detail reads only provider live-query data after storage becomes ready; no browser storage in route loaders, SSR or module scope. Editors retain component-local drafts and expected revisions across live updates.
 
 - USDA FoodData Central is the only external integration: `src/lib/usda.functions.ts` server functions → `src/lib/usda.server.ts` gateway (fixed search/detail endpoints, key in `X-Api-Key` header from `process.env` inside handlers, timeout, size caps, throttle, 429 cooldown, no retries, typed failures never thrown/logged, each carrying a fixed allowlisted diagnostic code + optional numeric HTTP status that the UI shows as a support reference after re-validating it client-side) → pure mapping in `src/domain/usda.ts` (nutrient ids, documented precedence). Requests only on explicit user action; only search terms/ids leave the browser, because diary data is local-only and the key must never reach clients.
 - USDA foods are logged as local snapshots with optional `Food.source` provenance (`id usda:<fdcId>`) copied by `pickFood`; history is never refreshed from USDA and USDA foods aren't saved to My foods.

@@ -16,6 +16,8 @@ export const Route = createFileRoute("/recipes_/$recipeId")({
     return {
       meta: [
         { title: t },
+        { property: "og:type", content: "website" },
+        { name: "twitter:card", content: "summary_large_image" },
         { name: "description", content: d },
         { property: "og:title", content: t },
         { property: "og:description", content: d },

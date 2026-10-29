@@ -81,6 +81,7 @@ describe("updateEntry", () => {
       "customFoods",
       "diaryEntries",
       "meta",
+      "recipes",
       "settings",
     ]);
   });
