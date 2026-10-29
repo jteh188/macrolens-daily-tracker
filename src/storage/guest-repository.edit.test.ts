@@ -82,6 +82,7 @@ describe("updateEntry", () => {
       "diaryEntries",
       "meta",
       "recipes",
+      "savedUsdaFoods",
       "settings",
     ]);
   });

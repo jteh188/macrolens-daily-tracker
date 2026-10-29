@@ -7,7 +7,7 @@ import { USDA_DATA_TYPES } from "@/domain/types";
 import { USDA_QUERY_MAX, usdaRecordUrl, type UsdaTypeFilter } from "@/domain/usda";
 import type { UsdaSearchController } from "./use-usda-search";
 
-export function UsdaAttribution({ fdcId }: { fdcId?: number }) {
+export function UsdaAttribution({ fdcId }: { fdcId?: number | undefined }) {
   return (
     <p className="text-xs text-muted-foreground" data-testid="usda-attribution">
       Data: U.S. Department of Agriculture, Agricultural Research Service.{" "}
@@ -54,19 +54,22 @@ function Problem({
 export function UsdaSearchPanel({
   ctl,
   onManual,
+  embedded = false,
 }: {
   ctl: UsdaSearchController;
   onManual: () => void;
+  embedded?: boolean;
 }) {
   const id = useId();
   const s = ctl.search;
   return (
     <div className="space-y-4">
-      <form
+      <div
         role="search"
         aria-label="USDA food search"
         className="space-y-3"
-        onSubmit={(e) => {
+        onKeyDown={(e) => {
+          if (e.key !== "Enter" || !(e.target instanceof HTMLInputElement)) return;
           e.preventDefault();
           void ctl.submit();
         }}
@@ -111,11 +114,11 @@ export function UsdaSearchPanel({
               ))}
             </select>
           </div>
-          <Button type="submit">
+          <Button type="button" onClick={() => void ctl.submit()}>
             <Search /> Search
           </Button>
         </div>
-      </form>
+      </div>
 
       {s.status === "idle" && (
         <p className="text-sm text-muted-foreground">
@@ -131,12 +134,17 @@ export function UsdaSearchPanel({
       {s.status === "error" && (
         <Problem message={s.message} reference={s.reference}>
           {s.kind !== "missing-key" && s.kind !== "key-rejected" && (
-            <Button size="sm" variant="secondary" onClick={() => ctl.goToPage(s.page)}>
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={() => ctl.goToPage(s.page)}
+            >
               Try again
             </Button>
           )}
-          <Button size="sm" variant="secondary" onClick={onManual}>
-            <PencilLine /> Enter manually
+          <Button type="button" size="sm" variant="secondary" onClick={onManual}>
+            <PencilLine /> {embedded ? "My foods" : "Enter manually"}
           </Button>
         </Problem>
       )}
@@ -147,8 +155,8 @@ export function UsdaSearchPanel({
         >
           <p className="font-semibold">No USDA foods match “{s.query}”</p>
           <p className="mt-1 text-sm text-muted-foreground">Try other words or add it manually.</p>
-          <Button className="mt-4" size="sm" onClick={onManual}>
-            Add manually
+          <Button type="button" className="mt-4" size="sm" onClick={onManual}>
+            {embedded ? "My foods" : "Add manually"}
           </Button>
         </div>
       )}
@@ -160,22 +168,24 @@ export function UsdaSearchPanel({
           >
             {s.items.map((f) => (
               <li key={f.fdcId}>
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
                   onClick={() => void ctl.openDetail(f)}
-                  className="w-full px-4 py-3 text-left transition-colors hover:bg-secondary focus-visible:bg-secondary"
+                  className="block h-auto w-full whitespace-normal px-4 py-3 text-left"
                 >
                   <span className="block font-semibold">{f.description}</span>
                   <span className="block text-[11px] text-muted-foreground">
                     {f.brand ? `${f.brand} · ` : ""}
                     {f.dataType}
                   </span>
-                </button>
+                </Button>
               </li>
             ))}
           </ul>
           <nav aria-label="USDA result pages" className="flex items-center justify-between gap-2">
             <Button
+              type="button"
               size="sm"
               variant="secondary"
               disabled={s.page <= 1}
@@ -187,6 +197,7 @@ export function UsdaSearchPanel({
               Page {s.page} of {s.totalPages}
             </span>
             <Button
+              type="button"
               size="sm"
               variant="secondary"
               disabled={s.page >= s.totalPages}
@@ -225,10 +236,15 @@ export function UsdaDetailStatus({
       )}
       {d.status === "error" && (
         <Problem message={d.message} reference={d.reference}>
-          <Button size="sm" variant="secondary" onClick={() => void ctl.openDetail(d.item)}>
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            onClick={() => void ctl.openDetail(d.item)}
+          >
             Try again
           </Button>
-          <Button size="sm" variant="secondary" onClick={onManual}>
+          <Button type="button" size="sm" variant="secondary" onClick={onManual}>
             <PencilLine /> Enter manually
           </Button>
         </Problem>
@@ -240,7 +256,7 @@ export function UsdaDetailStatus({
               <li key={p}>{p}</li>
             ))}
           </ul>
-          <Button size="sm" onClick={onManual}>
+          <Button type="button" size="sm" onClick={onManual}>
             <PencilLine /> Enter manually instead
           </Button>
         </Problem>

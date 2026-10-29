@@ -217,6 +217,7 @@ describe("E: atomic failures", () => {
       goals: DEFAULT_GOALS,
       customFoods: [],
       recipes: [],
+      savedUsdaFoods: [],
     });
     expect(await db.meta.get("initialization")).toEqual(marker);
   });
@@ -352,7 +353,7 @@ describe("I: failures and integrity", () => {
     db.on("versionchange", onChange);
     const Dexie = (await import("dexie")).default;
     const newer = new Dexie(s.name);
-    newer.version(4).stores({
+    newer.version(5).stores({
       diaryEntries: "id, date, [date+meal]",
       settings: "id",
       meta: "key",

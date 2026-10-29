@@ -3,7 +3,12 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { DEFAULT_GOALS } from "@/data/fixtures";
 import { systemClock, type Clock } from "@/domain/dates";
 import type { Goals, SavedRecipeRecord } from "@/domain/types";
-import { MacroLensDB, type CustomFoodRecord, type DiaryEntryRecord } from "@/storage/db";
+import {
+  MacroLensDB,
+  type CustomFoodRecord,
+  type DiaryEntryRecord,
+  type SavedUsdaFoodRecord,
+} from "@/storage/db";
 import {
   createGuestRepository,
   describeStorageError,
@@ -26,6 +31,7 @@ type Live =
       goals: Goals;
       customFoods: CustomFoodRecord[];
       recipes: SavedRecipeRecord[];
+      savedUsdaFoods: SavedUsdaFoodRecord[];
     }
   | { ok: false; error: GuestError };
 
@@ -114,6 +120,7 @@ export function GuestStoreProvider({
         goals: s.goals,
         customFoods: s.customFoods,
         recipes: s.recipes,
+        savedUsdaFoods: s.savedUsdaFoods,
       };
     } catch (e) {
       return { ok: false, error: describeStorageError(e) };
@@ -139,6 +146,9 @@ export function GuestStoreProvider({
       goals: live && live.ok ? live.goals : DEFAULT_GOALS,
       customFoods: live && live.ok ? live.customFoods : [],
       recipes: live && live.ok ? live.recipes : [],
+      savedUsdaFoods: live && live.ok ? live.savedUsdaFoods : [],
+      saveUsdaFood: (input) => guard((r) => r.saveUsdaFood(input)),
+      deleteUsdaFood: (input) => guard((r) => r.deleteUsdaFood(input)),
       saveRecipe: (input) => guard((r) => r.saveRecipe(input)),
       deleteRecipe: (input) => guard((r) => r.deleteRecipe(input)),
       today,

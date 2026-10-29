@@ -33,6 +33,9 @@ import { useGuest } from "@/state/guest-context";
 import { GuestGate } from "./GuestGate";
 import { NutrientGrid } from "./MacroBits";
 import { draftContent, recipeDraft, type RecipeDraft } from "./recipe-draft";
+import { useUsdaSearch } from "./use-usda-search";
+import { RecipeUsdaPicker } from "./RecipeUsdaPicker";
+import { UsdaAttribution } from "./UsdaSearch";
 
 export function RecipeEditor({
   initial,
@@ -56,6 +59,7 @@ export function RecipeEditor({
   const operation = useRef<RecipeOperation | null>(null);
   const [tab, setTab] = useState("examples");
   const [query, setQuery] = useState("");
+  const usda = useUsdaSearch();
   const dirty = JSON.stringify(draft) !== JSON.stringify(baseline);
   const live =
     expected && guest.status === "ready"
@@ -84,11 +88,11 @@ export function RecipeEditor({
     operation.current = null;
     setError(null);
   };
-  const add = (food: Food) =>
+  const add = (food: Food, grams = food.defaultServingGrams) =>
     edit({
       ingredients: [
         ...draft.ingredients,
-        { id: crypto.randomUUID(), food: pickFood(food), grams: String(food.defaultServingGrams) },
+        { id: crypto.randomUUID(), food: pickFood(food), grams: String(grams) },
       ],
     });
   const save = async () => {
@@ -115,9 +119,14 @@ export function RecipeEditor({
       setPending(false);
     }
   };
-  const foods = (tab === "examples" ? FOODS : guest.customFoods).filter((f) =>
-    f.name.toLowerCase().includes(query.trim().toLowerCase()),
-  );
+  const foods = (
+    tab === "examples"
+      ? FOODS
+      : [...guest.customFoods, ...guest.savedUsdaFoods].sort(
+          (a, b) =>
+            a.name.toLowerCase().localeCompare(b.name.toLowerCase()) || a.id.localeCompare(b.id),
+        )
+  ).filter((f) => f.name.toLowerCase().includes(query.trim().toLowerCase()));
   return (
     <>
       <Sheet open onOpenChange={(open) => !open && close()}>
@@ -252,50 +261,77 @@ export function RecipeEditor({
                     </Button>
                   </div>
                 ))}
-                <Tabs value={tab} onValueChange={setTab}>
-                  <TabsList>
+                <Tabs
+                  value={tab}
+                  onValueChange={(value) => {
+                    usda.reset();
+                    setTab(value);
+                  }}
+                >
+                  <TabsList className="grid w-full grid-cols-3">
                     <TabsTrigger value="examples">Example foods</TabsTrigger>
                     <TabsTrigger value="mine">My foods</TabsTrigger>
+                    <TabsTrigger value="usda">USDA</TabsTrigger>
                   </TabsList>
                 </Tabs>
-                <Label htmlFor="ingredient-search" className="sr-only">
-                  Search ingredients
-                </Label>
-                <Input
-                  id="ingredient-search"
-                  placeholder="Search ingredients"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                />
-                <ul className="max-h-48 overflow-y-auto divide-y divide-border">
-                  {foods.map((food) => (
-                    <li key={food.id}>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        className="h-auto w-full justify-start whitespace-normal py-2 text-left"
-                        disabled={draft.ingredients.length >= 100}
-                        onClick={() => add(food)}
-                      >
-                        <Plus className="shrink-0" />
-                        <span>
-                          {food.name}
-                          {food.brand && (
-                            <span className="block text-xs text-muted-foreground">
-                              {food.brand}
+                {tab === "usda" ? (
+                  <RecipeUsdaPicker
+                    ctl={usda}
+                    onAdd={add}
+                    onLocal={() => {
+                      usda.reset();
+                      setTab("mine");
+                    }}
+                    disabled={draft.ingredients.length >= 100}
+                  />
+                ) : (
+                  <>
+                    <Label htmlFor="ingredient-search" className="sr-only">
+                      Search ingredients
+                    </Label>
+                    <Input
+                      id="ingredient-search"
+                      placeholder="Search ingredients"
+                      value={query}
+                      onChange={(e) => setQuery(e.target.value)}
+                    />
+                    <ul className="max-h-48 overflow-y-auto divide-y divide-border">
+                      {foods.map((food) => (
+                        <li key={food.id}>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            className="h-auto w-full justify-start whitespace-normal py-2 text-left"
+                            disabled={draft.ingredients.length >= 100}
+                            onClick={() => add(food)}
+                          >
+                            <Plus className="shrink-0" />
+                            <span>
+                              {food.name}
+                              {food.source && (
+                                <span className="block text-xs text-muted-foreground">
+                                  USDA · {food.source.dataType}
+                                </span>
+                              )}
+                              {food.brand && (
+                                <span className="block text-xs text-muted-foreground">
+                                  {food.brand}
+                                </span>
+                              )}
                             </span>
-                          )}
-                        </span>
-                      </Button>
-                    </li>
-                  ))}
-                </ul>
-                {!foods.length && (
-                  <p className="text-sm text-muted-foreground">
-                    {tab === "mine" && !guest.customFoods.length
-                      ? "No saved foods."
-                      : "No matching foods."}
-                  </p>
+                          </Button>
+                          {food.source && <UsdaAttribution fdcId={food.source.fdcId} />}
+                        </li>
+                      ))}
+                    </ul>
+                    {!foods.length && (
+                      <p className="text-sm text-muted-foreground">
+                        {tab === "mine" && !guest.customFoods.length && !guest.savedUsdaFoods.length
+                          ? "No saved foods."
+                          : "No matching foods."}
+                      </p>
+                    )}
+                  </>
                 )}
               </section>
               <section className="space-y-3" aria-label="Instructions">

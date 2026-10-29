@@ -31,11 +31,14 @@ import { describeStorageError } from "@/storage/guest-repository";
 import { validateManual, type ManualForm } from "./manual-validation";
 import { GUEST_STORAGE_COPY, MacroInline, NutrientGrid } from "./MacroBits";
 import { UsdaAttribution, UsdaDetailStatus, UsdaSearchPanel } from "./UsdaSearch";
+import { SaveUsdaFood } from "./SaveUsdaFood";
+import type { RecipeOperation } from "@/storage/db";
 import { useUsdaSearch, type UsdaSearchController } from "./use-usda-search";
 
 export function AddFoodSheet() {
   const { sheet, setSheetOpen, setSheetMode, today } = useGuest();
   const [selected, setSelected] = useState<Food | null>(null);
+  const [selectedLibrary, setSelectedLibrary] = useState<"manual" | "usda" | undefined>();
   const [tab, setTab] = useState<FoodTab>("examples");
   const usda = useUsdaSearch();
   const { reset: resetUsda } = usda;
@@ -43,6 +46,7 @@ export function AddFoodSheet() {
   useEffect(() => {
     if (!sheet.open) {
       setSelected(null);
+      setSelectedLibrary(undefined);
       setTab("examples");
       resetUsda();
     }
@@ -90,7 +94,15 @@ export function AddFoodSheet() {
           {sheet.mode === "manual" && <ManualEntry onBack={() => setSheetMode("search")} />}
           {sheet.mode === "search" &&
             (selected ? (
-              <FoodDetail food={selected} onBack={() => setSelected(null)} />
+              <FoodDetail
+                key={selected.id}
+                food={selected}
+                library={selectedLibrary}
+                onBack={() => {
+                  setSelected(null);
+                  setSelectedLibrary(undefined);
+                }}
+              />
             ) : usdaFood ? (
               <FoodDetail key={usdaFood.id} food={usdaFood} onBack={usda.closeDetail} />
             ) : usdaBusy ? (
@@ -98,9 +110,15 @@ export function AddFoodSheet() {
             ) : (
               <FoodSearch
                 tab={tab}
-                setTab={setTab}
+                setTab={(value) => {
+                  usda.reset();
+                  setTab(value);
+                }}
                 usda={usda}
-                onPick={setSelected}
+                onPick={(food, library) => {
+                  setSelected(food);
+                  setSelectedLibrary(library);
+                }}
                 onManual={() => setSheetMode("manual")}
                 onScan={() => setSheetMode("scan")}
               />
@@ -124,11 +142,19 @@ function FoodSearch({
   tab: FoodTab;
   setTab: (t: FoodTab) => void;
   usda: UsdaSearchController;
-  onPick: (f: Food) => void;
+  onPick: (f: Food, library?: "manual" | "usda") => void;
   onManual: () => void;
   onScan: () => void;
 }) {
-  const { customFoods, status, error, retry } = useGuest();
+  const { customFoods: manualFoods, savedUsdaFoods, status, error, retry } = useGuest();
+  const customFoods = useMemo(
+    () =>
+      [...manualFoods, ...savedUsdaFoods].sort(
+        (a, b) =>
+          a.name.toLowerCase().localeCompare(b.name.toLowerCase()) || a.id.localeCompare(b.id),
+      ),
+    [manualFoods, savedUsdaFoods],
+  );
   const [q, setQ] = useState("");
   const t = q.trim().toLowerCase();
   const examples = useMemo(
@@ -221,9 +247,14 @@ function FoodSearch({
               {mine.map((f) => (
                 <li key={f.id} className="flex items-stretch">
                   <div className="min-w-0 flex-1">
-                    <FoodRow food={f} onPick={onPick} serving />
+                    <FoodRow
+                      food={f}
+                      onPick={(food) => onPick(food, food.source ? "usda" : "manual")}
+                      serving
+                    />
                   </div>
                   <DeleteSavedFood food={f} />
+                  {f.source && <span className="sr-only">USDA record {f.source.fdcId}</span>}
                 </li>
               ))}
             </ul>
@@ -239,9 +270,7 @@ function EmptyFoods({ q, onManual, mine }: { q: string; onManual: () => void; mi
     <div className="rounded-2xl border border-dashed border-border p-6 text-center" role="status">
       <p className="font-semibold">{mine ? "No saved foods yet" : `No foods match “${q}”`}</p>
       <p className="mt-1 text-sm text-muted-foreground">
-        {mine
-          ? "Tick “Save to My foods for reuse” in manual entry to keep a food here."
-          : "Try another term or add it manually."}
+        {mine ? "No manual or USDA foods saved." : "Try another term or add it manually."}
       </p>
       <Button className="mt-4" size="sm" onClick={onManual}>
         Add manually
@@ -260,10 +289,11 @@ function FoodRow({
   serving?: boolean;
 }) {
   return (
-    <button
+    <Button
       type="button"
+      variant="ghost"
       onClick={() => onPick(f)}
-      className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-secondary focus-visible:bg-secondary"
+      className="flex h-auto w-full items-center justify-between gap-3 whitespace-normal px-4 py-3 text-left transition-colors hover:bg-secondary focus-visible:bg-secondary"
     >
       <span className="min-w-0">
         <span className="block truncate font-semibold">{f.name}</span>
@@ -272,31 +302,47 @@ function FoodRow({
             Default serving {fmtG(f.defaultServingGrams)}
           </span>
         )}
+        {f.source && (
+          <span className="block text-xs text-muted-foreground">
+            USDA · {f.source.dataType} · record {f.source.fdcId}
+          </span>
+        )}
         <MacroInline n={f.per100g} />
       </span>
       <span className="tabular shrink-0 text-right text-sm">
         <span className="font-bold">{fmtKcal(f.per100g.kcal)}</span>
         <span className="block text-[11px] text-muted-foreground">kcal/100g</span>
       </span>
-    </button>
+    </Button>
   );
 }
 
 function DeleteSavedFood({ food }: { food: Food }) {
-  const { removeCustomFood, status } = useGuest();
+  const { removeCustomFood, deleteUsdaFood, status } = useGuest();
+  const operation = useRef<RecipeOperation | null>(null);
+  const inFlight = useRef(false);
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const run = async () => {
+    if (inFlight.current || status !== "ready") return;
+    inFlight.current = true;
     setPending(true);
     setError(null);
     try {
-      await removeCustomFood(food.id);
+      if (food.source)
+        await deleteUsdaFood({
+          id: food.id,
+          operation: (operation.current ??= { id: crypto.randomUUID(), issuedAt: Date.now() }),
+        });
+      else await removeCustomFood(food.id);
+      operation.current = null;
       toast.success(`Deleted ${food.name} from My foods`);
       setOpen(false);
     } catch (e) {
       setError(`Couldn't delete this saved food. ${describeStorageError(e).message}`);
     } finally {
+      inFlight.current = false;
       setPending(false);
     }
   };
@@ -319,8 +365,8 @@ function DeleteSavedFood({ food }: { food: Food }) {
         <AlertDialogHeader>
           <AlertDialogTitle>Delete saved food?</AlertDialogTitle>
           <AlertDialogDescription>
-            “{food.name}” will be removed from My foods. Diary entries already logged with it stay
-            unchanged.
+            “{food.name}” will be removed from My foods. Diary entries and recipe ingredients
+            already saved with it stay unchanged.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <SubmitError error={error} />
@@ -426,17 +472,30 @@ function SubmitError({ error }: { error: string | null }) {
   ) : null;
 }
 
-function FoodDetail({ food, onBack }: { food: Food; onBack: () => void }) {
-  const { sheet, setSheetOpen, addEntry, logSavedFood, customFoods } = useGuest();
-  const saved = food.isCustom === true;
+function FoodDetail({
+  food,
+  onBack,
+  library,
+}: {
+  food: Food;
+  onBack: () => void;
+  library?: "manual" | "usda" | undefined;
+}) {
+  const { sheet, setSheetOpen, addEntry, logSavedFood, customFoods, savedUsdaFoods } = useGuest();
+  const saved = library !== undefined;
   // A saved food deleted in this or another tab must not be logged.
-  const deleted = saved && !customFoods.some((f) => f.id === food.id);
+  const deleted =
+    saved && !(library === "usda" ? savedUsdaFoods : customFoods).some((f) => f.id === food.id);
   const { submit, pending, error, disabled, resetOp } = useSubmit();
   const [grams, setGrams] = useState(String(food.defaultServingGrams));
   const [meal, setMeal] = useState<Meal>(sheet.meal);
   const id = useId();
   const g = Number(grams);
-  const valid = grams.trim() !== "" && Number.isFinite(g) && g > 0;
+  const valid =
+    grams.trim() !== "" &&
+    Number.isFinite(g) &&
+    g > 0 &&
+    Object.values(scaleNutrients(food.per100g, g)).every(Number.isFinite);
   const preview = scaleNutrients(food.per100g, valid ? g : 0);
 
   return (
@@ -449,7 +508,14 @@ function FoodDetail({ food, onBack }: { food: Food; onBack: () => void }) {
         void submit(
           (id, date) =>
             saved
-              ? logSavedFood({ entryId: id, foodId: food.id, date, meal, grams: g })
+              ? logSavedFood({
+                  entryId: id,
+                  foodId: food.id,
+                  library: library ?? "manual",
+                  date,
+                  meal,
+                  grams: g,
+                })
               : addEntry({ id, date, meal, grams: g, food }),
           msg,
         );
@@ -506,6 +572,7 @@ function FoodDetail({ food, onBack }: { food: Food; onBack: () => void }) {
           <UsdaAttribution fdcId={food.source.fdcId} />
         </div>
       )}
+      {food.source && !saved && <SaveUsdaFood key={food.id} food={food} />}
       {deleted && (
         <p
           role="alert"

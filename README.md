@@ -1,9 +1,17 @@
 # MacroLens Daily Tracker
 
-## Current milestone: 2.5 — personal recipes
+## Current milestone: 2.6 — saved USDA foods and recipe ingredients
+
+- Recipe ingredients now include the existing USDA search, filters, pagination and safe failure references. Complete usable details are required; choose grams and preview nutrition before **Add ingredient**. Searching, selecting and adding only affect the draft, never the library or diary.
+- **Save to My foods** is an independent explicit action on complete USDA details in recipe and diary flows, with pending/saved/failure/Already saved states. It needs no completed recipe or diary entry and survives draft cancellation. An existing FDC ID keeps its first full snapshot and timestamp; later lookups never overwrite it. Different IDs and same-name manual foods remain independent.
+- My foods combines manual `customFoods` and USDA `savedUsdaFoods`, with USDA type/record attribution. Once loaded, both work offline for recipes and diary without another USDA request. Diary selection carries an explicit library identity and transactionally rereads the stored food; a deleted selection cannot be logged or recreated. Deleting library items never alters independent diary or recipe snapshots.
+- USDA save/delete receipts use a separate validated `saved-food-receipts` meta record: at most 64 canonical operation signatures/results within a 24-hour retry window plus a monotonic eviction watermark. Receipts and library mutations commit together. Identical retries return their original result without another mutation; differing operation reuse rejects. Retained retries after deletion do not resurrect or delete a newly saved item; evicted/expired/pre-clear operations reject. A fresh deliberate save after deletion is allowed. Recipe receipts remain separate.
+- **Clear guest data** atomically clears all prior collections plus saved USDA foods, restores default goals, advances the USDA receipt watermark and retains the initialization marker. No new services, secrets, dependencies, authentication, sync or publishing.
+
+## Previous milestone: 2.5 — personal recipes
 
 - Recipes opens **My recipes**, with case-insensitive name search and deterministic lowercase-name/id ordering. **Example recipes** remain bundled, read-only, with their existing detail links.
-- Create/edit personal recipes using **Example foods** or **My foods** only. Each selection copies the complete food, brand, nutrient values and optional provenance into an independent UUID ingredient row; deleting a source food never changes the saved recipe. No USDA ingredient search or recipe diary logging.
+- Create/edit personal recipes with independent UUID ingredient snapshots. Each selection copies the complete food, brand, nutrient values and optional provenance; deleting a source food never changes the saved recipe. USDA ingredients were added in 2.6; recipe diary logging remains excluded.
 - Names are trimmed, 1–120 characters; optional descriptions up to 1000; servings >0 and ≤100 (fractional allowed); preparation minutes integer 0–1440 (0 unspecified); 1–100 rows with grams >0 and ≤100000; optional instructions discard blank rows and allow at most 50 trimmed steps of ≤1000 characters. Zero nutrients are valid; nonfinite calculated totals/per-serving values are rejected. Stored values retain full precision and never include calculated totals.
 - Saving commits before closing; failures retain the draft, and pending saves cannot double-submit. Cancel/close confirms discard when changed. Cross-tab updates show a conflict with **Reload saved recipe**, never replacing a draft silently. Deleted recipes cannot be recreated by stale edits. Deletion confirms and checks the expected revision too.
 - Direct personal recipe links use `/recipes/personal/<id>` and load from browser storage only after mount: neutral loading, storage failure and genuinely missing are distinct. Recipe creation starts at revision 1; edits preserve ID/createdAt, advance revision and updatedAt.
@@ -14,7 +22,7 @@
 
 - Add Food has a third **USDA** tab beside Example foods and My foods. Type 2–100 characters and press **Search** (nothing is requested until you do). Results show description, brand and USDA data type, 20 per page (up to 50 pages), filterable to Foundation, SR Legacy, Survey (FNDDS) or Branded; Experimental is always excluded.
 - Picking a result loads the full USDA record first; **Add to diary** appears only once calories, protein, carbs and fat per 100 g are all usable. Otherwise the sheet explains what's missing and offers manual entry.
-- Logged USDA foods are stored locally as a complete snapshot (`id: usda:<fdcId>`) with provenance `source: { provider: "usda", fdcId, dataType, retrievedAt }`. History is never refreshed from USDA; editing changes only grams/meal/date and keeps the provenance. USDA foods can't be saved to My foods yet.
+- Logged USDA foods are stored locally as a complete snapshot (`id: usda:<fdcId>`) with provenance `source: { provider: "usda", fdcId, dataType, retrievedAt }`. History is never refreshed from USDA; editing changes only grams/meal/date and keeps the provenance. Explicit library saving was added in 2.6.
 - Distinct states: searching, no results, missing/rejected key, rate limited, timeout, service error, unreadable response, offline. A newer search, page, selection or back ignores older responses. Offline: search needs internet; local tabs and manual entry still work; an already-loaded detail still logs locally.
 - Attribution: "U.S. Department of Agriculture, Agricultural Research Service. FoodData Central" with a link to each record (`https://fdc.nal.usda.gov/food-details/<fdcId>/nutrients`).
 
@@ -63,7 +71,7 @@ MacroLens saves a guest diary and goals in this browser using IndexedDB (via Dex
 - Settings: edit goals (saved in this browser) and "Clear guest data" (confirmation; deletes the diary and restores default goals 2200 kcal / 150 g protein / 240 g carbs / 70 g fat).
 - Partial offline: once the app is loaded, adding, deleting and saving goals work without network. Opening or refreshing the app offline is not supported, and in-app navigation to a page that hasn't been loaded may need network.
 
-### Storage schema (database `macrolens-guest`, version 3)
+### Storage schema (database `macrolens-guest`, version 4)
 
 ```
 version 1 (kept exactly):
@@ -74,10 +82,12 @@ version 2 adds:
 customFoods:  "id"                      Food + isCustom: true + createdAt (epoch ms)
 version 3 adds:
 recipes:      "id"                      SavedRecipeRecord (ingredient UUIDs + Food snapshots, revision, timestamps)
-meta also accepts one bounded recipe-receipts record after recipe mutation/clear.
+version 4 adds:
+savedUsdaFoods: "id"                    full Food + required USDA provenance + createdAt (no custom flag)
+meta also accepts independent bounded recipe-receipts and saved-food-receipts records after mutations/clear.
 ```
 
-The 1→2 and 2→3 upgrades only add empty stores (no upgrade functions): existing version declarations, diary/goals/foods/provenance and marker remain untouched; no foods or recipes are imported or seeded. `seedVersion` stays 1.
+The 1→2, 2→3 and 3→4 upgrades only add empty stores (no upgrade functions): existing version declarations, diary/goals/foods/recipes/provenance and marker remain untouched; no foods or recipes are imported or seeded. `seedVersion` stays 1.
 
 Initialization runs in one read/write transaction over all stores and validates saved foods, recipes and any retry receipts too. Without the marker it validates existing records, fills only missing defaults and writes the marker; it never adds diary entries. With the marker it never reseeds or overwrites. Malformed or missing records show an error; nothing is reset or deleted automatically.
 
@@ -93,6 +103,13 @@ bunx tsc --noEmit
 ```
 
 There is no CI workflow in this repository.
+
+### Milestone 2.6 verification (2026-10-29)
+
+- Changed storage: `src/storage/db.ts`, `saved-usda-repository.ts`, `guest-repository.ts`; provider/context: `src/state/guest-store.tsx`, `guest-context.ts`; UI: `RecipeEditor.tsx`, `RecipeUsdaPicker.tsx`, `SaveUsdaFood.tsx`, `UsdaSearch.tsx`, `AddFoodSheet.tsx`, Settings clear confirmation. New repository/UI tests plus updated schema/clear expectations in existing regressions; README, AGENTS and roadmap updated. Server gateway, key handling, CSRF, nutrient mapping and production security test remain unchanged.
+- Full tests: **210 passed, 1 failed, zero skips**. The only failure is the unchanged client security scan, which correctly refuses to pass without production JavaScript in `.output/public` or `dist/client`; neither exists in this agent sandbox. Manual production build and explicit TypeScript checks are prohibited here, so the coordinator must build first and rerun the entire suite in a separate checkout. Automatic preview build/type signals report `build OK`; this is not a claim that a production build/security scan passed.
+- ESLint: **zero errors, zero warnings**. Local Chromium desktop (1280×1800) and mobile (390×844): live USDA search/filter/detail, explicit independent save, draft ingredient insertion, recipe save/direct-link reload/edit, offline saved-food reuse for recipe and diary, and UI-only cleanup of disposable recipe/food/entry all passed; no page errors or horizontal overflow. Fresh browser contexts contained only test-created data; no actual user storage was inspected or cleared. Cross-client deletion, retry/rollback, incomplete/stale detail guards and draft retention are covered by tests.
+- Hosted navigation returned HTTP 200 but not the Recipes app, so authenticated hosted flows remain unverified. GitHub sync is also unverified; platform saves use automatic “Changes” subjects. Suggested descriptive change title: `feat(foods): reuse saved USDA foods in recipes and diary`. The app remains unpublished.
 
 ## History: Milestone 1 brief (superseded)
 

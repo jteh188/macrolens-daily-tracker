@@ -96,7 +96,7 @@ describe("personal recipe storage", () => {
     old.close();
     const { db, repo } = h.client();
     await repo.initializeGuest();
-    expect(db.verno).toBe(3);
+    expect(db.verno).toBe(4);
     expect(await db.recipes.count()).toBe(0);
     for (const [k, raw] of Object.entries(before))
       expect(JSON.stringify(await db.table(k).toArray())).toBe(raw);
@@ -260,6 +260,7 @@ describe("personal recipe storage", () => {
       recipes: [],
       entries: [],
       customFoods: [],
+      savedUsdaFoods: [],
       goals: DEFAULT_GOALS,
     });
     expect(await db.meta.get("initialization")).toEqual(marker);

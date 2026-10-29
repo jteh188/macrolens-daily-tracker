@@ -13,11 +13,21 @@ import type { DiaryEntry, Food, Goals, SavedRecipeRecord } from "@/domain/types"
 export const GUEST_DB_NAME = "macrolens-guest";
 export const SEED_VERSION = 1;
 /** Schema version this build declares. */
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 export type DiaryEntryRecord = DiaryEntry & { createdAt: number };
 /** Saved "My foods" entry: a complete read-only Food with isCustom true. */
 export type CustomFoodRecord = Food & { isCustom: true; createdAt: number };
+export type SavedUsdaFoodRecord = Food & { createdAt: number };
+export interface SavedFoodReceiptRecord {
+  key: "saved-food-receipts";
+  expiredThrough: number;
+  receipts: {
+    operation: RecipeOperation;
+    signature: string;
+    result: "saved" | "already-saved" | "deleted";
+  }[];
+}
 export interface SettingsRecord {
   id: "guest";
   goals: Goals;
@@ -42,9 +52,10 @@ export interface RecipeReceiptRecord {
 export class MacroLensDB extends Dexie {
   diaryEntries!: Table<DiaryEntryRecord, string>;
   settings!: Table<SettingsRecord, string>;
-  meta!: Table<InitializationRecord | RecipeReceiptRecord, string>;
+  meta!: Table<InitializationRecord | RecipeReceiptRecord | SavedFoodReceiptRecord, string>;
   customFoods!: Table<CustomFoodRecord, string>;
   recipes!: Table<SavedRecipeRecord, string>;
+  savedUsdaFoods!: Table<SavedUsdaFoodRecord, string>;
 
   constructor(name: string = GUEST_DB_NAME, options?: DexieOptions) {
     super(name, options);
@@ -65,6 +76,14 @@ export class MacroLensDB extends Dexie {
       meta: "key",
       customFoods: "id",
       recipes: "id",
+    });
+    this.version(4).stores({
+      diaryEntries: "id, date, [date+meal]",
+      settings: "id",
+      meta: "key",
+      customFoods: "id",
+      recipes: "id",
+      savedUsdaFoods: "id",
     });
   }
 }

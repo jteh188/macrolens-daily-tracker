@@ -2,7 +2,12 @@ import type { SaveRecipeInput, DeleteRecipeInput } from "@/storage/recipe-reposi
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { localDateKey, msUntilNextLocalMidnight, type Clock } from "@/domain/dates";
 import type { DiaryEntry, Goals, Meal, SavedRecipeRecord } from "@/domain/types";
-import type { CustomFoodRecord, DiaryEntryRecord } from "@/storage/db";
+import type {
+  SaveUsdaFoodInput,
+  DeleteUsdaFoodInput,
+  SaveUsdaFoodResult,
+} from "@/storage/saved-usda-repository";
+import type { CustomFoodRecord, DiaryEntryRecord, SavedUsdaFoodRecord } from "@/storage/db";
 import type {
   LogSavedFoodInput,
   StorageErrorKind,
@@ -31,6 +36,9 @@ export interface GuestState {
   goals: Goals;
   customFoods: CustomFoodRecord[];
   recipes: SavedRecipeRecord[];
+  savedUsdaFoods: SavedUsdaFoodRecord[];
+  saveUsdaFood: (input: SaveUsdaFoodInput) => Promise<SaveUsdaFoodResult>;
+  deleteUsdaFood: (input: DeleteUsdaFoodInput) => Promise<void>;
   saveRecipe: (input: SaveRecipeInput) => Promise<void>;
   deleteRecipe: (input: DeleteRecipeInput) => Promise<void>;
   /** Browser local date, null until mounted. */
