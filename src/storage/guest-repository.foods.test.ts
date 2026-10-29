@@ -81,7 +81,13 @@ describe("1–2: schema version 2", () => {
     const { db, repo } = setup().client();
     await repo.initializeGuest();
     const snap = await repo.readSnapshot();
-    expect(snap).toEqual({ entries: [], customFoods: [], recipes: [], savedUsdaFoods: [], goals: DEFAULT_GOALS });
+    expect(snap).toEqual({
+      entries: [],
+      customFoods: [],
+      recipes: [],
+      savedUsdaFoods: [],
+      goals: DEFAULT_GOALS,
+    });
     expect(db.verno).toBe(4);
     expect(await db.meta.get("initialization")).toMatchObject({ seedVersion: 1 });
   });

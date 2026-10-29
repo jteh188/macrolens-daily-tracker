@@ -510,7 +510,14 @@ function FoodDetail({
         void submit(
           (id, date) =>
             saved
-              ? logSavedFood({ entryId: id, foodId: food.id, library: library ?? "manual", date, meal, grams: g })
+              ? logSavedFood({
+                  entryId: id,
+                  foodId: food.id,
+                  library: library ?? "manual",
+                  date,
+                  meal,
+                  grams: g,
+                })
               : addEntry({ id, date, meal, grams: g, food }),
           msg,
         );
