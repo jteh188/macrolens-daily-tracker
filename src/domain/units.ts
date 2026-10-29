@@ -199,3 +199,43 @@ export function resolveDraft<U extends string>(
   if (!Number.isFinite(base) || base <= 0) return null;
   return { base, measure: { quantity: q, unit: d.unit } };
 }
+
+/** Unit option labels. Portion always shows its exact frozen gram basis. */
+export const foodUnitLabel =
+  (defaultServingGrams: number) =>
+  (u: FoodUnit): string =>
+    u === "portion" ? `Default portion (${fmtQuantity(defaultServingGrams)} g)` : UNIT_LABELS[u];
+export const recipeUnitLabel = (u: RecipeUnit): string => UNIT_LABELS[u];
+
+/** New food/ingredient draft: grams, defaulting to the snapshot's default portion weight. */
+export const newFoodDraft = (defaultServingGrams: number): QuantityDraft<FoodUnit> =>
+  draftFromBase(defaultServingGrams, "g", foodConverter(defaultServingGrams));
+
+/** Draft for an existing amount, restoring the saved unit when present. */
+export const foodDraftFor = (
+  grams: number,
+  defaultServingGrams: number,
+  measure?: FoodMeasure,
+): QuantityDraft<FoodUnit> =>
+  draftFromBase(grams, measure?.unit ?? "g", foodConverter(defaultServingGrams), measure);
+
+export const recipeDraftFor = (
+  servings: number,
+  conv: Converter<RecipeUnit>,
+  measure?: RecipeMeasure,
+): QuantityDraft<RecipeUnit> => {
+  const unit = measure && conv.units.includes(measure.unit) ? measure.unit : "serving";
+  return draftFromBase(servings, unit, conv, measure);
+};
+
+export const gramsBasis = (g: number) => `= ${fmtQuantity(g)} g`;
+export const servingsBasis = (s: number) => `= ${fmtQuantity(s)} ${s === 1 ? "serving" : "servings"}`;
+
+/** Display text for a stored measure, e.g. "2 oz", "1.5 × default portion (40 g)". */
+export function measureText(m: Measure<string>, defaultServingGrams?: number): string {
+  const q = fmtQuantity(m.quantity);
+  if (m.unit === "portion")
+    return `${q} × default portion${defaultServingGrams ? ` (${fmtQuantity(defaultServingGrams)} g)` : ""}`;
+  if (m.unit === "serving") return `${q} ${m.quantity === 1 ? "serving" : "servings"}`;
+  return `${q} ${m.unit}`;
+}
