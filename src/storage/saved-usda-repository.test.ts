@@ -52,28 +52,28 @@ describe("saved USDA foods", () => {
     const h = harness(),
       old = new Dexie(h.name);
     old.version(1).stores({ diaryEntries: "id, date, [date+meal]", settings: "id", meta: "key" });
-    old
-      .version(2)
-      .stores({
-        diaryEntries: "id, date, [date+meal]",
-        settings: "id",
-        meta: "key",
-        customFoods: "id",
-      });
-    old
-      .version(3)
-      .stores({
-        diaryEntries: "id, date, [date+meal]",
-        settings: "id",
-        meta: "key",
-        customFoods: "id",
-        recipes: "id",
-      });
+    old.version(2).stores({
+      diaryEntries: "id, date, [date+meal]",
+      settings: "id",
+      meta: "key",
+      customFoods: "id",
+    });
+    old.version(3).stores({
+      diaryEntries: "id, date, [date+meal]",
+      settings: "id",
+      meta: "key",
+      customFoods: "id",
+      recipes: "id",
+    });
     const f = food();
     const manual = {
-      id: crypto.randomUUID(), name: f.name, brand: f.brand,
-      defaultServingGrams: f.defaultServingGrams, per100g: f.per100g,
-      isCustom: true, createdAt: 50,
+      id: crypto.randomUUID(),
+      name: f.name,
+      brand: f.brand,
+      defaultServingGrams: f.defaultServingGrams,
+      per100g: f.per100g,
+      isCustom: true,
+      createdAt: 50,
     };
     const rows = {
       diaryEntries: [
