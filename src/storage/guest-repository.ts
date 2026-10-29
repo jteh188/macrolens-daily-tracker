@@ -527,7 +527,9 @@ export function createGuestRepository(db: MacroLensDB, now: () => number = Date.
           await db.diaryEntries.update(
             id,
             intended.kind === "recipe"
-              ? { servings: intended.servings, meal: intended.meal, date: intended.date }
+              ? ({ servings: intended.servings, meal: intended.meal, date: intended.date } as Partial<
+                  Record<string, unknown>
+                >)
               : { grams: intended.grams, meal: intended.meal, date: intended.date },
           );
         }),
