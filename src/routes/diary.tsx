@@ -13,6 +13,7 @@ import { describeStorageError } from "@/storage/guest-repository";
 import { entryNutrients, fmtKcal, totalForEntries } from "@/domain/nutrition";
 import { MEALS, MEAL_LABELS } from "@/domain/types";
 import { useGuest } from "@/state/guest-context";
+import { entryName, servingsLabel } from "@/domain/recipe-entry";
 
 export const Route = createFileRoute("/diary")({
   head: () => ({
@@ -170,18 +171,26 @@ function DiaryContent() {
                 <ul className="divide-y divide-border">
                   {items.map((e) => {
                     const n = entryNutrients(e);
+                    const name = entryName(e);
                     return (
                       <li key={e.id} className="flex items-center justify-between gap-3 px-4 py-3">
                         <div className="min-w-0">
                           <p className="truncate font-semibold">
-                            {e.food.name}
-                            {e.food.isCustom && (
+                            {name}
+                            {e.kind === "recipe" && (
+                              <span className="ml-2 rounded bg-secondary px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground">
+                                recipe
+                              </span>
+                            )}
+                            {e.kind !== "recipe" && e.food.isCustom && (
                               <span className="ml-2 rounded bg-secondary px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground">
                                 manual
                               </span>
                             )}
                           </p>
-                          <p className="text-xs text-muted-foreground">{e.grams}g</p>
+                          <p className="text-xs text-muted-foreground">
+                            {e.kind === "recipe" ? servingsLabel(e.servings) : `${e.grams}g`}
+                          </p>
                           <MacroInline n={n} />
                         </div>
                         <div className="flex shrink-0 items-center gap-1">
@@ -190,7 +199,7 @@ function DiaryContent() {
                             size="icon"
                             variant="ghost"
                             className="text-muted-foreground hover:text-foreground"
-                            aria-label={`Edit ${e.food.name}`}
+                            aria-label={`Edit ${name}`}
                             onClick={(ev) => {
                               opener.current = ev.currentTarget;
                               setEditing(e);
@@ -202,9 +211,9 @@ function DiaryContent() {
                             size="icon"
                             variant="ghost"
                             className="text-muted-foreground hover:text-destructive"
-                            aria-label={`Remove ${e.food.name}`}
+                            aria-label={`Remove ${name}`}
                             disabled={removing.has(e.id)}
-                            onClick={() => void remove(e.id, e.food.name)}
+                            onClick={() => void remove(e.id, name)}
                           >
                             <Trash2 />
                           </Button>

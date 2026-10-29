@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, Pencil, Trash2 } from "lucide-react";
+import { ArrowLeft, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
@@ -20,11 +20,13 @@ import { recipeTotal, recipePerServing, fmtKcal, scaleNutrients } from "@/domain
 import { GuestGate } from "./GuestGate";
 import { NutrientGrid } from "./MacroBits";
 import { RecipeEditor } from "./RecipeEditor";
+import { LogRecipeSheet } from "./LogRecipeSheet";
 
 export function PersonalRecipeDetail({ recipeId }: { recipeId: string }) {
   const guest = useGuest();
   const [editing, setEditing] = useState<SavedRecipeRecord | null>(null);
   const [deleting, setDeleting] = useState<SavedRecipeRecord | null>(null);
+  const [logging, setLogging] = useState<SavedRecipeRecord | null>(null);
   const [pending, setPending] = useState(false);
   const guard = useRef(false);
   const op = useRef<RecipeOperation | null>(null);
@@ -68,7 +70,11 @@ export function PersonalRecipeDetail({ recipeId }: { recipeId: string }) {
               <p className="text-sm text-muted-foreground">
                 {recipe.servings} servings{recipe.minutes > 0 ? ` · ${recipe.minutes} min` : ""}
               </p>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
+                <Button onClick={() => setLogging(recipe)} disabled={!guest.today}>
+                  <Plus />
+                  Add to diary
+                </Button>
                 <Button variant="secondary" onClick={() => setEditing(recipe)}>
                   <Pencil />
                   Edit recipe
@@ -137,6 +143,10 @@ export function PersonalRecipeDetail({ recipeId }: { recipeId: string }) {
           </div>
         )}
       </GuestGate>
+      <LogRecipeSheet
+        target={logging ? { source: "personal", recipe: logging } : null}
+        onClose={() => setLogging(null)}
+      />
       {editing && (
         <RecipeEditor
           initial={editing}
