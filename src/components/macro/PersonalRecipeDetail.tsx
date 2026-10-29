@@ -106,7 +106,7 @@ export function PersonalRecipeDetail({ recipeId }: { recipeId: string }) {
                       {i.food.brand && (
                         <span className="block text-xs text-muted-foreground">{i.food.brand}</span>
                       )}
-                      <span className="text-muted-foreground">{i.grams}g</span>
+                      <span className="block text-muted-foreground">{i.grams}g</span>
                     </span>
                     <span className="shrink-0 tabular">
                       {fmtKcal(scaleNutrients(i.food.per100g, i.grams).kcal)} kcal
