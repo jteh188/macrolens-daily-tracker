@@ -51,6 +51,11 @@ export function QuantityField<U extends string>({
           aria-invalid={!!error}
           aria-describedby={describedBy || undefined}
         />
+        {converter.units.length === 1 && converter.units[0] === draft.unit ? (
+          <span className="flex h-11 shrink-0 items-center px-1 text-sm text-muted-foreground">
+            {unitLabel(draft.unit)}
+          </span>
+        ) : (
         <select
           aria-label={`${label} unit`}
           value={draft.unit}
@@ -69,6 +74,7 @@ export function QuantityField<U extends string>({
             </option>
           ))}
         </select>
+        )}
       </div>
       {basis && !error && (
         <p id={basisId} className="mt-1 text-xs text-muted-foreground">

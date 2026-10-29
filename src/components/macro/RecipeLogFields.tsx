@@ -31,7 +31,7 @@ export function RecipeLogFields({
     <fieldset disabled={disabled} className="space-y-5">
       <QuantityField
         id={`${idBase}-s`}
-        label="Amount eaten"
+        label={conv.units.length > 1 ? "Amount eaten" : "Servings eaten"}
         draft={draft.amount}
         converter={conv}
         unitLabel={recipeUnitLabel}
