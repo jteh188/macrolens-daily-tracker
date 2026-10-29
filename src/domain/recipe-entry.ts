@@ -4,7 +4,6 @@ import { recipeEntryNutrients, recipeTotal } from "./nutrition";
 import { isUuid } from "./recipes";
 import {
   cookedWeightProblem,
-  fmtQuantity,
   foodConverter,
   measureProblem,
   measureText,
