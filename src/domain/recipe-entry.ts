@@ -4,8 +4,10 @@ import { recipeEntryNutrients, recipeTotal } from "./nutrition";
 import { isUuid } from "./recipes";
 import {
   cookedWeightProblem,
+  fmtQuantity,
   foodConverter,
   measureProblem,
+  measureText,
   pickMeasure,
   recipeConverter,
   resolveDraft,
@@ -38,6 +40,18 @@ export const isRecipeEntry = (e: { kind?: string }): e is RecipeDiaryEntry => e.
 export const entryName = (e: DiaryEntry) => (e.kind === "recipe" ? e.recipe.name : e.food.name);
 
 export const servingsLabel = (n: number) => `${n} ${n === 1 ? "serving" : "servings"}`;
+
+/** Diary row amount: entered quantity/unit plus the canonical basis when it differs. */
+export const entryAmountLabel = (e: DiaryEntry): string => {
+  if (e.kind === "recipe") {
+    const s = servingsLabel(+fmtQuantity(e.servings));
+    return e.measure && e.measure.unit !== "serving" ? `${measureText(e.measure)} · ${s}` : s;
+  }
+  const g = `${fmtQuantity(e.grams)}g`;
+  return e.measure && e.measure.unit !== "g"
+    ? `${measureText(e.measure, e.food.defaultServingGrams)} · ${g}`
+    : g;
+};
 
 /** Deep copy of only the snapshot fields (drops ingredient row ids and anything extra). */
 export const pickRecipeSnapshot = (s: RecipeSnapshot): RecipeSnapshot => ({
