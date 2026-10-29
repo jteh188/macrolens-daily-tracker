@@ -13,7 +13,21 @@ export { IntegrityError, ValidationError } from "./errors";
 import { DEFAULT_GOALS } from "@/data/fixtures";
 import { isValidDateKey } from "@/domain/dates";
 import { scaleNutrients } from "@/domain/nutrition";
-import { MEALS, type DiaryEntry, type Food, type Goals, type Meal } from "@/domain/types";
+import {
+  MEALS,
+  type DiaryEntry,
+  type Food,
+  type FoodDiaryEntry,
+  type Goals,
+  type Meal,
+  type RecipeDiaryEntry,
+} from "@/domain/types";
+import { pickRecipeSnapshot, recipeEntryProblem } from "@/domain/recipe-entry";
+import {
+  clearedRecipeLogBook,
+  createRecipeLogRepository,
+  validateRecipeLogReceipts,
+} from "./recipe-log-repository";
 import {
   SCHEMA_VERSION,
   SEED_VERSION,
@@ -68,7 +82,8 @@ export function goalsProblem(g: unknown): string | null {
   return null;
 }
 
-function entryProblem(e: Partial<DiaryEntry>): string | null {
+function entryProblem(e: Partial<FoodDiaryEntry>): string | null {
+  if (e.kind !== undefined && e.kind !== "food") return "entry kind invalid";
   if (typeof e.id !== "string" || !e.id) return "entry id missing";
   if (!isValidDateKey(e.date)) return "invalid date";
   if (!isMeal(e.meal)) return "invalid meal";
@@ -83,7 +98,9 @@ function entryProblem(e: Partial<DiaryEntry>): string | null {
 
 function recordProblem(r: unknown): string | null {
   if (!r || typeof r !== "object") return "record missing";
-  const p = entryProblem(r as DiaryEntryRecord);
+  const kind = (r as { kind?: unknown }).kind;
+  const p =
+    kind === "recipe" ? recipeEntryProblem(r) : entryProblem(r as Partial<FoodDiaryEntry>);
   if (p) return p;
   return isEpoch((r as DiaryEntryRecord).createdAt) ? null : "createdAt invalid";
 }
@@ -131,11 +148,39 @@ export const compareFoods = (a: Food, b: Food) => {
 export const compareEntries = (a: DiaryEntryRecord, b: DiaryEntryRecord) =>
   a.createdAt - b.createdAt || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
-const sameEntry = (a: DiaryEntry, b: DiaryEntry) =>
-  a.date === b.date &&
-  a.meal === b.meal &&
-  a.grams === b.grams &&
-  JSON.stringify(pickFood(a.food)) === JSON.stringify(pickFood(b.food));
+const sameEntry = (a: DiaryEntry, b: DiaryEntry): boolean => {
+  if (a.date !== b.date || a.meal !== b.meal) return false;
+  if (a.kind === "recipe" || b.kind === "recipe")
+    return (
+      a.kind === "recipe" &&
+      b.kind === "recipe" &&
+      a.servings === b.servings &&
+      JSON.stringify(pickRecipeSnapshot(a.recipe)) === JSON.stringify(pickRecipeSnapshot(b.recipe))
+    );
+  return a.grams === b.grams && JSON.stringify(pickFood(a.food)) === JSON.stringify(pickFood(b.food));
+};
+
+/** Deep copy of exactly the persisted fields of a record. */
+export const copyEntryRecord = (r: DiaryEntryRecord): DiaryEntryRecord =>
+  r.kind === "recipe"
+    ? {
+        kind: "recipe",
+        id: r.id,
+        date: r.date,
+        meal: r.meal,
+        servings: r.servings,
+        recipe: pickRecipeSnapshot(r.recipe),
+        createdAt: r.createdAt,
+      }
+    : {
+        ...(r.kind === "food" ? { kind: "food" as const } : {}),
+        id: r.id,
+        date: r.date,
+        meal: r.meal,
+        grams: r.grams,
+        food: pickFood(r.food),
+        createdAt: r.createdAt,
+      };
 
 /** Compares every persisted field explicitly (not object identity). */
 export const sameEntryRecord = (a: DiaryEntryRecord, b: DiaryEntryRecord) =>
@@ -146,11 +191,17 @@ export interface EntryChanges {
   meal: Meal;
   date: string;
 }
+export interface RecipeEntryChanges {
+  servings: number;
+  meal: Meal;
+  date: string;
+}
 export interface UpdateEntryInput {
   id: string;
   /** Copy of the saved record as it was when the edit opened. */
   expected: DiaryEntryRecord;
-  changes: EntryChanges;
+  /** Grams for food entries; servings for recipe entries. */
+  changes: EntryChanges | RecipeEntryChanges;
 }
 
 export interface GuestSnapshot {
@@ -201,6 +252,7 @@ export function createGuestRepository(db: MacroLensDB, now: () => number = Date.
   return {
     ...createRecipeRepository(db, now, serial, requireMarker),
     ...createSavedUsdaRepository(db, now, serial, requireMarker),
+    ...createRecipeLogRepository(db, now, serial, requireMarker),
     /** Idempotent; one transaction over all stores. Never seeds diary entries. */
     initializeGuest: () =>
       serial(async () => {
@@ -219,6 +271,7 @@ export function createGuestRepository(db: MacroLensDB, now: () => number = Date.
               if (savedUsdaFoodProblem(f)) throw new IntegrityError("Stored USDA food is invalid.");
             }
             validateSavedFoodReceipts(await db.meta.get("saved-food-receipts"));
+            validateRecipeLogReceipts(await db.meta.get("recipe-log-receipts"));
             validateCustomFoods(await db.customFoods.toArray());
             const settings = await db.settings.get("guest");
             const entries = await db.diaryEntries.toArray();
@@ -269,6 +322,7 @@ export function createGuestRepository(db: MacroLensDB, now: () => number = Date.
             if (savedUsdaFoodProblem(f)) throw new IntegrityError("Stored USDA food is invalid.");
           }
           validateSavedFoodReceipts(await db.meta.get("saved-food-receipts"));
+          validateRecipeLogReceipts(await db.meta.get("recipe-log-receipts"));
           const customFoods = await db.customFoods.toArray();
           validateCustomFoods(customFoods);
           return {
@@ -286,8 +340,8 @@ export function createGuestRepository(db: MacroLensDB, now: () => number = Date.
      * With `saveToLibrary`, the entry's food is also saved to My foods in the same transaction
      * (its id must be a fresh UUID); either both commit or neither does.
      */
-    addEntry: (input: DiaryEntry, opts: { saveToLibrary?: boolean } = {}) => {
-      const p = entryProblem(input);
+    addEntry: (input: FoodDiaryEntry, opts: { saveToLibrary?: boolean } = {}) => {
+      const p = entryProblem(input ?? {});
       if (p) return Promise.reject(new ValidationError(`Entry rejected: ${p}.`));
       const save = opts.saveToLibrary === true;
       if (save && (input.food.isCustom !== true || input.food.source !== undefined))
@@ -364,6 +418,7 @@ export function createGuestRepository(db: MacroLensDB, now: () => number = Date.
             const existing = await db.diaryEntries.get(c.entryId);
             if (existing) {
               if (
+                existing.kind !== "recipe" &&
                 existing.food.id === c.foodId &&
                 existing.date === c.date &&
                 existing.meal === c.meal &&
@@ -436,22 +491,28 @@ export function createGuestRepository(db: MacroLensDB, now: () => number = Date.
       if (!c || typeof c !== "object")
         return Promise.reject(new ValidationError("Changes missing."));
       // Copy everything now so later caller mutation can't affect the queued write.
-      const expected: DiaryEntryRecord = {
-        id: ex.id,
-        date: ex.date,
-        meal: ex.meal,
-        grams: ex.grams,
-        food: pickFood(ex.food),
-        createdAt: ex.createdAt,
-      };
-      const intended: DiaryEntryRecord = {
-        ...expected,
-        food: pickFood(expected.food),
-        grams: c.grams,
-        meal: c.meal,
-        date: c.date,
-      };
-      const ip = entryProblem(intended);
+      const expected = copyEntryRecord(ex);
+      let intended: DiaryEntryRecord;
+      if (expected.kind === "recipe") {
+        const rc = c as Partial<RecipeEntryChanges>;
+        if ("grams" in c) return Promise.reject(new ValidationError("Recipe entries use servings."));
+        intended = {
+          ...copyEntryRecord(expected),
+          servings: rc.servings as number,
+          meal: rc.meal as Meal,
+          date: rc.date as string,
+        } as RecipeDiaryEntry & { createdAt: number };
+      } else {
+        const fc = c as Partial<EntryChanges>;
+        if ("servings" in c) return Promise.reject(new ValidationError("Food entries use grams."));
+        intended = {
+          ...copyEntryRecord(expected),
+          grams: fc.grams as number,
+          meal: fc.meal as Meal,
+          date: fc.date as string,
+        } as FoodDiaryEntry & { createdAt: number };
+      }
+      const ip = recordProblem(intended);
       if (ip) return Promise.reject(new ValidationError(`Entry rejected: ${ip}.`));
       return serial(() =>
         db.transaction("rw", db.diaryEntries, db.meta, async () => {
@@ -463,11 +524,12 @@ export function createGuestRepository(db: MacroLensDB, now: () => number = Date.
           if (sameEntryRecord(current, intended)) return;
           if (!sameEntryRecord(current, expected))
             throw new EntryConflictError("Entry changed since editing began.");
-          await db.diaryEntries.update(id, {
-            grams: intended.grams,
-            meal: intended.meal,
-            date: intended.date,
-          });
+          await db.diaryEntries.update(
+            id,
+            intended.kind === "recipe"
+              ? { servings: intended.servings, meal: intended.meal, date: intended.date }
+              : { grams: intended.grams, meal: intended.meal, date: intended.date },
+          );
         }),
       );
     },
@@ -513,6 +575,9 @@ export function createGuestRepository(db: MacroLensDB, now: () => number = Date.
               receipts: [],
             });
             await db.meta.put({ key: "recipe-receipts", expiredThrough: now(), receipts: [] });
+            const logReceipts = await db.meta.get("recipe-log-receipts");
+            validateRecipeLogReceipts(logReceipts);
+            await db.meta.put(clearedRecipeLogBook(logReceipts, now()));
             await db.settings.put({ id: "guest", goals: { ...DEFAULT_GOALS }, updatedAt: now() });
           },
         ),
