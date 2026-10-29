@@ -1,5 +1,6 @@
 import { foodProblem, pickFood } from "./food";
 import { recipePerServing, recipeTotal } from "./nutrition";
+import { cookedWeightProblem, foodConverter, measureProblem, pickMeasure } from "./units";
 import type { RecipeContent, SavedRecipeRecord } from "./types";
 
 export const isUuid = (n: unknown): n is string =>
@@ -32,7 +33,14 @@ export function normalizeRecipe(input: unknown): {
     if (!finiteRange(row.grams, 100000))
       return fail("Each ingredient must be above 0 and at most 100000 grams.");
     if (foodProblem(row.food)) return fail("An ingredient has invalid food values.");
+    if (
+      row.measure !== undefined &&
+      measureProblem(row.measure, row.grams, foodConverter(row.food.defaultServingGrams))
+    )
+      return fail("An ingredient quantity doesn't match its amount.");
   }
+  if (cookedWeightProblem(r.cookedWeightGrams))
+    return fail("Final cooked weight must be blank, or above 0 and at most 100000 grams.");
   if (!Array.isArray(r.steps) || r.steps.some((s) => typeof s !== "string"))
     return fail("Instructions must be text.");
   const steps = r.steps.map((s) => s.trim()).filter(Boolean);
@@ -43,8 +51,14 @@ export function normalizeRecipe(input: unknown): {
     description: r.description.trim(),
     servings: r.servings,
     minutes: r.minutes,
-    ingredients: r.ingredients.map((i) => ({ id: i.id, food: pickFood(i.food), grams: i.grams })),
+    ingredients: r.ingredients.map((i) => ({
+      id: i.id,
+      food: pickFood(i.food),
+      grams: i.grams,
+      ...pickMeasure(i.measure),
+    })),
     steps,
+    ...(r.cookedWeightGrams !== undefined ? { cookedWeightGrams: r.cookedWeightGrams } : {}),
   };
   const total = recipeTotal(value.ingredients);
   const per = recipePerServing(value);

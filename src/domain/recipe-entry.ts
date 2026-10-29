@@ -3,6 +3,13 @@ import { foodProblem, pickFood } from "./food";
 import { recipeEntryNutrients, recipeTotal } from "./nutrition";
 import { isUuid } from "./recipes";
 import {
+  cookedWeightProblem,
+  foodConverter,
+  measureProblem,
+  pickMeasure,
+  recipeConverter,
+} from "./units";
+import {
   MEALS,
   type DiaryEntry,
   type Meal,
@@ -35,8 +42,17 @@ export const pickRecipeSnapshot = (s: RecipeSnapshot): RecipeSnapshot => ({
   revision: s.revision,
   name: s.name,
   servings: s.servings,
-  ingredients: s.ingredients.map((i) => ({ food: pickFood(i.food), grams: i.grams })),
+  ingredients: s.ingredients.map((i) => ({
+    food: pickFood(i.food),
+    grams: i.grams,
+    ...pickMeasure(i.measure),
+  })),
+  ...(s.cookedWeightGrams !== undefined ? { cookedWeightGrams: s.cookedWeightGrams } : {}),
 });
+
+/** Units this snapshot supports: mass only with an explicit final cooked weight. */
+export const snapshotConverter = (s: RecipeSnapshot) =>
+  recipeConverter(s.servings, s.cookedWeightGrams);
 
 export const snapshotFromSaved = (r: SavedRecipeRecord): RecipeSnapshot =>
   pickRecipeSnapshot({
@@ -46,6 +62,7 @@ export const snapshotFromSaved = (r: SavedRecipeRecord): RecipeSnapshot =>
     name: r.name,
     servings: r.servings,
     ingredients: r.ingredients,
+    ...(r.cookedWeightGrams !== undefined ? { cookedWeightGrams: r.cookedWeightGrams } : {}),
   });
 
 export const snapshotFromExample = (r: Recipe): RecipeSnapshot =>
@@ -79,7 +96,14 @@ export function recipeSnapshotProblem(s: unknown): string | null {
       return "ingredient grams invalid";
     const fp = foodProblem(i.food);
     if (fp) return fp;
+    if (
+      i.measure !== undefined &&
+      measureProblem(i.measure, i.grams, foodConverter(i.food.defaultServingGrams))
+    )
+      return "ingredient measure invalid";
   }
+  const cw = cookedWeightProblem(r.cookedWeightGrams);
+  if (cw) return cw;
   const total = recipeTotal(r.ingredients);
   if (NUTRIENT_KEYS.some((k) => !Number.isFinite(total[k]))) return "recipe nutrients overflow";
   return null;
@@ -97,6 +121,10 @@ export function recipeEntryProblem(e: unknown): string | null {
     return `servings must be above 0 and at most ${MAX_SERVINGS_EATEN}`;
   const sp = recipeSnapshotProblem(r.recipe);
   if (sp) return sp;
+  if (r.measure !== undefined) {
+    const mp = measureProblem(r.measure, r.servings, snapshotConverter(r.recipe));
+    if (mp) return mp;
+  }
   const n = recipeEntryNutrients(r);
   if (NUTRIENT_KEYS.some((k) => !Number.isFinite(n[k]))) return "nutrient values overflow";
   return null;
