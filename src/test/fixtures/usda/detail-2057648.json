@@ -5,18 +5,18 @@
   "publicationDate": "10/28/2021",
   "brandOwner": "Grafton Village Cheese Co, LLC",
   "brandName": "GRAFTON VILLAGE",
-  "servingSize": 28.00000000,
+  "servingSize": 28.0,
   "servingSizeUnit": "g",
   "householdServingFullText": "1 ONZ",
   "labelNutrients": {
     "fat": {
-      "value": 8.00
+      "value": 8.0
     },
     "saturatedFat": {
-      "value": 6.00
+      "value": 6.0
     },
     "transFat": {
-      "value": 0.000
+      "value": 0.0
     },
     "cholesterol": {
       "value": 24.9
@@ -25,22 +25,22 @@
       "value": 190
     },
     "carbohydrates": {
-      "value": 1.00
+      "value": 1.0
     },
     "fiber": {
-      "value": 0.000
+      "value": 0.0
     },
     "sugars": {
-      "value": 0.000
+      "value": 0.0
     },
     "protein": {
-      "value": 6.00
+      "value": 6.0
     },
     "calcium": {
       "value": 200
     },
     "iron": {
-      "value": 0.000
+      "value": 0.0
     },
     "calories": {
       "value": 110
@@ -56,7 +56,7 @@
         "name": "Total lipid (fat)",
         "unitName": "g"
       },
-      "amount": 28.57000000
+      "amount": 28.57
     },
     {
       "type": "FoodNutrient",
@@ -66,7 +66,7 @@
         "name": "Energy",
         "unitName": "kcal"
       },
-      "amount": 393.00000000
+      "amount": 393.0
     },
     {
       "type": "FoodNutrient",
@@ -76,7 +76,7 @@
         "name": "Fiber, total dietary",
         "unitName": "g"
       },
-      "amount": 0E-8
+      "amount": 0e-8
     },
     {
       "type": "FoodNutrient",
@@ -86,7 +86,7 @@
         "name": "Carbohydrate, by difference",
         "unitName": "g"
       },
-      "amount": 3.57000000
+      "amount": 3.57
     },
     {
       "type": "FoodNutrient",
@@ -96,7 +96,7 @@
         "name": "Protein",
         "unitName": "g"
       },
-      "amount": 21.43000000
+      "amount": 21.43
     }
   ]
 }

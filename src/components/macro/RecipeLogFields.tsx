@@ -42,7 +42,11 @@ export function RecipeLogFields({
           </p>
         )}
       </div>
-      <MealPicker name={`${idBase}-meal`} value={draft.meal} onChange={(meal) => onChange({ meal })} />
+      <MealPicker
+        name={`${idBase}-meal`}
+        value={draft.meal}
+        onChange={(meal) => onChange({ meal })}
+      />
       <div>
         <Label htmlFor={`${idBase}-d`} className="mb-1.5 block text-sm">
           Date

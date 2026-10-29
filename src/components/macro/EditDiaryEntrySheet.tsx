@@ -15,11 +15,7 @@ import { fmtKcal, scaleNutrients } from "@/domain/nutrition";
 import { MEAL_LABELS, type Meal } from "@/domain/types";
 import { useGuest } from "@/state/guest-context";
 import type { DiaryEntryRecord, FoodEntryRecord } from "@/storage/db";
-import {
-  copyEntryRecord,
-  describeStorageError,
-  sameEntryRecord,
-} from "@/storage/guest-repository";
+import { copyEntryRecord, describeStorageError, sameEntryRecord } from "@/storage/guest-repository";
 import { EditRecipeEntryForm } from "./EditRecipeEntryForm";
 import { MealPicker } from "./AddFoodSheet";
 import { MacroInline, NutrientGrid } from "./MacroBits";
@@ -74,14 +70,14 @@ export function EditDiaryEntrySheet({
           />
         ) : (
           entry && (
-          <EditForm
-            key={`${entry.id}-${entry.createdAt}`}
-            initial={entry}
-            pendingRef={pendingRef}
-            setPending={setPending}
-            onClose={close}
-            onDone={onClose}
-          />
+            <EditForm
+              key={`${entry.id}-${entry.createdAt}`}
+              initial={entry}
+              pendingRef={pendingRef}
+              setPending={setPending}
+              onClose={close}
+              onDone={onClose}
+            />
           )
         )}
       </SheetContent>

@@ -196,7 +196,10 @@ function LogForm({
           }}
         />
         <div aria-live="polite">
-          <p className="mb-2 text-sm font-medium text-muted-foreground" data-testid="log-destination">
+          <p
+            className="mb-2 text-sm font-medium text-muted-foreground"
+            data-testid="log-destination"
+          >
             {changes
               ? `Adds ${servingsLabel(changes.servings)} to ${MEAL_LABELS[changes.meal]} on ${fmtDay(changes.date)}`
               : "Fix the highlighted fields to see the preview."}

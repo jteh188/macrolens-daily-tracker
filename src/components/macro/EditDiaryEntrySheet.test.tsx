@@ -47,7 +47,10 @@ function Harness() {
         Diary
       </h1>
       <p data-testid="grams">
-        {entries.map(asFood).map((e) => `${e.food.name}:${e.grams}:${e.meal}:${e.date}`).join("|")}
+        {entries
+          .map(asFood)
+          .map((e) => `${e.food.name}:${e.grams}:${e.meal}:${e.date}`)
+          .join("|")}
       </p>
       {entries.map((e) => (
         <button

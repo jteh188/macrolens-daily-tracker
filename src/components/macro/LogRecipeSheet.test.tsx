@@ -36,7 +36,10 @@ function Harness({ pick }: { pick: (g: ReturnType<typeof useGuest>) => LogRecipe
     </>
   );
 }
-const renderWith = (db: MacroLensDB, pick: (g: ReturnType<typeof useGuest>) => LogRecipeTarget | null) =>
+const renderWith = (
+  db: MacroLensDB,
+  pick: (g: ReturnType<typeof useGuest>) => LogRecipeTarget | null,
+) =>
   render(
     <GuestStoreProvider createDb={() => db} clock={clock}>
       <Harness pick={pick} />
@@ -85,13 +88,23 @@ describe("LogRecipeSheet", () => {
       ingredients: [{ id: crypto.randomUUID(), food: FOODS[0]!, grams: 100 }],
       steps: [],
     });
-    await repo.saveRecipe({ id, expectedRevision: null, content: content("Version one"), operation: { id: crypto.randomUUID(), issuedAt: Date.now() } });
+    await repo.saveRecipe({
+      id,
+      expectedRevision: null,
+      content: content("Version one"),
+      operation: { id: crypto.randomUUID(), issuedAt: Date.now() },
+    });
     renderWith(db, (g) => ({ source: "personal", recipe: g.recipes[0]! }));
     await openSheet();
     fireEvent.change(screen.getByLabelText("Servings eaten"), { target: { value: "2.25" } });
     fireEvent.click(screen.getByRole("radio", { name: "Snacks" }));
     const other = createGuestRepository(db);
-    await other.saveRecipe({ id, expectedRevision: 1, content: content("Version two"), operation: { id: crypto.randomUUID(), issuedAt: Date.now() } });
+    await other.saveRecipe({
+      id,
+      expectedRevision: 1,
+      content: content("Version two"),
+      operation: { id: crypto.randomUUID(), issuedAt: Date.now() },
+    });
     expect(await screen.findByText(/changed in another tab/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add to diary" })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Reload current recipe" }));

@@ -5,8 +5,8 @@
   "publicationDate": "4/1/2019",
   "foodPortions": [
     {
-      "gramWeight": 28.00000000,
-      "amount": 1.00000000,
+      "gramWeight": 28.0,
+      "amount": 1.0,
       "modifier": "slice (1 oz)",
       "portionDescription": null,
       "measureUnit": {
@@ -14,8 +14,8 @@
       }
     },
     {
-      "gramWeight": 21.00000000,
-      "amount": 1.00000000,
+      "gramWeight": 21.0,
+      "amount": 1.0,
       "modifier": "slice (3/4 oz)",
       "portionDescription": null,
       "measureUnit": {
@@ -23,8 +23,8 @@
       }
     },
     {
-      "gramWeight": 19.00000000,
-      "amount": 1.00000000,
+      "gramWeight": 19.0,
+      "amount": 1.0,
       "modifier": "slice (2/3 oz)",
       "portionDescription": null,
       "measureUnit": {
@@ -41,7 +41,7 @@
         "name": "Energy",
         "unitName": "kcal"
       },
-      "amount": 410.00000000
+      "amount": 410.0
     },
     {
       "type": "FoodNutrient",
@@ -51,7 +51,7 @@
         "name": "Energy",
         "unitName": "kJ"
       },
-      "amount": 1715.00000000
+      "amount": 1715.0
     },
     {
       "type": "FoodNutrient",
@@ -61,7 +61,7 @@
         "name": "Protein",
         "unitName": "g"
       },
-      "amount": 24.25000000
+      "amount": 24.25
     },
     {
       "type": "FoodNutrient",
@@ -71,7 +71,7 @@
         "name": "Total lipid (fat)",
         "unitName": "g"
       },
-      "amount": 33.82000000
+      "amount": 33.82
     },
     {
       "type": "FoodNutrient",
@@ -81,7 +81,7 @@
         "name": "Carbohydrate, by difference",
         "unitName": "g"
       },
-      "amount": 2.13000000
+      "amount": 2.13
     },
     {
       "type": "FoodNutrient",
@@ -91,7 +91,7 @@
         "name": "Fiber, total dietary",
         "unitName": "g"
       },
-      "amount": 0E-8
+      "amount": 0e-8
     }
   ]
 }

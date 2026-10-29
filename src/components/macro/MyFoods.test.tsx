@@ -40,7 +40,10 @@ function Probe() {
     <div>
       <p data-testid="status">{g.status}</p>
       <p data-testid="entries">
-        {g.entries.map(asFood).map((e) => `${e.food.name}:${e.grams}:${e.date}`).join("|")}
+        {g.entries
+          .map(asFood)
+          .map((e) => `${e.food.name}:${e.grams}:${e.date}`)
+          .join("|")}
       </p>
       <p data-testid="foods">{g.customFoods.length}</p>
       <button onClick={() => g.openAdd("manual", { date: "2026-10-20", meal: "lunch" })}>

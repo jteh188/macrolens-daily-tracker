@@ -8,11 +8,7 @@ import { servingsLabel, validateRecipeLogDraft, type RecipeLogDraft } from "@/do
 import { MEAL_LABELS } from "@/domain/types";
 import { useGuest } from "@/state/guest-context";
 import type { RecipeEntryRecord } from "@/storage/db";
-import {
-  copyEntryRecord,
-  describeStorageError,
-  sameEntryRecord,
-} from "@/storage/guest-repository";
+import { copyEntryRecord, describeStorageError, sameEntryRecord } from "@/storage/guest-repository";
 import { MacroInline, NutrientGrid } from "./MacroBits";
 import { RecipeLogFields } from "./RecipeLogFields";
 
@@ -60,7 +56,9 @@ export function EditRecipeEntryForm({
     changes.date === expected.date;
   const canSave =
     !!changes && !unchanged && !pending && !gone && !changedElsewhere && status === "ready";
-  const preview = changes ? recipeEntryNutrients({ recipe: snap, servings: changes.servings }) : ZERO;
+  const preview = changes
+    ? recipeEntryNutrients({ recipe: snap, servings: changes.servings })
+    : ZERO;
 
   const reload = () => {
     if (!live || live.kind !== "recipe") return;
@@ -75,9 +73,7 @@ export function EditRecipeEntryForm({
     try {
       await updateEntry({ id: expected.id, expected, changes });
       pendingRef.current = false;
-      toast.success(
-        `Saved ${snap.name} in ${MEAL_LABELS[changes.meal]} · ${fmtDay(changes.date)}`,
-      );
+      toast.success(`Saved ${snap.name} in ${MEAL_LABELS[changes.meal]} · ${fmtDay(changes.date)}`);
       setOuterPending(false);
       onDone();
     } catch (e) {

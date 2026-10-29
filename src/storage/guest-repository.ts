@@ -99,8 +99,7 @@ function entryProblem(e: Partial<FoodDiaryEntry>): string | null {
 function recordProblem(r: unknown): string | null {
   if (!r || typeof r !== "object") return "record missing";
   const kind = (r as { kind?: unknown }).kind;
-  const p =
-    kind === "recipe" ? recipeEntryProblem(r) : entryProblem(r as Partial<FoodDiaryEntry>);
+  const p = kind === "recipe" ? recipeEntryProblem(r) : entryProblem(r as Partial<FoodDiaryEntry>);
   if (p) return p;
   return isEpoch((r as DiaryEntryRecord).createdAt) ? null : "createdAt invalid";
 }
@@ -157,7 +156,9 @@ const sameEntry = (a: DiaryEntry, b: DiaryEntry): boolean => {
       a.servings === b.servings &&
       JSON.stringify(pickRecipeSnapshot(a.recipe)) === JSON.stringify(pickRecipeSnapshot(b.recipe))
     );
-  return a.grams === b.grams && JSON.stringify(pickFood(a.food)) === JSON.stringify(pickFood(b.food));
+  return (
+    a.grams === b.grams && JSON.stringify(pickFood(a.food)) === JSON.stringify(pickFood(b.food))
+  );
 };
 
 /** Deep copy of exactly the persisted fields of a record. */
@@ -495,7 +496,8 @@ export function createGuestRepository(db: MacroLensDB, now: () => number = Date.
       let intended: DiaryEntryRecord;
       if (expected.kind === "recipe") {
         const rc = c as Partial<RecipeEntryChanges>;
-        if ("grams" in c) return Promise.reject(new ValidationError("Recipe entries use servings."));
+        if ("grams" in c)
+          return Promise.reject(new ValidationError("Recipe entries use servings."));
         intended = {
           ...copyEntryRecord(expected),
           servings: rc.servings as number,
@@ -527,9 +529,11 @@ export function createGuestRepository(db: MacroLensDB, now: () => number = Date.
           await db.diaryEntries.update(
             id,
             intended.kind === "recipe"
-              ? ({ servings: intended.servings, meal: intended.meal, date: intended.date } as Partial<
-                  Record<string, unknown>
-                >)
+              ? ({
+                  servings: intended.servings,
+                  meal: intended.meal,
+                  date: intended.date,
+                } as Partial<Record<string, unknown>>)
               : { grams: intended.grams, meal: intended.meal, date: intended.date },
           );
         }),

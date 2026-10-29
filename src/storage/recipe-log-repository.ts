@@ -172,7 +172,9 @@ export function createRecipeLogRepository(
             // and never recreate an entry deleted or moved since.
             if (prior.operation.issuedAt === operation.issuedAt && prior.signature === signature)
               return;
-            throw new ValidationError("Recipe log operation ID was already used with different values.");
+            throw new ValidationError(
+              "Recipe log operation ID was already used with different values.",
+            );
           }
           const time = now();
           if (
@@ -212,7 +214,8 @@ export function createRecipeLogRepository(
           );
           while (book.receipts.length > MAX_RECEIPTS) {
             const first = book.receipts.shift();
-            if (first) book.expiredThrough = Math.max(book.expiredThrough, first.operation.issuedAt);
+            if (first)
+              book.expiredThrough = Math.max(book.expiredThrough, first.operation.issuedAt);
           }
           book.expiredThrough = Math.max(book.expiredThrough, time - RETRY_WINDOW);
           book.receipts = book.receipts.filter((r) => r.operation.issuedAt > book.expiredThrough);
