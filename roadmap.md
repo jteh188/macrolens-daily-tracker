@@ -1,3 +1,11 @@
+# Milestone 2.7
+
+- [x] Recipe diary entries (discriminated union) with frozen snapshots; shared nutrition dispatch.
+- [x] Add to diary on personal and example recipes; servings/meal/date; conflict/missing reload.
+- [x] Version 5 storage, bounded log receipts, clear extension, servings-only recipe entry edits.
+- [x] Tests, docs, lint/types; localhost desktop/mobile flows.
+- [ ] Production build + bundle security scan, hosted signed-in checks (coordinator).
+
 # Milestone 2.6
 
 - [x] Add version 4 USDA saved-food storage, bounded atomic receipts and unified saved-food logging.
