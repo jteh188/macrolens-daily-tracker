@@ -1,3 +1,4 @@
+import { requireFiniteDayNutrition } from "./diary-nutrition";
 import { foodProblem, pickFood } from "@/domain/food";
 export { foodProblem } from "@/domain/food";
 import { savedRecipeProblem, compareRecipes } from "@/domain/recipes";
@@ -397,6 +398,7 @@ export function createGuestRepository(db: MacroLensDB, now: () => number = Date.
               if (sameEntry(existing, record)) return;
               throw new ValidationError("Entry rejected: id already used.");
             }
+            await requireFiniteDayNutrition(db, record);
             if (saved) {
               const prior = await db.customFoods.get(saved.id);
               if (prior) {
@@ -483,6 +485,7 @@ export function createGuestRepository(db: MacroLensDB, now: () => number = Date.
             };
             const ep = entryProblem(record);
             if (ep) throw new ValidationError(`Entry rejected: ${ep}.`);
+            await requireFiniteDayNutrition(db, record);
             await db.diaryEntries.add(record);
           },
         ),
@@ -581,6 +584,7 @@ export function createGuestRepository(db: MacroLensDB, now: () => number = Date.
             throw new EntryConflictError("Entry changed since editing began.");
           // Full replacement with the validated intended record (same id/createdAt/snapshot),
           // so a removed measure is removed too.
+          await requireFiniteDayNutrition(db, intended);
           await db.diaryEntries.put(intended);
         }),
       );

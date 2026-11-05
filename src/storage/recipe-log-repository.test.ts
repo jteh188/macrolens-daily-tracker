@@ -497,3 +497,26 @@ describe("schema version 5", () => {
     expect(await s.db.diaryEntries.count()).toBe(2);
   });
 });
+
+it("rejects recipe logging that overflows the day without committing a receipt", async () => {
+  const h = harness();
+  const s = await withRecipe(h);
+  const r = content();
+  r.servings = 1;
+  r.ingredients = [
+    {
+      id: crypto.randomUUID(),
+      food: { ...oats(), per100g: { kcal: 1e308, protein: 0, carbs: 0, fat: 0 } },
+      grams: 100,
+    },
+  ];
+  await s.repo.saveRecipe({ id: s.id, expectedRevision: 1, content: r, operation: h.operation() });
+  const input = s.log({ expectedRevision: 2, servings: 1 });
+  await s.repo.logRecipe(input);
+  const book = await s.db.meta.get("recipe-log-receipts");
+  await expect(s.repo.logRecipe({ ...input, operation: h.operation() })).rejects.toMatchObject({
+    name: "ValidationError",
+  });
+  expect(await s.db.diaryEntries.count()).toBe(1);
+  expect(await s.db.meta.get("recipe-log-receipts")).toEqual(book);
+});

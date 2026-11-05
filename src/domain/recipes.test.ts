@@ -135,3 +135,18 @@ describe("personal recipe values", () => {
       expect(savedRecipeProblem({ ...record, ...patch })).not.toBeNull();
   });
 });
+
+it("rejects an overflowing ingredient sum without imposing a minimum recipe yield", () => {
+  const r = make();
+  r.ingredients = r.ingredients.map((i) => ({
+    ...i,
+    grams: 100,
+    food: { ...i.food, per100g: { kcal: 1e308, protein: 0, carbs: 0, fat: 0 } },
+  }));
+  expect(normalizeRecipe(r).value).toBeNull();
+  r.ingredients = [r.ingredients[0]!];
+  expect(normalizeRecipe(r).value).not.toBeNull();
+  const tiny = make();
+  tiny.servings = 1e-300;
+  expect(normalizeRecipe(tiny).value?.servings).toBe(1e-300);
+});

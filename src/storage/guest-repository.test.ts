@@ -478,3 +478,77 @@ describe("ordinary food stale retries", () => {
     expect(await db.diaryEntries.count()).toBe(1);
   });
 });
+
+describe("daily nutrition overflow", () => {
+  it("serializes overflow checks across clients without partially saving either entry", async () => {
+    const s = setup();
+    const a = s.client();
+    const b = s.client();
+    await a.repo.initializeGuest();
+    const food = { ...testFood(), per100g: { kcal: 1e308, protein: 0, carbs: 0, fat: 0 } };
+    const results = await Promise.allSettled([
+      a.repo.addEntry(entry({ food, grams: 100 })),
+      b.repo.addEntry(entry({ food, grams: 100 })),
+    ]);
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    expect(results.filter((r) => r.status === "rejected")).toHaveLength(1);
+    expect(await a.db.diaryEntries.count()).toBe(1);
+  });
+  it("rejects overflowing addition atomically but permits the same finite entry on another day", async () => {
+    const { db, repo } = setup().client();
+    await repo.initializeGuest();
+    const food = {
+      ...testFood(),
+      id: crypto.randomUUID(),
+      isCustom: true,
+      per100g: { kcal: 1e308, protein: 0, carbs: 0, fat: 0 },
+    };
+    await repo.addEntry(entry({ food, grams: 100 }));
+    const next = entry({ food: { ...food, id: crypto.randomUUID() }, grams: 100 });
+    await expect(repo.addEntry(next, { saveToLibrary: true })).rejects.toMatchObject({
+      name: "ValidationError",
+    });
+    expect(await db.diaryEntries.count()).toBe(1);
+    expect(await db.customFoods.count()).toBe(0);
+    await repo.addEntry({ ...next, date: "2026-10-27" });
+    expect(await db.diaryEntries.count()).toBe(2);
+  });
+  it("checks saved-food logging and edits against the destination day", async () => {
+    const { db, repo } = setup().client();
+    await repo.initializeGuest();
+    const food = {
+      ...testFood(),
+      id: crypto.randomUUID(),
+      isCustom: true,
+      per100g: { kcal: 1e308, protein: 0, carbs: 0, fat: 0 },
+    };
+    const first = entry({ food, grams: 100 });
+    await repo.addEntry(first, { saveToLibrary: true });
+    await expect(
+      repo.logSavedFood({
+        entryId: crypto.randomUUID(),
+        foodId: food.id,
+        date: first.date,
+        meal: first.meal,
+        grams: 100,
+      }),
+    ).rejects.toMatchObject({ name: "ValidationError" });
+    const next = entry({ food, grams: 100, date: "2026-10-27" });
+    await repo.addEntry(next);
+    const expected = (await db.diaryEntries.get(next.id))!;
+    await expect(
+      repo.updateEntry({
+        id: next.id,
+        expected,
+        changes: { grams: 100, meal: next.meal, date: first.date },
+      }),
+    ).rejects.toMatchObject({ name: "ValidationError" });
+    expect(await db.diaryEntries.get(next.id)).toEqual(expected);
+    await repo.updateEntry({
+      id: next.id,
+      expected,
+      changes: { grams: 50, meal: next.meal, date: first.date },
+    });
+    expect((await db.diaryEntries.get(next.id))?.date).toBe(first.date);
+  });
+});

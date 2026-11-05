@@ -1,3 +1,4 @@
+import { requireFiniteDayNutrition } from "./diary-nutrition";
 import { RECIPES } from "@/data/fixtures";
 import { isValidDateKey } from "@/domain/dates";
 import {
@@ -237,6 +238,7 @@ export function createRecipeLogRepository(
           };
           const p = recipeEntryProblem(record);
           if (p) throw new ValidationError(`Entry rejected: ${p}.`);
+          await requireFiniteDayNutrition(db, record);
           await db.diaryEntries.add(record);
           book.receipts.push({ operation, signature });
           book.receipts.sort(

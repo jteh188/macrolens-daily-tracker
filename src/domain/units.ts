@@ -80,6 +80,8 @@ export const recipeConverter = (
 });
 
 export const approxEqual = (a: number, b: number) =>
+  Number.isFinite(a) &&
+  Number.isFinite(b) &&
   Math.abs(a - b) <= MEASURE_TOLERANCE * Math.max(1, Math.abs(a), Math.abs(b));
 
 /** Validates a persisted/submitted measure against its canonical amount. */
@@ -99,7 +101,7 @@ export function measureProblem<U extends string>(
   )
     return "measure quantity invalid";
   const base = conv.toBase(quantity, unit as U);
-  if (!Number.isFinite(base) || !approxEqual(base, canonical))
+  if (!Number.isFinite(base) || base <= 0 || canonical <= 0 || !approxEqual(base, canonical))
     return "measure does not match amount";
   return null;
 }
@@ -186,10 +188,14 @@ export function switchUnit<U extends string>(
   conv: Converter<U>,
 ): QuantityDraft<U> {
   if (unit === d.unit) return d;
-  const base = resolveDraft(d, conv)?.base ?? null;
+  // A conversion may exceed the target quantity limit or underflow there. Keep using
+  // the exact anchor so switching back can recover; typing still discards it.
+  const base =
+    d.anchor && Number.isFinite(d.anchor.base) && d.anchor.base > 0
+      ? d.anchor.base
+      : (resolveDraft(d, conv)?.base ?? null);
   if (base === null) return { text: d.text, unit, anchor: null };
   const q = conv.fromBase(base, unit);
-  if (!Number.isFinite(q)) return { text: "", unit, anchor: null };
   return { text: quantityInputText(q), unit, anchor: { base, quantity: q } };
 }
 

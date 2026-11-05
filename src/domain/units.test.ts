@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   GRAMS_PER,
+  approxEqual,
   cookedWeightProblem,
   draftFromBase,
   foodConverter,
@@ -156,4 +157,39 @@ describe("weighed recipe portions", () => {
     expect(c.units).toEqual(["serving"]);
     expect(measureProblem({ quantity: 300, unit: "g" }, 2, c)).not.toBeNull();
   });
+});
+
+describe("conversion boundaries", () => {
+  it("switches back from an over-limit converted quantity without reinterpreting it", () => {
+    const c = foodConverter(40);
+    let d = typeQuantity(draftFromBase(1, "kg", c), "101");
+    d = switchUnit(d, "g", c);
+    expect(d.text).toBe("101000");
+    expect(resolveDraft(d, c)).toBeNull();
+    d = switchUnit(d, "kg", c);
+    expect(resolveDraft(d, c)?.base).toBe(101000);
+    expect(resolveDraft(d, c)?.measure.quantity).toBe(101);
+  });
+  it("recovers an exact anchor after conversion underflows to zero", () => {
+    const c = foodConverter(40);
+    let d = draftFromBase(Number.MIN_VALUE, "g", c);
+    d = switchUnit(d, "kg", c);
+    expect(resolveDraft(d, c)).toBeNull();
+    d = switchUnit(d, "g", c);
+    expect(resolveDraft(d, c)?.base).toBe(Number.MIN_VALUE);
+  });
+  it("never treats non-finite canonical values as approximately equal", () => {
+    expect(approxEqual(1, Infinity)).toBe(false);
+    expect(measureProblem({ quantity: 1, unit: "g" }, Infinity, foodConverter(40))).not.toBeNull();
+  });
+});
+
+it("recovers from an infinite converted quantity but discards the anchor when typing", () => {
+  const c = foodConverter(Number.MIN_VALUE);
+  let d = draftFromBase(1.23456789123, "g", c);
+  d = switchUnit(d, "portion", c);
+  expect(resolveDraft(d, c)).toBeNull();
+  expect(resolveDraft(switchUnit(d, "g", c), c)?.base).toBe(1.23456789123);
+  d = typeQuantity(d, "2");
+  expect(resolveDraft(switchUnit(d, "g", c), c)?.base).toBe(2 * Number.MIN_VALUE);
 });
