@@ -617,7 +617,17 @@ export function createGuestRepository(db: MacroLensDB, now: () => number = Date.
               ),
               receipts: [],
             });
-            await db.meta.put({ key: "recipe-receipts", expiredThrough: now(), receipts: [] });
+            const recipeReceipts = await db.meta.get("recipe-receipts");
+            validateRecipeReceipts(recipeReceipts);
+            await db.meta.put({
+              key: "recipe-receipts",
+              expiredThrough: Math.max(
+                now(),
+                recipeReceipts?.expiredThrough ?? 0,
+                ...(recipeReceipts?.receipts.map((r) => r.operation.issuedAt) ?? []),
+              ),
+              receipts: [],
+            });
             const logReceipts = await db.meta.get("recipe-log-receipts");
             validateRecipeLogReceipts(logReceipts);
             await db.meta.put(clearedRecipeLogBook(logReceipts, now()));
