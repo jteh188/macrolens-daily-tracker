@@ -68,6 +68,10 @@ export class FoodMissingError extends Error {
   override name = "FoodMissingError";
 }
 
+// Persist only the deleted identity, never the food snapshot. Unlike timestamped recipe
+// operations, ordinary food IDs cannot be safely forgotten: an old retry carries no age.
+const deletedEntryKey = (id: string): `deleted-entry:${string}` => `deleted-entry:${id}`;
+
 const isFiniteNum = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n);
 const isEpoch = (n: unknown): n is number => Number.isSafeInteger(n) && (n as number) >= 0;
 const isMeal = (m: unknown): m is Meal =>
@@ -385,6 +389,8 @@ export function createGuestRepository(db: MacroLensDB, now: () => number = Date.
           [db.diaryEntries, db.meta, db.customFoods, db.savedUsdaFoods],
           async () => {
             await requireMarker();
+            if (await db.meta.get(deletedEntryKey(record.id)))
+              throw new EntryMissingError("Entry is no longer available.");
             const existing = await db.diaryEntries.get(record.id);
             if (existing) {
               // Already committed: succeed without touching the library (it may have been deleted since).
@@ -444,6 +450,8 @@ export function createGuestRepository(db: MacroLensDB, now: () => number = Date.
           [db.diaryEntries, db.meta, db.customFoods, db.savedUsdaFoods],
           async () => {
             await requireMarker();
+            if (await db.meta.get(deletedEntryKey(c.entryId)))
+              throw new EntryMissingError("Entry is no longer available.");
             const existing = await db.diaryEntries.get(c.entryId);
             if (existing) {
               if (
@@ -500,6 +508,7 @@ export function createGuestRepository(db: MacroLensDB, now: () => number = Date.
       return serial(() =>
         db.transaction("rw", db.diaryEntries, db.meta, async () => {
           await requireMarker();
+          await db.meta.put({ key: deletedEntryKey(id), entryId: id });
           await db.diaryEntries.delete(id);
         }),
       );
@@ -602,6 +611,11 @@ export function createGuestRepository(db: MacroLensDB, now: () => number = Date.
           [db.diaryEntries, db.settings, db.meta, db.customFoods, db.recipes, db.savedUsdaFoods],
           async () => {
             await requireMarker();
+            // Preserve identities in the same transaction before discarding snapshots.
+            // Keep existing tombstones across repeated clears, including clock rollback.
+            for (const id of await db.diaryEntries.toCollection().primaryKeys()) {
+              await db.meta.put({ key: deletedEntryKey(id), entryId: id });
+            }
             await db.diaryEntries.clear();
             await db.customFoods.clear();
             await db.recipes.clear();

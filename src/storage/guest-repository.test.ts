@@ -380,3 +380,101 @@ describe("I: failures and integrity", () => {
     }
   });
 });
+
+describe("ordinary food stale retries", () => {
+  it.each(["delete", "clear"])(
+    "%s survives reopen and blocks stale atomic food/library additions",
+    async (action) => {
+      const s = setup();
+      const a = s.client();
+      await a.repo.initializeGuest();
+      const e = entry({ food: { ...testFood(), id: crypto.randomUUID(), isCustom: true } });
+      await a.repo.addEntry(e, { saveToLibrary: true });
+      const b = s.client();
+      if (action === "delete") {
+        await b.repo.removeEntry(e.id);
+        await b.repo.removeCustomFood(e.food.id);
+      } else {
+        await b.repo.clearGuestData();
+        await b.repo.clearGuestData();
+      }
+      a.db.close();
+      const c = s.client();
+      await c.repo.initializeGuest();
+      await expect(c.repo.addEntry(e, { saveToLibrary: true })).rejects.toMatchObject({
+        name: "EntryMissingError",
+      });
+      expect(await c.db.diaryEntries.count()).toBe(0);
+      expect(await c.db.customFoods.count()).toBe(0);
+      await c.repo.addEntry({ ...e, id: crypto.randomUUID() }, { saveToLibrary: true });
+      expect(await c.db.diaryEntries.count()).toBe(1);
+    },
+  );
+
+  it("a saved-food retry cannot recreate a deleted entry while its source still exists", async () => {
+    const s = setup();
+    const a = s.client();
+    await a.repo.initializeGuest();
+    const e = entry({ food: { ...testFood(), id: crypto.randomUUID(), isCustom: true } });
+    await a.repo.addEntry(e, { saveToLibrary: true });
+    const input = {
+      entryId: crypto.randomUUID(),
+      foodId: e.food.id,
+      date: e.date,
+      meal: e.meal,
+      grams: 20,
+    };
+    await a.repo.logSavedFood(input);
+    await s.client().repo.removeEntry(input.entryId);
+    await expect(a.repo.logSavedFood(input)).rejects.toMatchObject({ name: "EntryMissingError" });
+    expect(await a.db.diaryEntries.count()).toBe(1);
+  });
+
+  it("ordinary retries stay blocked through clock rollback and more than 64 deletions", async () => {
+    const s = setup();
+    const a = s.client();
+    const b = s.client();
+    await a.repo.initializeGuest();
+    const e = entry({ grams: 28.349523125, measure: { quantity: 1, unit: "oz" } });
+    await a.repo.addEntry(e);
+    await b.repo.removeEntry(e.id);
+    for (let i = 0; i < 65; i++) await b.repo.removeEntry(`other-${i}`);
+    const rolledBack = createGuestRepository(b.db, () => 1);
+    await rolledBack.clearGuestData();
+    await expect(a.repo.addEntry(e)).rejects.toMatchObject({ name: "EntryMissingError" });
+    expect(await a.db.diaryEntries.count()).toBe(0);
+  });
+
+  it.each(["delete", "clear"])(
+    "%s rolls back if retaining deleted identities fails",
+    async (action) => {
+      const { db, repo } = setup().client();
+      await repo.initializeGuest();
+      const e = entry();
+      await repo.addEntry(e);
+      vi.spyOn(db.meta, "put").mockRejectedValueOnce(new Error("identity write failed"));
+      await expect(
+        action === "delete" ? repo.removeEntry(e.id) : repo.clearGuestData(),
+      ).rejects.toThrow("identity write failed");
+      expect(await db.diaryEntries.get(e.id)).toMatchObject(e);
+      await repo.addEntry(e);
+      expect(await db.diaryEntries.count()).toBe(1);
+    },
+  );
+
+  it("failed delete and clear roll back retry protection along with the data", async () => {
+    const { db, repo } = setup().client();
+    await repo.initializeGuest();
+    const e = entry();
+    await repo.addEntry(e);
+    const before = await db.meta.toArray();
+    vi.spyOn(db.diaryEntries, "delete").mockRejectedValueOnce(new Error("delete failed"));
+    await expect(repo.removeEntry(e.id)).rejects.toThrow("delete failed");
+    expect(await db.meta.toArray()).toEqual(before);
+    vi.spyOn(db.settings, "put").mockRejectedValueOnce(new Error("clear failed"));
+    await expect(repo.clearGuestData()).rejects.toThrow("clear failed");
+    expect(await db.meta.toArray()).toEqual(before);
+    await repo.addEntry(e);
+    expect(await db.diaryEntries.count()).toBe(1);
+  });
+});

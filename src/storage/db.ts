@@ -65,11 +65,22 @@ export interface RecipeLogReceiptRecord {
   receipts: { operation: RecipeOperation; signature: string }[];
 }
 
+/** Identity-only tombstones: ordinary food operation IDs have no issuance timestamp,
+ * so they cannot safely be expired using the bounded recipe receipt watermark. */
+export interface DeletedEntryRecord {
+  key: `deleted-entry:${string}`;
+  entryId: string;
+}
+
 export class MacroLensDB extends Dexie {
   diaryEntries!: Table<DiaryEntryRecord, string>;
   settings!: Table<SettingsRecord, string>;
   meta!: Table<
-    InitializationRecord | RecipeReceiptRecord | SavedFoodReceiptRecord | RecipeLogReceiptRecord,
+    | InitializationRecord
+    | RecipeReceiptRecord
+    | SavedFoodReceiptRecord
+    | RecipeLogReceiptRecord
+    | DeletedEntryRecord,
     string
   >;
   customFoods!: Table<CustomFoodRecord, string>;

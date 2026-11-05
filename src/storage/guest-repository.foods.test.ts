@@ -250,7 +250,8 @@ describe("11: clear guest data", () => {
   it("clears diary and saved foods, restores goals; forced failure rolls back all", async () => {
     const { db, repo } = setup().client();
     await repo.initializeGuest();
-    await repo.addEntry(entryFor(manualFood()), { saveToLibrary: true });
+    const e = entryFor(manualFood());
+    await repo.addEntry(e, { saveToLibrary: true });
     await repo.saveGoals({ kcal: 1800, protein: 100, carbs: 150, fat: 50 });
     vi.spyOn(db.settings, "put").mockRejectedValueOnce(new Error("boom"));
     await expect(repo.clearGuestData()).rejects.toThrow();
@@ -264,7 +265,11 @@ describe("11: clear guest data", () => {
       savedUsdaFoods: [],
       goals: DEFAULT_GOALS,
     });
-    expect(await db.meta.count()).toBe(4);
+    expect(await db.meta.count()).toBe(5);
+    expect(await db.meta.get(`deleted-entry:${e.id}`)).toEqual({
+      key: `deleted-entry:${e.id}`,
+      entryId: e.id,
+    });
   });
 });
 
