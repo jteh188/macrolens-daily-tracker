@@ -1,3 +1,4 @@
+import { MAX_RECEIPTS, RETRY_WINDOW, pruneRetryReceipts } from "./retry-receipts";
 import { foodProblem, pickFood } from "@/domain/food";
 import { isUuid } from "@/domain/recipes";
 import type { Food } from "@/domain/types";
@@ -13,8 +14,6 @@ export interface DeleteUsdaFoodInput {
   operation: RecipeOperation;
 }
 export type SaveUsdaFoodResult = "saved" | "already-saved";
-const MAX_RECEIPTS = 64;
-const RETRY_WINDOW = 24 * 60 * 60 * 1000;
 const epoch = (n: unknown): n is number => Number.isSafeInteger(n) && Number(n) >= 0;
 const validOp = (o: RecipeOperation | undefined) => !!o && isUuid(o.id) && epoch(o.issuedAt);
 const validId = (id: unknown) =>
@@ -121,17 +120,7 @@ export function createSavedUsdaRepository(
           );
         const result = await write();
         book.receipts.push({ operation, signature, result });
-        book.receipts.sort(
-          (a, b) =>
-            a.operation.issuedAt - b.operation.issuedAt ||
-            a.operation.id.localeCompare(b.operation.id),
-        );
-        while (book.receipts.length > MAX_RECEIPTS) {
-          const first = book.receipts.shift();
-          if (first) book.expiredThrough = Math.max(book.expiredThrough, first.operation.issuedAt);
-        }
-        book.expiredThrough = Math.max(book.expiredThrough, time - RETRY_WINDOW);
-        book.receipts = book.receipts.filter((r) => r.operation.issuedAt > book.expiredThrough);
+        pruneRetryReceipts(book, time);
         await db.meta.put(book);
         return result;
       }),

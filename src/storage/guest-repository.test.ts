@@ -188,7 +188,6 @@ describe("E: atomic failures", () => {
     await expect(repo.clearGuestData()).rejects.toThrow();
     const snap = await repo.readSnapshot();
     expect(snap.entries).toHaveLength(1);
-    const first = snap.entries[0]!;
     expect(snap.goals.kcal).toBe(1500);
   });
   it("add/delete/save failures reject and leave data unchanged", async () => {
