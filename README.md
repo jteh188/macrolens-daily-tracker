@@ -116,14 +116,24 @@ Future schema changes: add `db.version(n)` with additive stores/indexes and, if 
 
 ### Checks
 
+Use Bun 1.4.4 (pinned in `package.json`). Install with the committed lockfile, then run the complete verification gate:
+
 ```sh
-bun run build
-bun run test      # build first; includes the production client security check (no skip)
-bun run lint
-bunx tsc --noEmit
+bun install --frozen-lockfile
+bun run verify
 ```
 
+`verify` stops on the first failure: TypeScript, ESLint (zero warnings), a fresh production build, then the full test suite including the production client security scan. Run focused regression tests while developing; they do not replace this final gate. Browser checks are separate and must cover affected workflows and relevant desktop/mobile layouts. Never use a user's existing guest data for test setup or cleanup.
+
 There is no CI workflow in this repository.
+
+### Milestone 2.9.2 — dependency verification, first batch (2026-11-05)
+
+- Vite is patched from 8.1.5 to 8.1.6. The manifest/lockfile ranges for Dexie, Dexie React hooks and fake-indexeddb now match. The only added/removed package version is Vite; Bun rearranged existing picomatch versions without introducing another version upgrade. No application code, storage schema or historical records changed.
+- The original frozen install also succeeds under Bun 1.4.4: the audit's install-failure risk was not reproduced. The range mismatch was metadata drift.
+- Production build, explicit TypeScript, ESLint with zero warnings, and all 269 tests passed with no skips, including the freshly built client secret scan. Existing framework notices remain (inputValidator deprecation, tsconfig paths plugin, and inlineDynamicImports/codeSplitting).
+- Local production-worker browser checks passed at desktop and 390px mobile: empty guest initialization, food logging and reload, exact 2 oz → 56.69904625 g, unit-only editing, 1.5 default-portion ingredient → 60 g, 600 g/four-serving recipe logging at 150 g = one serving, source cooked-weight removal giving future logs servings only, and historical entry editing retaining the original 600 g snapshot. No browser console errors were captured for these flows. All browser data was created on a separate local test origin; no hosted or existing user data was changed.
+- The generic `vite preview` command looks for `dist/server/server.js`, whereas this build emits a Cloudflare worker. The production preview was verified with Wrangler using `.output/server/wrangler.json`; preview routing/configuration changes are outside this batch. No deployment was performed.
 
 ### Milestone 2.6 verification (2026-10-29)
 
