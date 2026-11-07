@@ -1,3 +1,4 @@
+import { SCHEMA_VERSION, SEED_VERSION } from "./db";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { asFood } from "@/test/entries";
 import Dexie from "dexie";
@@ -69,16 +70,16 @@ describe("1–2: schema version 2", () => {
 
     const { db, repo } = s.client();
     await repo.initializeGuest();
-    expect(db.verno).toBe(6);
+    expect(db.verno).toBe(SCHEMA_VERSION);
     expect((await db.diaryEntries.toArray()).sort((a, b) => a.createdAt - b.createdAt)).toEqual(
       records,
     );
     expect(await db.settings.toArray()).toEqual([settings]);
-    expect(await db.meta.toArray()).toEqual([marker]);
+    expect(await db.meta.toArray()).toEqual([{ ...marker, seedVersion: SEED_VERSION }]);
     expect(await db.customFoods.count()).toBe(0);
   });
 
-  it("a fresh version-2 database has an empty diary and library and default goals", async () => {
+  it("a fresh database has an empty diary and library and default goals", async () => {
     const { db, repo } = setup().client();
     await repo.initializeGuest();
     const snap = await repo.readSnapshot();
@@ -89,8 +90,8 @@ describe("1–2: schema version 2", () => {
       savedUsdaFoods: [],
       goals: DEFAULT_GOALS,
     });
-    expect(db.verno).toBe(6);
-    expect(await db.meta.get("initialization")).toMatchObject({ seedVersion: 1 });
+    expect(db.verno).toBe(SCHEMA_VERSION);
+    expect(await db.meta.get("initialization")).toMatchObject({ seedVersion: SEED_VERSION });
   });
 });
 

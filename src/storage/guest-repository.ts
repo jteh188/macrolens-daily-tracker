@@ -284,8 +284,10 @@ export function createGuestRepository(db: MacroLensDB, now: () => number = Date.
         await db.open();
         // Dexie 4 opens a newer on-disk version without error; refuse to touch it.
         // Dexie stores the native version as declared version × 10.
-        if (db.backendDB().version / 10 > SCHEMA_VERSION)
+        if (db.backendDB().version / 10 > SCHEMA_VERSION) {
+          db.close(); // Fail closed even if a caller ignores failed initialization.
           throw new NewerSchemaError("Stored data comes from a newer app version.");
+        }
         return db.transaction(
           "rw",
           [db.diaryEntries, db.settings, db.meta, db.customFoods, db.recipes, db.savedUsdaFoods],

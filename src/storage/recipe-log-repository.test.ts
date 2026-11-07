@@ -1,6 +1,7 @@
+import { SCHEMA_VERSION } from "./db";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import Dexie from "dexie";
-import { makeTestFactory, deleteTestDb } from "@/test/test-db";
+import { makeTestFactory, deleteTestDb, fencedStoreDump } from "@/test/test-db";
 import type { MacroLensDB, RecipeEntryRecord } from "./db";
 import { createGuestRepository, describeStorageError } from "./guest-repository";
 import type { LogRecipeInput } from "./recipe-log-repository";
@@ -387,8 +388,8 @@ describe("editing recipe entries", () => {
   });
 });
 
-describe("schema version 5", () => {
-  it("upgrades populated v4 byte-for-byte; legacy kindless entries stay valid", async () => {
+describe("legacy v4 compatibility", () => {
+  it("upgrades populated v4 preserving bytes except the compatibility marker; kindless entries stay valid", async () => {
     const h = harness();
     const old = new Dexie(h.name);
     old.version(4).stores({
@@ -464,8 +465,8 @@ describe("schema version 5", () => {
     old.close();
     const { db, repo } = h.client();
     await repo.initializeGuest();
-    expect(db.verno).toBe(6);
-    expect(await dump(db)).toEqual(before);
+    expect(db.verno).toBe(SCHEMA_VERSION);
+    expect(await dump(db)).toEqual(fencedStoreDump(before));
     const snap = await repo.readSnapshot();
     expect(snap.entries[0]).not.toHaveProperty("kind");
     expect(snap.recipes).toEqual(records.recipes);

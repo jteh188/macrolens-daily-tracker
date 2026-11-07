@@ -1,6 +1,7 @@
+import { SCHEMA_VERSION } from "./db";
 import Dexie, { liveQuery } from "dexie";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { makeTestFactory, deleteTestDb } from "@/test/test-db";
+import { makeTestFactory, deleteTestDb, fencedStoreDump } from "@/test/test-db";
 import { DEFAULT_GOALS } from "@/data/fixtures";
 import { pickFood } from "@/domain/food";
 import { recipeTotal, totalForEntries } from "@/domain/nutrition";
@@ -66,7 +67,7 @@ describe("saved USDA foods", () => {
     if (book?.key !== "saved-food-receipts") throw new Error("Missing receipts");
     expect(book.receipts).toHaveLength(2);
   });
-  it("v3 to v4 adds only an empty store, preserving populated old records byte-for-byte", async () => {
+  it("legacy v3 upgrade adds an empty USDA store, changing only marker compatibility", async () => {
     const h = harness(),
       old = new Dexie(h.name);
     old.version(1).stores({ diaryEntries: "id, date, [date+meal]", settings: "id", meta: "key" });
@@ -137,9 +138,9 @@ describe("saved USDA foods", () => {
     old.close();
     const { db, repo } = h.client();
     await repo.initializeGuest();
-    expect(db.verno).toBe(6);
+    expect(db.verno).toBe(SCHEMA_VERSION);
     expect(await db.savedUsdaFoods.count()).toBe(0);
-    for (const [key, value] of Object.entries(before))
+    for (const [key, value] of Object.entries(fencedStoreDump(before)))
       expect(JSON.stringify(await db.table(key).toArray())).toBe(value);
     expect(db.table("savedUsdaFoods").schema.primKey.name).toBe("id");
   });

@@ -1,6 +1,7 @@
+import { SCHEMA_VERSION } from "./db";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import Dexie, { liveQuery } from "dexie";
-import { makeTestFactory, deleteTestDb } from "@/test/test-db";
+import { makeTestFactory, deleteTestDb, fencedStoreDump } from "@/test/test-db";
 import { MacroLensDB } from "./db";
 import { createGuestRepository } from "./guest-repository";
 import type { SaveRecipeInput } from "./recipe-repository";
@@ -51,7 +52,7 @@ function harness() {
   return { ...factory, client, operation, input, setTime: (value: number) => (time = value) };
 }
 describe("personal recipe storage", () => {
-  it("adds empty recipes upgrading populated v2, preserving every existing value byte-for-byte", async () => {
+  it("adds empty recipes upgrading populated v2, changing only marker compatibility", async () => {
     const h = harness();
     const old = new Dexie(h.name);
     old.version(1).stores({ diaryEntries: "id, date, [date+meal]", settings: "id", meta: "key" });
@@ -96,9 +97,9 @@ describe("personal recipe storage", () => {
     old.close();
     const { db, repo } = h.client();
     await repo.initializeGuest();
-    expect(db.verno).toBe(6);
+    expect(db.verno).toBe(SCHEMA_VERSION);
     expect(await db.recipes.count()).toBe(0);
-    for (const [k, raw] of Object.entries(before))
+    for (const [k, raw] of Object.entries(fencedStoreDump(before)))
       expect(JSON.stringify(await db.table(k).toArray())).toBe(raw);
   });
   it("saves and reopens full precision, independent rows, snapshots and metadata without totals", async () => {

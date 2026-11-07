@@ -1,3 +1,4 @@
+import { SCHEMA_VERSION, SEED_VERSION } from "./db";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { asFood } from "@/test/entries";
 import { liveQuery } from "dexie";
@@ -50,7 +51,7 @@ describe("A: initialization", () => {
     await repo.initializeGuest();
     expect(await counts(db)).toEqual({ entries: 0, settings: 1, meta: 1 });
     expect((await db.settings.get("guest"))!.goals).toEqual(DEFAULT_GOALS);
-    expect(await db.meta.get("initialization")).toMatchObject({ seedVersion: 1 });
+    expect(await db.meta.get("initialization")).toMatchObject({ seedVersion: SEED_VERSION });
   });
   it("repeated, concurrent and multi-client init never duplicates or overwrites", async () => {
     const s = setup();
@@ -330,7 +331,7 @@ describe("I: failures and integrity", () => {
     const Dexie = (await import("dexie")).default;
     const newer = new Dexie(s.name);
     newer
-      .version(7)
+      .version(SCHEMA_VERSION + 1)
       .stores({ diaryEntries: "id, date, [date+meal]", settings: "id", meta: "key", extra: "id" });
     await newer.open();
     newer.close();
@@ -338,7 +339,9 @@ describe("I: failures and integrity", () => {
     const err = await old.repo.initializeGuest().catch((e) => e);
     expect(describeStorageError(err).kind).toBe("newer-version");
     const check = new Dexie(s.name);
-    check.version(7).stores({ diaryEntries: "id", settings: "id", meta: "key", extra: "id" });
+    check
+      .version(SCHEMA_VERSION + 1)
+      .stores({ diaryEntries: "id", settings: "id", meta: "key", extra: "id" });
     expect(await check.table("diaryEntries").count()).toBe(1);
     check.close();
   });
@@ -353,7 +356,7 @@ describe("I: failures and integrity", () => {
     db.on("versionchange", onChange);
     const Dexie = (await import("dexie")).default;
     const newer = new Dexie(s.name);
-    newer.version(7).stores({
+    newer.version(SCHEMA_VERSION + 1).stores({
       diaryEntries: "id, date, [date+meal]",
       settings: "id",
       meta: "key",
