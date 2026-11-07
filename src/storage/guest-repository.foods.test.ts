@@ -1,3 +1,4 @@
+import { SCHEMA_VERSION, SEED_VERSION } from "./db";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { asFood } from "@/test/entries";
 import Dexie from "dexie";
@@ -69,16 +70,16 @@ describe("1–2: schema version 2", () => {
 
     const { db, repo } = s.client();
     await repo.initializeGuest();
-    expect(db.verno).toBe(6);
+    expect(db.verno).toBe(SCHEMA_VERSION);
     expect((await db.diaryEntries.toArray()).sort((a, b) => a.createdAt - b.createdAt)).toEqual(
       records,
     );
     expect(await db.settings.toArray()).toEqual([settings]);
-    expect(await db.meta.toArray()).toEqual([marker]);
+    expect(await db.meta.toArray()).toEqual([{ ...marker, seedVersion: SEED_VERSION }]);
     expect(await db.customFoods.count()).toBe(0);
   });
 
-  it("a fresh version-2 database has an empty diary and library and default goals", async () => {
+  it("a fresh database has an empty diary and library and default goals", async () => {
     const { db, repo } = setup().client();
     await repo.initializeGuest();
     const snap = await repo.readSnapshot();
@@ -89,8 +90,8 @@ describe("1–2: schema version 2", () => {
       savedUsdaFoods: [],
       goals: DEFAULT_GOALS,
     });
-    expect(db.verno).toBe(6);
-    expect(await db.meta.get("initialization")).toMatchObject({ seedVersion: 1 });
+    expect(db.verno).toBe(SCHEMA_VERSION);
+    expect(await db.meta.get("initialization")).toMatchObject({ seedVersion: SEED_VERSION });
   });
 });
 
@@ -250,7 +251,8 @@ describe("11: clear guest data", () => {
   it("clears diary and saved foods, restores goals; forced failure rolls back all", async () => {
     const { db, repo } = setup().client();
     await repo.initializeGuest();
-    await repo.addEntry(entryFor(manualFood()), { saveToLibrary: true });
+    const e = entryFor(manualFood());
+    await repo.addEntry(e, { saveToLibrary: true });
     await repo.saveGoals({ kcal: 1800, protein: 100, carbs: 150, fat: 50 });
     vi.spyOn(db.settings, "put").mockRejectedValueOnce(new Error("boom"));
     await expect(repo.clearGuestData()).rejects.toThrow();
@@ -264,7 +266,11 @@ describe("11: clear guest data", () => {
       savedUsdaFoods: [],
       goals: DEFAULT_GOALS,
     });
-    expect(await db.meta.count()).toBe(4);
+    expect(await db.meta.count()).toBe(5);
+    expect(await db.meta.get(`deleted-entry:${e.id}`)).toEqual({
+      key: `deleted-entry:${e.id}`,
+      entryId: e.id,
+    });
   });
 });
 

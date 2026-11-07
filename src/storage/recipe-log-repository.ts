@@ -1,3 +1,5 @@
+import { MAX_RECEIPTS, RETRY_WINDOW, pruneRetryReceipts } from "./retry-receipts";
+import { requireFiniteDayNutrition } from "./diary-nutrition";
 import { RECIPES } from "@/data/fixtures";
 import { isValidDateKey } from "@/domain/dates";
 import {
@@ -30,8 +32,6 @@ export type LogRecipeInput = {
   | { source: "example"; recipeId: string }
 );
 
-const MAX_RECEIPTS = 64;
-const RETRY_WINDOW = 24 * 60 * 60 * 1000;
 const epoch = (n: unknown): n is number => Number.isSafeInteger(n) && Number(n) >= 0;
 const operationValid = (o: RecipeOperation | undefined) => !!o && isUuid(o.id) && epoch(o.issuedAt);
 const isMeal = (m: unknown): m is Meal =>
@@ -237,20 +237,10 @@ export function createRecipeLogRepository(
           };
           const p = recipeEntryProblem(record);
           if (p) throw new ValidationError(`Entry rejected: ${p}.`);
+          await requireFiniteDayNutrition(db, record);
           await db.diaryEntries.add(record);
           book.receipts.push({ operation, signature });
-          book.receipts.sort(
-            (a, b) =>
-              a.operation.issuedAt - b.operation.issuedAt ||
-              a.operation.id.localeCompare(b.operation.id),
-          );
-          while (book.receipts.length > MAX_RECEIPTS) {
-            const first = book.receipts.shift();
-            if (first)
-              book.expiredThrough = Math.max(book.expiredThrough, first.operation.issuedAt);
-          }
-          book.expiredThrough = Math.max(book.expiredThrough, time - RETRY_WINDOW);
-          book.receipts = book.receipts.filter((r) => r.operation.issuedAt > book.expiredThrough);
+          pruneRetryReceipts(book, time);
           await db.meta.put(book);
         }),
       );

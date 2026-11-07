@@ -1,6 +1,7 @@
+import { SCHEMA_VERSION } from "./db";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import Dexie from "dexie";
-import { makeTestFactory, deleteTestDb } from "@/test/test-db";
+import { makeTestFactory, deleteTestDb, fencedStoreDump } from "@/test/test-db";
 import type { MacroLensDB, RecipeEntryRecord } from "./db";
 import { createGuestRepository, describeStorageError } from "./guest-repository";
 import type { LogRecipeInput } from "./recipe-log-repository";
@@ -387,8 +388,8 @@ describe("editing recipe entries", () => {
   });
 });
 
-describe("schema version 5", () => {
-  it("upgrades populated v4 byte-for-byte; legacy kindless entries stay valid", async () => {
+describe("legacy v4 compatibility", () => {
+  it("upgrades populated v4 preserving bytes except the compatibility marker; kindless entries stay valid", async () => {
     const h = harness();
     const old = new Dexie(h.name);
     old.version(4).stores({
@@ -464,8 +465,8 @@ describe("schema version 5", () => {
     old.close();
     const { db, repo } = h.client();
     await repo.initializeGuest();
-    expect(db.verno).toBe(6);
-    expect(await dump(db)).toEqual(before);
+    expect(db.verno).toBe(SCHEMA_VERSION);
+    expect(await dump(db)).toEqual(fencedStoreDump(before));
     const snap = await repo.readSnapshot();
     expect(snap.entries[0]).not.toHaveProperty("kind");
     expect(snap.recipes).toEqual(records.recipes);
@@ -496,4 +497,27 @@ describe("schema version 5", () => {
     );
     expect(await s.db.diaryEntries.count()).toBe(2);
   });
+});
+
+it("rejects recipe logging that overflows the day without committing a receipt", async () => {
+  const h = harness();
+  const s = await withRecipe(h);
+  const r = content();
+  r.servings = 1;
+  r.ingredients = [
+    {
+      id: crypto.randomUUID(),
+      food: { ...oats(), per100g: { kcal: 1e308, protein: 0, carbs: 0, fat: 0 } },
+      grams: 100,
+    },
+  ];
+  await s.repo.saveRecipe({ id: s.id, expectedRevision: 1, content: r, operation: h.operation() });
+  const input = s.log({ expectedRevision: 2, servings: 1 });
+  await s.repo.logRecipe(input);
+  const book = await s.db.meta.get("recipe-log-receipts");
+  await expect(s.repo.logRecipe({ ...input, operation: h.operation() })).rejects.toMatchObject({
+    name: "ValidationError",
+  });
+  expect(await s.db.diaryEntries.count()).toBe(1);
+  expect(await s.db.meta.get("recipe-log-receipts")).toEqual(book);
 });

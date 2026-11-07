@@ -1,4 +1,4 @@
-import { MacroLensDB } from "@/storage/db";
+import { MacroLensDB, SEED_VERSION } from "@/storage/db";
 
 let n = 0;
 /**
@@ -15,4 +15,16 @@ export async function deleteTestDb(db: MacroLensDB) {
   if (!db.name.startsWith("test-")) throw new Error("Refusing to delete a non-test database");
   db.close();
   await db.delete();
+}
+
+/** Expected serialized store dump after the v7 marker-only compatibility upgrade. */
+export function fencedStoreDump(before: Record<string, string>): Record<string, string> {
+  if (!before["meta"]) return before;
+  const rows = JSON.parse(before["meta"]) as { key: string; seedVersion?: number }[];
+  return {
+    ...before,
+    meta: JSON.stringify(
+      rows.map((r) => (r.key === "initialization" ? { ...r, seedVersion: SEED_VERSION } : r)),
+    ),
+  };
 }

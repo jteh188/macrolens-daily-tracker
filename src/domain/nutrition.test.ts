@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   perServing,
+  roundNutrients,
+  fmtG,
+  recipeEntryNutrients,
   recipePerServing,
   recipeTotal,
   scaleNutrients,
@@ -84,4 +87,48 @@ describe("recipe calculations", () => {
     expect(perServing(t, NaN)).toBeNull();
     expect(perServing(t, Infinity)).toBeNull();
   });
+});
+
+describe("finite arithmetic boundaries", () => {
+  it("does not lose a representable nutrient result when grams/100 underflows", () => {
+    const n = scaleNutrients({ kcal: 1e308, protein: 0, carbs: 0, fat: 0 }, Number.MIN_VALUE);
+    expect(n.kcal).toBe((1e308 / 100) * Number.MIN_VALUE);
+    expect(n.kcal).toBeGreaterThan(0);
+  });
+  it("does not overflow finite nutrients while rounding for display", () => {
+    const n = { kcal: 1e308, protein: 1e308, carbs: 1.25, fat: 0 };
+    expect(roundNutrients(n)).toEqual({ ...n, carbs: 1.3 });
+    expect(fmtG(n.protein)).toBe("1e+308g");
+  });
+  it("calculates finite eaten portions even when the intermediate per-serving value overflows", () => {
+    const recipe = {
+      source: "example" as const,
+      recipeId: "boundary",
+      revision: null,
+      name: "Boundary",
+      servings: 1e-308,
+      ingredients: [
+        { food: { ...oats, per100g: { kcal: 100, protein: 0, carbs: 0, fat: 0 } }, grams: 100 },
+      ],
+    };
+    expect(recipeEntryNutrients({ recipe, servings: 1e-308 }).kcal).toBe(100);
+    expect(recipeEntryNutrients({ recipe, servings: 1 }).kcal).toBe(Infinity);
+  });
+});
+
+it("preserves the nutrient precision of equal subnormal recipe portions", () => {
+  const recipe = {
+    source: "example" as const,
+    recipeId: "tiny",
+    revision: null,
+    name: "Tiny",
+    servings: Number.MIN_VALUE,
+    ingredients: [
+      {
+        food: { ...oats, per100g: { kcal: 1.23456789, protein: 0, carbs: 0, fat: 0 } },
+        grams: 100,
+      },
+    ],
+  };
+  expect(recipeEntryNutrients({ recipe, servings: Number.MIN_VALUE }).kcal).toBe(1.23456789);
 });

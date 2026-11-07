@@ -1,3 +1,4 @@
+import { requireFiniteDayNutrition } from "./diary-nutrition";
 import { foodProblem, pickFood } from "@/domain/food";
 export { foodProblem } from "@/domain/food";
 import { savedRecipeProblem, compareRecipes } from "@/domain/recipes";
@@ -67,6 +68,10 @@ export class EntryConflictError extends Error {
 export class FoodMissingError extends Error {
   override name = "FoodMissingError";
 }
+
+// Persist only the deleted identity, never the food snapshot. Unlike timestamped recipe
+// operations, ordinary food IDs cannot be safely forgotten: an old retry carries no age.
+const deletedEntryKey = (id: string): `deleted-entry:${string}` => `deleted-entry:${id}`;
 
 const isFiniteNum = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n);
 const isEpoch = (n: unknown): n is number => Number.isSafeInteger(n) && (n as number) >= 0;
@@ -279,8 +284,10 @@ export function createGuestRepository(db: MacroLensDB, now: () => number = Date.
         await db.open();
         // Dexie 4 opens a newer on-disk version without error; refuse to touch it.
         // Dexie stores the native version as declared version × 10.
-        if (db.backendDB().version / 10 > SCHEMA_VERSION)
+        if (db.backendDB().version / 10 > SCHEMA_VERSION) {
+          db.close(); // Fail closed even if a caller ignores failed initialization.
           throw new NewerSchemaError("Stored data comes from a newer app version.");
+        }
         return db.transaction(
           "rw",
           [db.diaryEntries, db.settings, db.meta, db.customFoods, db.recipes, db.savedUsdaFoods],
@@ -385,12 +392,15 @@ export function createGuestRepository(db: MacroLensDB, now: () => number = Date.
           [db.diaryEntries, db.meta, db.customFoods, db.savedUsdaFoods],
           async () => {
             await requireMarker();
+            if (await db.meta.get(deletedEntryKey(record.id)))
+              throw new EntryMissingError("Entry is no longer available.");
             const existing = await db.diaryEntries.get(record.id);
             if (existing) {
               // Already committed: succeed without touching the library (it may have been deleted since).
               if (sameEntry(existing, record)) return;
               throw new ValidationError("Entry rejected: id already used.");
             }
+            await requireFiniteDayNutrition(db, record);
             if (saved) {
               const prior = await db.customFoods.get(saved.id);
               if (prior) {
@@ -444,6 +454,8 @@ export function createGuestRepository(db: MacroLensDB, now: () => number = Date.
           [db.diaryEntries, db.meta, db.customFoods, db.savedUsdaFoods],
           async () => {
             await requireMarker();
+            if (await db.meta.get(deletedEntryKey(c.entryId)))
+              throw new EntryMissingError("Entry is no longer available.");
             const existing = await db.diaryEntries.get(c.entryId);
             if (existing) {
               if (
@@ -475,6 +487,7 @@ export function createGuestRepository(db: MacroLensDB, now: () => number = Date.
             };
             const ep = entryProblem(record);
             if (ep) throw new ValidationError(`Entry rejected: ${ep}.`);
+            await requireFiniteDayNutrition(db, record);
             await db.diaryEntries.add(record);
           },
         ),
@@ -500,6 +513,7 @@ export function createGuestRepository(db: MacroLensDB, now: () => number = Date.
       return serial(() =>
         db.transaction("rw", db.diaryEntries, db.meta, async () => {
           await requireMarker();
+          await db.meta.put({ key: deletedEntryKey(id), entryId: id });
           await db.diaryEntries.delete(id);
         }),
       );
@@ -572,6 +586,7 @@ export function createGuestRepository(db: MacroLensDB, now: () => number = Date.
             throw new EntryConflictError("Entry changed since editing began.");
           // Full replacement with the validated intended record (same id/createdAt/snapshot),
           // so a removed measure is removed too.
+          await requireFiniteDayNutrition(db, intended);
           await db.diaryEntries.put(intended);
         }),
       );
@@ -602,6 +617,11 @@ export function createGuestRepository(db: MacroLensDB, now: () => number = Date.
           [db.diaryEntries, db.settings, db.meta, db.customFoods, db.recipes, db.savedUsdaFoods],
           async () => {
             await requireMarker();
+            // Preserve identities in the same transaction before discarding snapshots.
+            // Keep existing tombstones across repeated clears, including clock rollback.
+            for (const id of await db.diaryEntries.toCollection().primaryKeys()) {
+              await db.meta.put({ key: deletedEntryKey(id), entryId: id });
+            }
             await db.diaryEntries.clear();
             await db.customFoods.clear();
             await db.recipes.clear();
@@ -617,7 +637,17 @@ export function createGuestRepository(db: MacroLensDB, now: () => number = Date.
               ),
               receipts: [],
             });
-            await db.meta.put({ key: "recipe-receipts", expiredThrough: now(), receipts: [] });
+            const recipeReceipts = await db.meta.get("recipe-receipts");
+            validateRecipeReceipts(recipeReceipts);
+            await db.meta.put({
+              key: "recipe-receipts",
+              expiredThrough: Math.max(
+                now(),
+                recipeReceipts?.expiredThrough ?? 0,
+                ...(recipeReceipts?.receipts.map((r) => r.operation.issuedAt) ?? []),
+              ),
+              receipts: [],
+            });
             const logReceipts = await db.meta.get("recipe-log-receipts");
             validateRecipeLogReceipts(logReceipts);
             await db.meta.put(clearedRecipeLogBook(logReceipts, now()));

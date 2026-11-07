@@ -1,10 +1,13 @@
+import Dexie from "dexie";
+import { historicalStorage } from "@/test/historical-storage";
+import { SCHEMA_VERSION, SEED_VERSION } from "@/storage/db";
 import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { asFood } from "@/test/entries";
 import { renderToString } from "react-dom/server";
 import { StrictMode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AddFoodSheet } from "@/components/macro/AddFoodSheet";
-import { GuestGate } from "@/components/macro/GuestGate";
+import { GuestGate, GuestStatusBanner } from "@/components/macro/GuestGate";
 import { DEFAULT_GOALS } from "@/data/fixtures";
 import { SettingsPage } from "@/routes/settings";
 import type { MacroLensDB } from "@/storage/db";
@@ -39,7 +42,7 @@ function harness(start = new Date(2026, 9, 26, 23, 50)) {
     dbs.push(db);
     return db;
   };
-  return { clock, createDb, created, inspect, setNow: (d: Date) => (now = d) };
+  return { name: t.name, clock, createDb, created, inspect, setNow: (d: Date) => (now = d) };
 }
 
 function Probe() {
@@ -168,7 +171,7 @@ describe("GuestStoreProvider", () => {
       goals: { kcal: 1700, protein: 1, carbs: 1, fat: 1 },
       updatedAt: 1,
     });
-    await seed.meta.put({ key: "initialization", seedVersion: 1, initializedAt: 1 });
+    await seed.meta.put({ key: "initialization", seedVersion: SEED_VERSION, initializedAt: 1 });
     let api: ReturnType<typeof useGuest> | null = null;
     const Grab = () => {
       api = useGuest();
@@ -194,7 +197,7 @@ describe("GuestStoreProvider", () => {
     const h = harness();
     const seed = h.inspect();
     await seed.open();
-    await seed.meta.put({ key: "initialization", seedVersion: 1, initializedAt: 1 });
+    await seed.meta.put({ key: "initialization", seedVersion: SEED_VERSION, initializedAt: 1 });
     await seed.diaryEntries.put({
       id: "x",
       date: "2026-10-26",
@@ -272,5 +275,85 @@ describe("useLocalToday", () => {
       window.dispatchEvent(new Event("focus"));
     });
     expect(result.current).toBe("2026-10-28");
+  });
+});
+
+describe("compatibility upgrade lifecycle", () => {
+  it("shows blocked-upgrade guidance, prevents writes and clears the notice after the old tab closes", async () => {
+    const h = harness();
+    const historical = historicalStorage("m28");
+    const old = new historical.MacroLensDB(h.name);
+    dbs.push(old);
+    await historical.createGuestRepository(old).initializeGuest();
+    old.on("versionchange", () => false);
+    const hook = renderHook(() => useGuest(), {
+      wrapper: ({ children }) => (
+        <GuestStoreProvider createDb={h.createDb} clock={h.clock}>
+          <GuestStatusBanner />
+          <GuestGate>
+            <span>Data available</span>
+          </GuestGate>
+          {children}
+        </GuestStoreProvider>
+      ),
+    });
+    try {
+      expect(
+        await screen.findByText(/Another MacroLens tab is blocking an update/),
+      ).toBeInTheDocument();
+      expect(hook.result.current.status).toBe("loading");
+      await expect(hook.result.current.clearGuestData()).rejects.toMatchObject({
+        name: "NotReadyError",
+      });
+      await act(async () => {
+        old.close();
+      });
+      await waitFor(() => expect(hook.result.current.status).toBe("ready"));
+      expect(screen.queryByText(/Another MacroLens tab is blocking/)).not.toBeInTheDocument();
+      expect(await h.inspect().diaryEntries.count()).toBe(0);
+    } finally {
+      old.close();
+      hook.unmount();
+    }
+  });
+
+  it("closes an already-open UI connection and requests refresh when a newer version takes over", async () => {
+    const h = harness();
+    const hook = renderHook(() => useGuest(), {
+      wrapper: ({ children }) => (
+        <GuestStoreProvider createDb={h.createDb} clock={h.clock}>
+          <GuestGate>
+            <span>Data available</span>
+          </GuestGate>
+          {children}
+        </GuestStoreProvider>
+      ),
+    });
+    const future = new Dexie(h.name);
+    try {
+      await waitFor(() => expect(hook.result.current.status).toBe("ready"));
+      future.version(SCHEMA_VERSION + 1).stores({
+        diaryEntries: "id, date, [date+meal]",
+        settings: "id",
+        meta: "key",
+        customFoods: "id",
+        recipes: "id",
+        savedUsdaFoods: "id",
+      });
+      await act(async () => {
+        await future.open();
+      });
+      await waitFor(() => expect(hook.result.current.status).toBe("error"));
+      expect(screen.getByRole("alert")).toHaveTextContent(/updated in another tab/);
+      expect(screen.getByRole("button", { name: "Refresh page" })).toBeInTheDocument();
+      expect(h.created[0]!.isOpen()).toBe(false);
+      await expect(hook.result.current.clearGuestData()).rejects.toMatchObject({
+        name: "NotReadyError",
+      });
+      expect(await future.table("diaryEntries").count()).toBe(0);
+    } finally {
+      future.close();
+      hook.unmount();
+    }
   });
 });

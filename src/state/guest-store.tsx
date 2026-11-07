@@ -69,6 +69,7 @@ export function GuestStoreProvider({
   useEffect(() => {
     let cancelled = false;
     setOpenError(null);
+    setNotice(null);
     let db: MacroLensDB;
     try {
       db = createDbRef.current();
@@ -97,7 +98,10 @@ export function GuestStoreProvider({
     const r = createGuestRepository(db);
     r.initializeGuest().then(
       () => {
-        if (!cancelled) setRepo(() => r);
+        if (!cancelled) {
+          setNotice(null);
+          setRepo(() => r);
+        }
       },
       (e) => {
         if (!cancelled) setOpenError(describeStorageError(e));

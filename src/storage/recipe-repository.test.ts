@@ -1,6 +1,7 @@
+import { SCHEMA_VERSION } from "./db";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import Dexie, { liveQuery } from "dexie";
-import { makeTestFactory, deleteTestDb } from "@/test/test-db";
+import { makeTestFactory, deleteTestDb, fencedStoreDump } from "@/test/test-db";
 import { MacroLensDB } from "./db";
 import { createGuestRepository } from "./guest-repository";
 import type { SaveRecipeInput } from "./recipe-repository";
@@ -48,10 +49,10 @@ function harness() {
     content: content(),
     operation: operation(),
   });
-  return { ...factory, client, operation, input };
+  return { ...factory, client, operation, input, setTime: (value: number) => (time = value) };
 }
 describe("personal recipe storage", () => {
-  it("adds empty recipes upgrading populated v2, preserving every existing value byte-for-byte", async () => {
+  it("adds empty recipes upgrading populated v2, changing only marker compatibility", async () => {
     const h = harness();
     const old = new Dexie(h.name);
     old.version(1).stores({ diaryEntries: "id, date, [date+meal]", settings: "id", meta: "key" });
@@ -96,9 +97,9 @@ describe("personal recipe storage", () => {
     old.close();
     const { db, repo } = h.client();
     await repo.initializeGuest();
-    expect(db.verno).toBe(6);
+    expect(db.verno).toBe(SCHEMA_VERSION);
     expect(await db.recipes.count()).toBe(0);
-    for (const [k, raw] of Object.entries(before))
+    for (const [k, raw] of Object.entries(fencedStoreDump(before)))
       expect(JSON.stringify(await db.table(k).toArray())).toBe(raw);
   });
   it("saves and reopens full precision, independent rows, snapshots and metadata without totals", async () => {
@@ -252,9 +253,11 @@ describe("personal recipe storage", () => {
     await repo.saveGoals({ kcal: 1800, protein: 100, carbs: 200, fat: 70 });
     const before = await repo.readSnapshot(),
       marker = await db.meta.get("initialization");
+    const receiptsBefore = await db.meta.get("recipe-receipts");
     vi.spyOn(db.settings, "put").mockRejectedValueOnce(new Error("injected"));
     await expect(repo.clearGuestData()).rejects.toThrow();
     expect(await repo.readSnapshot()).toEqual(before);
+    expect(await db.meta.get("recipe-receipts")).toEqual(receiptsBefore);
     await repo.clearGuestData();
     expect(await repo.readSnapshot()).toEqual({
       recipes: [],
@@ -266,6 +269,62 @@ describe("personal recipe storage", () => {
     expect(await db.meta.get("initialization")).toEqual(marker);
     await expect(repo.saveRecipe(input)).rejects.toMatchObject({ name: "ValidationError" });
     expect(await db.recipes.count()).toBe(0);
+  });
+  it("repeated clear after clock rollback never makes an expired create eligible again", async () => {
+    const h = harness(),
+      { db, repo } = h.client(),
+      other = h.client();
+    await repo.initializeGuest();
+    const stale = h.input();
+    h.setTime(2000000);
+    await repo.clearGuestData();
+    h.setTime(500000);
+    await other.repo.clearGuestData();
+    expect(await db.meta.get("recipe-receipts")).toEqual({
+      key: "recipe-receipts",
+      expiredThrough: 2000000,
+      receipts: [],
+    });
+    h.setTime(1500000);
+    await expect(other.repo.saveRecipe(stale)).rejects.toMatchObject({ name: "ValidationError" });
+    expect(await db.recipes.count()).toBe(0);
+    h.setTime(2000001);
+    await repo.saveRecipe(h.input());
+    expect(await db.recipes.count()).toBe(1);
+  });
+  it("clear includes retained receipt timestamps when the clock rolls back", async () => {
+    const h = harness(),
+      { db, repo } = h.client();
+    await repo.initializeGuest();
+    const saved = h.input();
+    await repo.saveRecipe(saved);
+    h.setTime(500000);
+    await repo.clearGuestData();
+    expect(await db.meta.get("recipe-receipts")).toEqual({
+      key: "recipe-receipts",
+      expiredThrough: saved.operation.issuedAt,
+      receipts: [],
+    });
+    h.setTime(saved.operation.issuedAt + 1);
+    await expect(repo.saveRecipe(saved)).rejects.toMatchObject({ name: "ValidationError" });
+    expect(await db.recipes.count()).toBe(0);
+  });
+  it("clear rejects malformed recipe receipts and rolls back without discarding data", async () => {
+    const h = harness(),
+      { db, repo } = h.client();
+    await repo.initializeGuest();
+    await repo.saveRecipe(h.input());
+    await repo.saveGoals({ kcal: 1800, protein: 100, carbs: 200, fat: 70 });
+    const recipes = await db.recipes.toArray(),
+      settings = await db.settings.toArray(),
+      marker = await db.meta.get("initialization");
+    const invalid = { key: "recipe-receipts" as const, expiredThrough: -1, receipts: [] };
+    await db.meta.put(invalid);
+    await expect(repo.clearGuestData()).rejects.toMatchObject({ name: "IntegrityError" });
+    expect(await db.recipes.toArray()).toEqual(recipes);
+    expect(await db.settings.toArray()).toEqual(settings);
+    expect(await db.meta.get("initialization")).toEqual(marker);
+    expect(await db.meta.get("recipe-receipts")).toEqual(invalid);
   });
   it("malformed recipes and receipts produce safe integrity errors with no reset", async () => {
     const h = harness(),

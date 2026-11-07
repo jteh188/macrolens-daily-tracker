@@ -1,4 +1,5 @@
 import Dexie, { type DexieOptions, type Table } from "dexie";
+import { IntegrityError } from "./errors";
 import type {
   DiaryEntry,
   Food,
@@ -18,9 +19,11 @@ import type {
  * transactional `.upgrade()` — never delete or recreate the database to recover.
  */
 export const GUEST_DB_NAME = "macrolens-guest";
-export const SEED_VERSION = 1;
+/** Initialization compatibility version, not a request to seed user records.
+ * Older writers require 1 on every transaction; 2 fences even Dexie auto-reopens. */
+export const SEED_VERSION = 2;
 /** Schema version this build declares. */
-export const SCHEMA_VERSION = 6;
+export const SCHEMA_VERSION = 7;
 
 export type DiaryEntryRecord = DiaryEntry & { createdAt: number };
 export type FoodEntryRecord = FoodDiaryEntry & { createdAt: number };
@@ -65,11 +68,22 @@ export interface RecipeLogReceiptRecord {
   receipts: { operation: RecipeOperation; signature: string }[];
 }
 
+/** Identity-only tombstones: ordinary food operation IDs have no issuance timestamp,
+ * so they cannot safely be expired using the bounded recipe receipt watermark. */
+export interface DeletedEntryRecord {
+  key: `deleted-entry:${string}`;
+  entryId: string;
+}
+
 export class MacroLensDB extends Dexie {
   diaryEntries!: Table<DiaryEntryRecord, string>;
   settings!: Table<SettingsRecord, string>;
   meta!: Table<
-    InitializationRecord | RecipeReceiptRecord | SavedFoodReceiptRecord | RecipeLogReceiptRecord,
+    | InitializationRecord
+    | RecipeReceiptRecord
+    | SavedFoodReceiptRecord
+    | RecipeLogReceiptRecord
+    | DeletedEntryRecord,
     string
   >;
   customFoods!: Table<CustomFoodRecord, string>;
@@ -126,5 +140,29 @@ export class MacroLensDB extends Dexie {
       recipes: "id",
       savedUsdaFoods: "id",
     });
+    // v7: same stores/indexes, no diary/library/recipe/receipt rewrites. The native
+    // versionchange closes old UI tabs; the marker also rejects legacy auto-open writers.
+    this.version(7)
+      .stores({
+        diaryEntries: "id, date, [date+meal]",
+        settings: "id",
+        meta: "key",
+        customFoods: "id",
+        recipes: "id",
+        savedUsdaFoods: "id",
+      })
+      .upgrade(async (tx) => {
+        const marker = await tx.table<InitializationRecord>("meta").get("initialization");
+        if (marker === undefined) return; // Uninitialized legacy DB: normal initialization validates it.
+        if (
+          !marker ||
+          marker.key !== "initialization" ||
+          marker.seedVersion !== 1 ||
+          !Number.isSafeInteger(marker.initializedAt) ||
+          marker.initializedAt < 0
+        )
+          throw new IntegrityError("Stored initialization marker is invalid. Nothing was reset.");
+        await tx.table<InitializationRecord>("meta").put({ ...marker, seedVersion: 2 });
+      });
   }
 }

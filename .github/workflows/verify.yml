@@ -1,0 +1,56 @@
+name: MacroLens verification
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [stabilization/m2.9]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      CHROME_BIN: /usr/bin/google-chrome
+      MACROLENS_LAYOUT_ARTIFACTS: ${{ github.workspace }}/layout-artifacts
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: '1.4.4'
+      - name: Check browser and historical fixtures
+        run: |
+          test -x "$CHROME_BIN"
+          "$CHROME_BIN" --version
+          git cat-file -e 5a8beaa2fef85c9598e4612cfd4cf22ca1a898ee^{commit}
+          git cat-file -e afdfd793cb08493802854c94f5be1b4dcda7020b^{commit}
+          mkdir -p "$MACROLENS_LAYOUT_ARTIFACTS"
+      - run: bun install --frozen-lockfile
+      - name: Full verification
+        run: |
+          set -o pipefail
+          bun run verify 2>&1 | tee verification.log
+      - name: Capture full dependency audit for review
+        continue-on-error: true
+        run: bun audit --json > dependency-audit.json
+      - name: Fail on high or critical advisories
+        run: bun audit --audit-level high
+      - name: Production dependency audit
+        run: bun audit --production
+      - name: Upload review evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: verification-evidence
+          retention-days: 14
+          path: |
+            layout-artifacts/
+            dependency-audit.json
+            verification.log

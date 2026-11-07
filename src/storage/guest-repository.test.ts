@@ -1,3 +1,4 @@
+import { SCHEMA_VERSION, SEED_VERSION } from "./db";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { asFood } from "@/test/entries";
 import { liveQuery } from "dexie";
@@ -50,7 +51,7 @@ describe("A: initialization", () => {
     await repo.initializeGuest();
     expect(await counts(db)).toEqual({ entries: 0, settings: 1, meta: 1 });
     expect((await db.settings.get("guest"))!.goals).toEqual(DEFAULT_GOALS);
-    expect(await db.meta.get("initialization")).toMatchObject({ seedVersion: 1 });
+    expect(await db.meta.get("initialization")).toMatchObject({ seedVersion: SEED_VERSION });
   });
   it("repeated, concurrent and multi-client init never duplicates or overwrites", async () => {
     const s = setup();
@@ -188,7 +189,6 @@ describe("E: atomic failures", () => {
     await expect(repo.clearGuestData()).rejects.toThrow();
     const snap = await repo.readSnapshot();
     expect(snap.entries).toHaveLength(1);
-    const first = snap.entries[0]!;
     expect(snap.goals.kcal).toBe(1500);
   });
   it("add/delete/save failures reject and leave data unchanged", async () => {
@@ -331,7 +331,7 @@ describe("I: failures and integrity", () => {
     const Dexie = (await import("dexie")).default;
     const newer = new Dexie(s.name);
     newer
-      .version(7)
+      .version(SCHEMA_VERSION + 1)
       .stores({ diaryEntries: "id, date, [date+meal]", settings: "id", meta: "key", extra: "id" });
     await newer.open();
     newer.close();
@@ -339,7 +339,9 @@ describe("I: failures and integrity", () => {
     const err = await old.repo.initializeGuest().catch((e) => e);
     expect(describeStorageError(err).kind).toBe("newer-version");
     const check = new Dexie(s.name);
-    check.version(7).stores({ diaryEntries: "id", settings: "id", meta: "key", extra: "id" });
+    check
+      .version(SCHEMA_VERSION + 1)
+      .stores({ diaryEntries: "id", settings: "id", meta: "key", extra: "id" });
     expect(await check.table("diaryEntries").count()).toBe(1);
     check.close();
   });
@@ -354,7 +356,7 @@ describe("I: failures and integrity", () => {
     db.on("versionchange", onChange);
     const Dexie = (await import("dexie")).default;
     const newer = new Dexie(s.name);
-    newer.version(7).stores({
+    newer.version(SCHEMA_VERSION + 1).stores({
       diaryEntries: "id, date, [date+meal]",
       settings: "id",
       meta: "key",
@@ -378,5 +380,177 @@ describe("I: failures and integrity", () => {
         "Secret",
       );
     }
+  });
+});
+
+describe("ordinary food stale retries", () => {
+  it.each(["delete", "clear"])(
+    "%s survives reopen and blocks stale atomic food/library additions",
+    async (action) => {
+      const s = setup();
+      const a = s.client();
+      await a.repo.initializeGuest();
+      const e = entry({ food: { ...testFood(), id: crypto.randomUUID(), isCustom: true } });
+      await a.repo.addEntry(e, { saveToLibrary: true });
+      const b = s.client();
+      if (action === "delete") {
+        await b.repo.removeEntry(e.id);
+        await b.repo.removeCustomFood(e.food.id);
+      } else {
+        await b.repo.clearGuestData();
+        await b.repo.clearGuestData();
+      }
+      a.db.close();
+      const c = s.client();
+      await c.repo.initializeGuest();
+      await expect(c.repo.addEntry(e, { saveToLibrary: true })).rejects.toMatchObject({
+        name: "EntryMissingError",
+      });
+      expect(await c.db.diaryEntries.count()).toBe(0);
+      expect(await c.db.customFoods.count()).toBe(0);
+      await c.repo.addEntry({ ...e, id: crypto.randomUUID() }, { saveToLibrary: true });
+      expect(await c.db.diaryEntries.count()).toBe(1);
+    },
+  );
+
+  it("a saved-food retry cannot recreate a deleted entry while its source still exists", async () => {
+    const s = setup();
+    const a = s.client();
+    await a.repo.initializeGuest();
+    const e = entry({ food: { ...testFood(), id: crypto.randomUUID(), isCustom: true } });
+    await a.repo.addEntry(e, { saveToLibrary: true });
+    const input = {
+      entryId: crypto.randomUUID(),
+      foodId: e.food.id,
+      date: e.date,
+      meal: e.meal,
+      grams: 20,
+    };
+    await a.repo.logSavedFood(input);
+    await s.client().repo.removeEntry(input.entryId);
+    await expect(a.repo.logSavedFood(input)).rejects.toMatchObject({ name: "EntryMissingError" });
+    expect(await a.db.diaryEntries.count()).toBe(1);
+  });
+
+  it("ordinary retries stay blocked through clock rollback and more than 64 deletions", async () => {
+    const s = setup();
+    const a = s.client();
+    const b = s.client();
+    await a.repo.initializeGuest();
+    const e = entry({ grams: 28.349523125, measure: { quantity: 1, unit: "oz" } });
+    await a.repo.addEntry(e);
+    await b.repo.removeEntry(e.id);
+    for (let i = 0; i < 65; i++) await b.repo.removeEntry(`other-${i}`);
+    const rolledBack = createGuestRepository(b.db, () => 1);
+    await rolledBack.clearGuestData();
+    await expect(a.repo.addEntry(e)).rejects.toMatchObject({ name: "EntryMissingError" });
+    expect(await a.db.diaryEntries.count()).toBe(0);
+  });
+
+  it.each(["delete", "clear"])(
+    "%s rolls back if retaining deleted identities fails",
+    async (action) => {
+      const { db, repo } = setup().client();
+      await repo.initializeGuest();
+      const e = entry();
+      await repo.addEntry(e);
+      vi.spyOn(db.meta, "put").mockRejectedValueOnce(new Error("identity write failed"));
+      await expect(
+        action === "delete" ? repo.removeEntry(e.id) : repo.clearGuestData(),
+      ).rejects.toThrow("identity write failed");
+      expect(await db.diaryEntries.get(e.id)).toMatchObject(e);
+      await repo.addEntry(e);
+      expect(await db.diaryEntries.count()).toBe(1);
+    },
+  );
+
+  it("failed delete and clear roll back retry protection along with the data", async () => {
+    const { db, repo } = setup().client();
+    await repo.initializeGuest();
+    const e = entry();
+    await repo.addEntry(e);
+    const before = await db.meta.toArray();
+    vi.spyOn(db.diaryEntries, "delete").mockRejectedValueOnce(new Error("delete failed"));
+    await expect(repo.removeEntry(e.id)).rejects.toThrow("delete failed");
+    expect(await db.meta.toArray()).toEqual(before);
+    vi.spyOn(db.settings, "put").mockRejectedValueOnce(new Error("clear failed"));
+    await expect(repo.clearGuestData()).rejects.toThrow("clear failed");
+    expect(await db.meta.toArray()).toEqual(before);
+    await repo.addEntry(e);
+    expect(await db.diaryEntries.count()).toBe(1);
+  });
+});
+
+describe("daily nutrition overflow", () => {
+  it("serializes overflow checks across clients without partially saving either entry", async () => {
+    const s = setup();
+    const a = s.client();
+    const b = s.client();
+    await a.repo.initializeGuest();
+    const food = { ...testFood(), per100g: { kcal: 1e308, protein: 0, carbs: 0, fat: 0 } };
+    const results = await Promise.allSettled([
+      a.repo.addEntry(entry({ food, grams: 100 })),
+      b.repo.addEntry(entry({ food, grams: 100 })),
+    ]);
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    expect(results.filter((r) => r.status === "rejected")).toHaveLength(1);
+    expect(await a.db.diaryEntries.count()).toBe(1);
+  });
+  it("rejects overflowing addition atomically but permits the same finite entry on another day", async () => {
+    const { db, repo } = setup().client();
+    await repo.initializeGuest();
+    const food = {
+      ...testFood(),
+      id: crypto.randomUUID(),
+      isCustom: true,
+      per100g: { kcal: 1e308, protein: 0, carbs: 0, fat: 0 },
+    };
+    await repo.addEntry(entry({ food, grams: 100 }));
+    const next = entry({ food: { ...food, id: crypto.randomUUID() }, grams: 100 });
+    await expect(repo.addEntry(next, { saveToLibrary: true })).rejects.toMatchObject({
+      name: "ValidationError",
+    });
+    expect(await db.diaryEntries.count()).toBe(1);
+    expect(await db.customFoods.count()).toBe(0);
+    await repo.addEntry({ ...next, date: "2026-10-27" });
+    expect(await db.diaryEntries.count()).toBe(2);
+  });
+  it("checks saved-food logging and edits against the destination day", async () => {
+    const { db, repo } = setup().client();
+    await repo.initializeGuest();
+    const food = {
+      ...testFood(),
+      id: crypto.randomUUID(),
+      isCustom: true,
+      per100g: { kcal: 1e308, protein: 0, carbs: 0, fat: 0 },
+    };
+    const first = entry({ food, grams: 100 });
+    await repo.addEntry(first, { saveToLibrary: true });
+    await expect(
+      repo.logSavedFood({
+        entryId: crypto.randomUUID(),
+        foodId: food.id,
+        date: first.date,
+        meal: first.meal,
+        grams: 100,
+      }),
+    ).rejects.toMatchObject({ name: "ValidationError" });
+    const next = entry({ food, grams: 100, date: "2026-10-27" });
+    await repo.addEntry(next);
+    const expected = (await db.diaryEntries.get(next.id))!;
+    await expect(
+      repo.updateEntry({
+        id: next.id,
+        expected,
+        changes: { grams: 100, meal: next.meal, date: first.date },
+      }),
+    ).rejects.toMatchObject({ name: "ValidationError" });
+    expect(await db.diaryEntries.get(next.id)).toEqual(expected);
+    await repo.updateEntry({
+      id: next.id,
+      expected,
+      changes: { grams: 50, meal: next.meal, date: first.date },
+    });
+    expect((await db.diaryEntries.get(next.id))?.date).toBe(first.date);
   });
 });

@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { fmtKcal, scaleNutrients } from "@/domain/nutrition";
-import { MEAL_LABELS, type Meal } from "@/domain/types";
+import { MEAL_LABELS } from "@/domain/types";
 import { useGuest } from "@/state/guest-context";
 import type { DiaryEntryRecord, FoodEntryRecord } from "@/storage/db";
 import { copyEntryRecord, describeStorageError, sameEntryRecord } from "@/storage/guest-repository";
