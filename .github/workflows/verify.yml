@@ -3,7 +3,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [stabilization/m2.9]
+    branches: [main, stabilization/m2.9]
 permissions:
   contents: read
 jobs:
