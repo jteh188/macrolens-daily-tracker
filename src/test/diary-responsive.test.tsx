@@ -4,7 +4,8 @@ import { renderToString } from "react-dom/server";
 import type { ReactNode } from "react";
 import { createServer, type Server } from "node:http";
 import { spawn, type ChildProcess } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { GuestContext, type GuestState } from "@/state/guest-context";
@@ -138,6 +139,7 @@ const state: GuestState = {
   ],
 };
 interface LayoutResult {
+  viewportWidth: number;
   clientWidth: number;
   scrollWidth: number;
   mealCount: number;
@@ -279,16 +281,20 @@ beforeAll(async () => {
 }, 20000);
 
 afterAll(async () => {
-  socket?.close();
   if (chrome && chrome.exitCode === null) {
-    chrome.kill();
-    await new Promise((r) => chrome.once("exit", r));
+    const exited = new Promise((r) => chrome.once("exit", r));
+    // Graceful shutdown lets Chrome finish profile writes before removing the fixture.
+    if (socket?.readyState === WebSocket.OPEN)
+      socket.send(JSON.stringify({ id: ++sequence, method: "Browser.close" }));
+    else chrome.kill();
+    await exited;
   }
+  socket?.close();
   if (server) {
     server.closeAllConnections();
     await new Promise<void>((r) => server.close(() => r()));
   }
-  if (profile) rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  if (profile) await rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 });
 
 describe("production diary layout", () => {
@@ -309,7 +315,7 @@ describe("production diary layout", () => {
       await call("Page.navigate", { url: `${origin}/?width=${width}&names=${names}` });
       await loaded;
       const evaluation = await call<Evaluation>("Runtime.evaluate", {
-        expression: `(async()=>{await document.fonts.ready; const meals=[...document.querySelectorAll('section[aria-labelledby^="meal-"]')];return {clientWidth:document.documentElement.clientWidth,scrollWidth:document.documentElement.scrollWidth, mealCount:meals.length, addCount:document.querySelectorAll('button[aria-label^="Add food to "]').length, editCount:document.querySelectorAll('button[aria-label^="Edit "]').length, removeCount:document.querySelectorAll('button[aria-label^="Remove "]').length, breakfast:document.getElementById('meal-breakfast').parentElement.parentElement.innerText, clipped:meals.flatMap(s=>[s,s.querySelector('header'),...s.querySelectorAll('button')].filter(Boolean)).filter(e=>{const r=e.getBoundingClientRect();return r.left<0||r.right>document.documentElement.clientWidth+.5||r.width<=0||r.height<=0}).map(e=>e.outerHTML.slice(0,200))};})()`,
+        expression: `(async()=>{await document.fonts.ready; const meals=[...document.querySelectorAll('section[aria-labelledby^="meal-"]')];return {viewportWidth:window.innerWidth,clientWidth:document.documentElement.clientWidth,scrollWidth:document.documentElement.scrollWidth, mealCount:meals.length, addCount:document.querySelectorAll('button[aria-label^="Add food to "]').length, editCount:document.querySelectorAll('button[aria-label^="Edit "]').length, removeCount:document.querySelectorAll('button[aria-label^="Remove "]').length, breakfast:document.getElementById('meal-breakfast').parentElement.parentElement.innerText, clipped:meals.flatMap(s=>[s,s.querySelector('header'),...s.querySelectorAll('button')].filter(Boolean)).filter(e=>{const r=e.getBoundingClientRect();return r.left<0||r.right>document.documentElement.clientWidth+.5||r.width<=0||r.height<=0}).map(e=>e.outerHTML.slice(0,200))};})()`,
         awaitPromise: true,
         returnByValue: true,
       });
@@ -335,8 +341,11 @@ describe("production diary layout", () => {
       expect(result.removeCount).toBe(5);
       for (const text of ["44.2g", "175.9g", "18.2g", "1029"])
         expect(result.breakfast).toContain(text);
-      expect(result.clientWidth).toBe(width);
-      expect(result.scrollWidth).toBeLessThanOrEqual(width);
+      expect(result.viewportWidth).toBe(width);
+      // Desktop scrollbars consume layout width on Linux; content must fit that usable area.
+      expect(result.clientWidth).toBeGreaterThan(0);
+      expect(result.clientWidth).toBeLessThanOrEqual(width);
+      expect(result.scrollWidth).toBeLessThanOrEqual(result.clientWidth);
       expect(result.clipped).toEqual([]);
     },
   );
