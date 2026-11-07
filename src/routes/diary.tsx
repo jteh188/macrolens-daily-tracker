@@ -135,7 +135,7 @@ function DiaryContent() {
             <section
               key={m}
               aria-labelledby={`meal-${m}`}
-              className="rounded-3xl border border-border bg-card"
+              className="min-w-0 rounded-3xl border border-border bg-card"
             >
               <header className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
                 <div>
