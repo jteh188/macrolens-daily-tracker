@@ -127,7 +127,7 @@ bun run verify
 
 The responsive diary regressions in the full suite require Node.js 22+ and headless Chrome. Set `CHROME_BIN` when Chrome is not at the default macOS application or `/usr/bin/google-chrome` path. The tests serve synthetic server-rendered diary markup with the freshly built production CSS on an ephemeral localhost port, use a fresh temporary profile, and clean it up. They do not open user storage. Run the production build before running the test suite directly. Optional `MACROLENS_LAYOUT_ARTIFACTS` must name an existing directory for geometry JSON and 390px screenshots. Keep full Git history available for historical-client regressions.
 
-There is no CI workflow in this repository; the integration plan recommends full-history checkout, Bun 1.4.4, Node 22 and Chrome before `bun install --frozen-lockfile` and `bun run verify`.
+The GitHub Actions workflow in `.github/workflows/verify.yml` uses full-history checkout, Bun 1.4.4, Node 22 and Chrome, then runs `bun install --frozen-lockfile` and `bun run verify`. It also gates high/critical and production dependency advisories, retains the complete audit and browser evidence, and uses read-only repository permissions without deployment secrets.
 
 ### Milestone 2.9.2 — dependency verification, first batch (2026-11-05)
 
