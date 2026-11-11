@@ -1,0 +1,52 @@
+{
+  "milestone": "M3.9",
+  "scope": "local synthetic preparation and public text research only",
+  "baseline": "2485f0e",
+  "commits": {
+    "pairedComparison": "4116c77",
+    "pilotPreparation": "0f77edc"
+  },
+  "fullVerification": {
+    "applicationTypeScript": "passed",
+    "gatewayTypeScript": "passed",
+    "generatedCloudflareTypes": "passed",
+    "eslintWarnings": 0,
+    "productionBuild": "passed",
+    "wranglerDryRuns": 4,
+    "automatedTestsPassed": 643,
+    "testFilesPassed": 62,
+    "testDurationSeconds": 75.94,
+    "runtimeAndClientGatewayDependencySecurityTests": "passed within full suite"
+  },
+  "focusedEvaluation": {
+    "testsPassed": 58,
+    "filesPassed": 4,
+    "newM39Tests": 36
+  },
+  "commandChecks": {
+    "pilotRehearsal": "passed",
+    "syntheticTemplateExportAndValidation": "passed",
+    "pairedSyntheticComparison": "passed",
+    "legacyBenchmarkAndSynthetic": "passed",
+    "pilotRepeatIdentical": true,
+    "pairedRepeatIdentical": true,
+    "pilotStdoutSha256": "aedb8fac3cc0211776a5cd47e841722995eb748f4c48537098724ff5f30f9a07",
+    "pairedStdoutSha256": "3618ffa13ead75f5f12b04ad661c194e861465babb49e32fd3c991d95c807eba"
+  },
+  "additionalClientScan": {
+    "assets": 16,
+    "newOfflineMarkerHits": 0
+  },
+  "genuineDatasetCollected": false,
+  "realPhotosCollectedOrRetained": false,
+  "weightsDownloaded": false,
+  "inferenceExecuted": false,
+  "hostedActivation": false,
+  "privateWorkspaceCreated": false,
+  "approvalStillRequired": [
+    "exact dataset/capture/privacy arrangement",
+    "genuine metadata and persisted revocation handling",
+    "pinned runtime/artifact/license/resource experiment",
+    "external provider/account/privacy/transmission and spend"
+  ]
+}

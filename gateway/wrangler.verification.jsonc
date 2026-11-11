@@ -1,0 +1,21 @@
+{
+  "$schema": "./tools/node_modules/wrangler/config-schema.json",
+  "name": "macrolens-synthetic-verifier-dev",
+  "account_id": "00000000000000000000000000000003",
+  "main": "verification-closed.ts",
+  "compatibility_date": "2026-11-04",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": {
+    "enabled": false,
+    "logs": { "enabled": false, "invocation_logs": false },
+    "traces": { "enabled": false },
+  },
+  "vars": { "VERIFY_MODE": "disabled", "VERIFY_START": "0", "VERIFY_END": "0" },
+  "durable_objects": {
+    "bindings": [{ "name": "VERIFICATION_LEDGER", "class_name": "SyntheticVerificationLedger" }],
+  },
+  "migrations": [
+    { "tag": "m36b-isolated-verifier-v1", "new_sqlite_classes": ["SyntheticVerificationLedger"] },
+  ],
+}

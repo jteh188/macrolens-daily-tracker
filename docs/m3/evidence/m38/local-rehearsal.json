@@ -1,0 +1,46 @@
+{
+  "milestone": "M3.7H",
+  "rehearsal": true,
+  "outcome": {
+    "complete": true,
+    "reason": "four-controls-and-terminal-malformed",
+    "hostedIndependentDecode": false,
+    "independentlyVerifiedOutputs": 4
+  },
+  "checks": {
+    "provisionedClosed": true,
+    "missing-auth": true,
+    "wrong-auth": true,
+    "consent": true,
+    "expiry-permit": true,
+    "expiry-no-dispatch": true,
+    "status": true,
+    "expiry-reserved-zero": true,
+    "clean-permit": true,
+    "duplicates-one-reservation": true,
+    "replay": true,
+    "permit-metadata": true,
+    "bounded-metadata": true,
+    "permit-transparency": true,
+    "bounded-transparency": true,
+    "permit-wide": true,
+    "bounded-wide": true,
+    "malformed-permit": true,
+    "terminal-uncertainty": true,
+    "rehearsalNoExternalCalls": true
+  },
+  "cleanup": {
+    "currentSecretsEmpty": true,
+    "operatorClosedProbes": true,
+    "ordinaryDefaultDeny": true,
+    "retired": true,
+    "secretsDeleted": true,
+    "verified": true
+  },
+  "requestCount": 41,
+  "attestationCount": 4,
+  "localCalls": 5,
+  "localActiveEgress": 0,
+  "ordinaryProbeScope": "not sent; ordinary runtime covered by full local suite",
+  "localEgress": 0
+}

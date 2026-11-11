@@ -1,0 +1,18 @@
+{
+  "$schema": "./tools/node_modules/wrangler/config-schema.json",
+  "name": "macrolens-image-trial-dev",
+  "main": "image-trial-hosted.ts",
+  "compatibility_date": "2026-11-04",
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": {
+    "enabled": false,
+    "logs": { "enabled": false, "invocation_logs": false },
+    "traces": { "enabled": false },
+  },
+  "vars": { "IMAGE_TRIAL_MODE": "disabled", "IMAGE_TRIAL_START": "0", "IMAGE_TRIAL_END": "0" },
+  "durable_objects": {
+    "bindings": [{ "name": "IMAGE_TRIAL_LEDGER", "class_name": "ImageTrialLedger" }],
+  },
+  "migrations": [{ "tag": "m37-hosted-v1", "new_sqlite_classes": ["ImageTrialLedger"] }],
+}

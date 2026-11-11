@@ -1,0 +1,38 @@
+{
+  "milestone": "M3.7G",
+  "outcome": "controlled-stop-local-delivery-gate",
+  "baseline": "737a5a9",
+  "branch": "milestone/m3.1-foundation",
+  "localFocusedVerification": {
+    "executedTests": 8,
+    "failed": 7,
+    "passed": 1,
+    "files": 1,
+    "durationSeconds": 1.87,
+    "failureStage": "delivery permit issuance",
+    "expectedStatus": 200,
+    "actualStatus": 503,
+    "rehearsalAuthoredAfterInitialRunNotExecuted": true
+  },
+  "cause": {
+    "draftConfigurationLength": 81,
+    "existingMaximumTagLength": 80,
+    "signerRejectsBeforeProcessing": true,
+    "imageRulesWeakened": false
+  },
+  "fullDraftVerification": "not run after stop; prior baseline results not reused as new evidence",
+  "draftStash": "6cf43ea2d096499fedbf8111bdb9406df33ba511",
+  "activeImplementation": "restored M3.7F baseline; draft stashed",
+  "hosted": {
+    "accountQueried": false,
+    "provisioned": false,
+    "secretsCreated": false,
+    "bindingActivated": false,
+    "deployed": false,
+    "imagesTransmitted": false,
+    "inference": false,
+    "newUsageObservation": null,
+    "newEndpointProbes": false
+  },
+  "uncertaintyAccounting": "prior ledgers untouched; no retry, release, refund, reset or reconciliation write"
+}

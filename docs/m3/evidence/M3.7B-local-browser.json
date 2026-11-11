@@ -1,0 +1,116 @@
+{
+  "milestone": "M3.7B local preparation",
+  "scope": "local browser regression recheck; hosted image adapter unactivated",
+  "browser": "Chrome; real browser, viewport override only",
+  "viewports": [
+    {
+      "width": 1280,
+      "height": 800,
+      "ok": true,
+      "checks": [
+        {
+          "name": "clean-baseline-and-independent-browser-decode",
+          "ok": true
+        },
+        {
+          "name": "clean-canvas-ICC-rejected-or-clean-output-accepted",
+          "ok": true
+        },
+        {
+          "name": "metadata-baseline-and-independent-browser-decode",
+          "ok": true
+        },
+        {
+          "name": "metadata-canvas-ICC-rejected-or-clean-output-accepted",
+          "ok": true
+        },
+        {
+          "name": "wide-baseline-and-independent-browser-decode",
+          "ok": true
+        },
+        {
+          "name": "wide-canvas-ICC-rejected-or-clean-output-accepted",
+          "ok": true
+        },
+        {
+          "name": "malformed-input",
+          "ok": true
+        },
+        {
+          "name": "no-arbitrary-url",
+          "ok": true
+        },
+        {
+          "name": "disabled-binding",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "ok": true,
+      "checks": [
+        {
+          "name": "clean-baseline-and-independent-browser-decode",
+          "ok": true
+        },
+        {
+          "name": "clean-canvas-ICC-rejected-or-clean-output-accepted",
+          "ok": true
+        },
+        {
+          "name": "metadata-baseline-and-independent-browser-decode",
+          "ok": true
+        },
+        {
+          "name": "metadata-canvas-ICC-rejected-or-clean-output-accepted",
+          "ok": true
+        },
+        {
+          "name": "wide-baseline-and-independent-browser-decode",
+          "ok": true
+        },
+        {
+          "name": "wide-canvas-ICC-rejected-or-clean-output-accepted",
+          "ok": true
+        },
+        {
+          "name": "malformed-input",
+          "ok": true
+        },
+        {
+          "name": "no-arbitrary-url",
+          "ok": true
+        },
+        {
+          "name": "disabled-binding",
+          "ok": true
+        }
+      ]
+    }
+  ],
+  "observed_canvas_markers_decimal": [224, 226, 219, 219, 192, 196, 196, 196, 196, 218],
+  "compatibility_finding": "Chrome canvas JPEG contains APP2 ICC and is rejected by the unchanged strict baseline output policy; clean native baseline controls independently decode in Chrome.",
+  "viewport_override_reset": true,
+  "loopback_server_stopped": true,
+  "hosted_verification_performed": false,
+  "cloudflare_images_calls_attempted": 0,
+  "model_inference_calls_attempted": 0,
+  "baseline": "f336b1e19821322a60f6601788098b260c7de1c8",
+  "full_suite": {
+    "testsPassed": 523,
+    "filesPassed": 51,
+    "skips": 0,
+    "vitestSeconds": 64.68,
+    "typescript": "passed",
+    "zeroWarningEslint": "passed",
+    "productionBuild": "passed",
+    "dryRuns": 3,
+    "securityScans": "passed"
+  },
+  "native_hosted_adapter_cases": 22,
+  "cleanup_local_probes": 15,
+  "account_eligibility_rechecked": false,
+  "actual_cloudflare_usage": null
+}

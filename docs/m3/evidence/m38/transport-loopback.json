@@ -1,0 +1,41 @@
+{
+  "evidence": "local-loopback-control-requests-only",
+  "node": "v22.19.0",
+  "results": [
+    {
+      "mode": "plain",
+      "status": 200,
+      "ok": true,
+      "dispatcherHeaderCount": null,
+      "invalidMergedZero": false
+    },
+    {
+      "mode": "exact-bad",
+      "status": null,
+      "causeCode": "UND_ERR_INVALID_ARG",
+      "dispatcherHeaderCount": 1,
+      "invalidMergedZero": true
+    },
+    {
+      "mode": "exact-fixed",
+      "status": 200,
+      "ok": true,
+      "dispatcherHeaderCount": null,
+      "invalidMergedZero": false
+    }
+  ],
+  "received": [
+    {
+      "path": "/plain",
+      "authorized": true,
+      "contentLengthCount": 1,
+      "contentLengthZero": true
+    },
+    {
+      "path": "/exact-fixed",
+      "authorized": true,
+      "contentLengthCount": 1,
+      "contentLengthZero": true
+    }
+  ]
+}

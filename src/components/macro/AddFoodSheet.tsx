@@ -1,3 +1,5 @@
+import { IngredientReview } from "./IngredientReview";
+import { SYNTHETIC_SCAN } from "@/data/synthetic-scan";
 import { QuantityField } from "./QuantityField";
 import {
   fmtQuantity,
@@ -45,7 +47,29 @@ import type { RecipeOperation } from "@/storage/db";
 import { useUsdaSearch, type UsdaSearchController } from "./use-usda-search";
 
 export function AddFoodSheet() {
-  const { sheet, setSheetOpen, setSheetMode, today } = useGuest();
+  const {
+    sheet,
+    setSheetOpen,
+    setSheetMode,
+    today,
+    customFoods,
+    savedUsdaFoods,
+    addIngredientEntries,
+  } = useGuest();
+  const [review, setReview] = useState(false);
+  const [reviewBusy, setReviewBusy] = useState(false);
+  const [discardReview, setDiscardReview] = useState(false);
+  const [discardClosesSheet, setDiscardClosesSheet] = useState(false);
+  const requestClose = (open: boolean) => {
+    if (!open && review) {
+      if (!reviewBusy) {
+        setDiscardClosesSheet(true);
+        setDiscardReview(true);
+      }
+      return;
+    }
+    setSheetOpen(open);
+  };
   const [selected, setSelected] = useState<Food | null>(null);
   const [selectedLibrary, setSelectedLibrary] = useState<"manual" | "usda" | undefined>();
   const [tab, setTab] = useState<FoodTab>("examples");
@@ -54,6 +78,8 @@ export function AddFoodSheet() {
 
   useEffect(() => {
     if (!sheet.open) {
+      setReview(false);
+      setDiscardReview(false);
       setSelected(null);
       setSelectedLibrary(undefined);
       setTab("examples");
@@ -75,7 +101,7 @@ export function AddFoodSheet() {
             : "Add food";
 
   return (
-    <Sheet open={sheet.open} onOpenChange={setSheetOpen}>
+    <Sheet open={sheet.open} onOpenChange={requestClose}>
       <SheetContent
         side="bottom"
         className="mx-auto flex max-h-[92vh] w-full max-w-xl flex-col gap-0 rounded-t-3xl border-border bg-popover p-0 sm:bottom-6 sm:rounded-3xl sm:border"
@@ -94,12 +120,39 @@ export function AddFoodSheet() {
           </SheetDescription>
         </SheetHeader>
         <div className="flex-1 overflow-y-auto px-5 py-4">
-          {sheet.mode === "scan" && (
-            <ScanPlaceholder
-              onManual={() => setSheetMode("manual")}
-              onBack={() => setSheetMode("search")}
-            />
-          )}
+          {sheet.open &&
+            sheet.mode === "scan" &&
+            (review && sheet.date ? (
+              <IngredientReview
+                proposal={SYNTHETIC_SCAN}
+                foods={[...FOODS, ...customFoods, ...savedUsdaFoods]}
+                date={sheet.date}
+                initialMeal={sheet.meal}
+                libraryOrigins={Object.fromEntries([
+                  ...customFoods.map((f) => [f.id, "manual"] as const),
+                  ...savedUsdaFoods.map((f) => [f.id, "usda"] as const),
+                ])}
+                onSave={(entries, sources) =>
+                  addIngredientEntries(entries, { sources: sources ?? {} })
+                }
+                onSaved={() => {
+                  setReview(false);
+                  setSheetOpen(false);
+                  toast.success("Ingredients added to diary");
+                }}
+                onCancel={() => {
+                  setDiscardClosesSheet(false);
+                  setDiscardReview(true);
+                }}
+                onBusyChange={setReviewBusy}
+              />
+            ) : (
+              <ScanPlaceholder
+                onReview={() => setReview(true)}
+                onManual={() => setSheetMode("manual")}
+                onBack={() => setSheetMode("search")}
+              />
+            ))}
           {sheet.mode === "manual" && <ManualEntry onBack={() => setSheetMode("search")} />}
           {sheet.mode === "search" &&
             (selected ? (
@@ -134,6 +187,29 @@ export function AddFoodSheet() {
             ))}
         </div>
       </SheetContent>
+      <AlertDialog open={discardReview} onOpenChange={setDiscardReview}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Discard ingredient review?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Unsaved corrections will be lost. If a save reported an error, retry the same
+              submission before starting another log.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep reviewing</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                setReview(false);
+                setDiscardReview(false);
+                if (discardClosesSheet) setSheetOpen(false);
+              }}
+            >
+              Discard review
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Sheet>
   );
 }
@@ -718,7 +794,15 @@ function ManualEntry({ onBack }: { onBack: () => void }) {
   );
 }
 
-function ScanPlaceholder({ onManual, onBack }: { onManual: () => void; onBack: () => void }) {
+function ScanPlaceholder({
+  onManual,
+  onBack,
+  onReview,
+}: {
+  onManual: () => void;
+  onBack: () => void;
+  onReview: () => void;
+}) {
   return (
     <div className="space-y-5 pb-2 text-center">
       <div className="mx-auto grid h-20 w-20 place-items-center rounded-3xl border border-dashed border-primary/60 bg-accent">
@@ -733,6 +817,13 @@ function ScanPlaceholder({ onManual, onBack }: { onManual: () => void; onBack: (
           here.
         </p>
       </div>
+      <Button className="w-full" variant="outline" onClick={onReview}>
+        Try offline ingredient review
+      </Button>
+      <p className="text-xs text-muted-foreground">
+        Uses hand-authored synthetic predictions and local example foods. No camera, photos or model
+        calls.
+      </p>
       <div className="flex flex-col gap-2 sm:flex-row">
         <Button variant="secondary" className="flex-1" onClick={onBack}>
           <ArrowLeft /> Back

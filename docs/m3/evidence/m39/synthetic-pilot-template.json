@@ -1,0 +1,847 @@
+{
+  "version": 1,
+  "mode": "synthetic-preparation",
+  "collectionEnabled": false,
+  "handling": {
+    "ownerRef": "synthetic-custodian",
+    "workspacePlanRef": "proposed-encrypted-offline-v1",
+    "retentionDays": 90,
+    "policyApprovalRef": null
+  },
+  "dataset": {
+    "version": 1,
+    "id": "synthetic-pilot-workflow-v1",
+    "evidence": "synthetic",
+    "ontologyVersion": "food-alias-v1",
+    "preprocessingVersion": "m37-strict-v1",
+    "ontology": [
+      {
+        "id": "rice",
+        "acceptedLabels": ["rice"],
+        "food": {
+          "id": "rice",
+          "name": "rice",
+          "per100g": {
+            "kcal": 130,
+            "protein": 0,
+            "carbs": 0,
+            "fat": 0
+          },
+          "defaultServingGrams": 100,
+          "isCustom": true
+        }
+      },
+      {
+        "id": "oil",
+        "acceptedLabels": ["oil"],
+        "food": {
+          "id": "oil",
+          "name": "oil",
+          "per100g": {
+            "kcal": 884,
+            "protein": 0,
+            "carbs": 0,
+            "fat": 0
+          },
+          "defaultServingGrams": 100,
+          "isCustom": true
+        }
+      },
+      {
+        "id": "chicken",
+        "acceptedLabels": ["chicken"],
+        "food": {
+          "id": "chicken",
+          "name": "chicken",
+          "per100g": {
+            "kcal": 165,
+            "protein": 0,
+            "carbs": 0,
+            "fat": 0
+          },
+          "defaultServingGrams": 100,
+          "isCustom": true
+        }
+      }
+    ],
+    "meals": [
+      {
+        "id": "rice-oil",
+        "split": "development",
+        "stratum": "mixed",
+        "groups": {
+          "recipeFamily": "rice-oil",
+          "batch": "rice-oil",
+          "session": "rice-oil",
+          "nearDuplicate": "rice-oil"
+        },
+        "asset": {
+          "kind": "synthetic-no-image",
+          "id": "rice-oil",
+          "sha256": null,
+          "width": null,
+          "height": null,
+          "bytes": null
+        },
+        "provenance": {
+          "source": "synthetic",
+          "licenseRef": "synthetic-v1",
+          "acquiredDate": "2030-01-01"
+        },
+        "consent": {
+          "recordRef": "consent-rice-oil",
+          "version": "v1",
+          "purpose": "evaluation",
+          "providerIds": ["synthetic"],
+          "expiresAt": "2030-04-01T00:00:00.000Z",
+          "withdrawn": false
+        },
+        "labelReview": {
+          "annotators": 2,
+          "adjudicated": true
+        },
+        "mainTruthId": "rice",
+        "truth": [
+          {
+            "id": "rice",
+            "ontologyId": "rice",
+            "visibility": "visible",
+            "majorVisible": true,
+            "grams": 150,
+            "weightEligible": true,
+            "preparation": "as-served",
+            "food": {
+              "id": "rice",
+              "name": "rice",
+              "per100g": {
+                "kcal": 130,
+                "protein": 0,
+                "carbs": 0,
+                "fat": 0
+              },
+              "defaultServingGrams": 100,
+              "isCustom": true
+            },
+            "weighing": {
+              "method": "synthetic",
+              "resolutionGrams": 1,
+              "recordRef": "weigh-rice-oil-rice",
+              "allocationRange": null
+            }
+          },
+          {
+            "id": "oil",
+            "ontologyId": "oil",
+            "visibility": "hidden",
+            "majorVisible": false,
+            "grams": 10,
+            "weightEligible": true,
+            "preparation": "as-served",
+            "food": {
+              "id": "oil",
+              "name": "oil",
+              "per100g": {
+                "kcal": 884,
+                "protein": 0,
+                "carbs": 0,
+                "fat": 0
+              },
+              "defaultServingGrams": 100,
+              "isCustom": true
+            },
+            "weighing": {
+              "method": "synthetic",
+              "resolutionGrams": 1,
+              "recordRef": "weigh-rice-oil-oil",
+              "allocationRange": null
+            }
+          }
+        ]
+      },
+      {
+        "id": "chicken",
+        "split": "development",
+        "stratum": "mixed",
+        "groups": {
+          "recipeFamily": "chicken",
+          "batch": "chicken",
+          "session": "chicken",
+          "nearDuplicate": "chicken"
+        },
+        "asset": {
+          "kind": "synthetic-no-image",
+          "id": "chicken",
+          "sha256": null,
+          "width": null,
+          "height": null,
+          "bytes": null
+        },
+        "provenance": {
+          "source": "synthetic",
+          "licenseRef": "synthetic-v1",
+          "acquiredDate": "2030-01-01"
+        },
+        "consent": {
+          "recordRef": "consent-chicken",
+          "version": "v1",
+          "purpose": "evaluation",
+          "providerIds": ["synthetic"],
+          "expiresAt": "2030-04-01T00:00:00.000Z",
+          "withdrawn": false
+        },
+        "labelReview": {
+          "annotators": 2,
+          "adjudicated": true
+        },
+        "mainTruthId": null,
+        "truth": [
+          {
+            "id": "chicken",
+            "ontologyId": "chicken",
+            "visibility": "ambiguous",
+            "majorVisible": false,
+            "grams": 100,
+            "weightEligible": false,
+            "preparation": "as-served",
+            "food": {
+              "id": "chicken",
+              "name": "chicken",
+              "per100g": {
+                "kcal": 165,
+                "protein": 0,
+                "carbs": 0,
+                "fat": 0
+              },
+              "defaultServingGrams": 100,
+              "isCustom": true
+            },
+            "weighing": {
+              "method": "excluded",
+              "resolutionGrams": 1,
+              "recordRef": "weigh-chicken-chicken",
+              "allocationRange": null
+            }
+          }
+        ]
+      },
+      {
+        "id": "empty",
+        "split": "development",
+        "stratum": "negative",
+        "groups": {
+          "recipeFamily": "empty",
+          "batch": "empty",
+          "session": "empty",
+          "nearDuplicate": "empty"
+        },
+        "asset": {
+          "kind": "synthetic-no-image",
+          "id": "empty",
+          "sha256": null,
+          "width": null,
+          "height": null,
+          "bytes": null
+        },
+        "provenance": {
+          "source": "synthetic",
+          "licenseRef": "synthetic-v1",
+          "acquiredDate": "2030-01-01"
+        },
+        "consent": {
+          "recordRef": "consent-empty",
+          "version": "v1",
+          "purpose": "evaluation",
+          "providerIds": ["synthetic"],
+          "expiresAt": "2030-04-01T00:00:00.000Z",
+          "withdrawn": false
+        },
+        "labelReview": {
+          "annotators": 2,
+          "adjudicated": true
+        },
+        "mainTruthId": null,
+        "truth": []
+      },
+      {
+        "id": "missing-range",
+        "split": "development",
+        "stratum": "mixed",
+        "groups": {
+          "recipeFamily": "missing-range",
+          "batch": "missing-range",
+          "session": "missing-range",
+          "nearDuplicate": "missing-range"
+        },
+        "asset": {
+          "kind": "synthetic-no-image",
+          "id": "missing-range",
+          "sha256": null,
+          "width": null,
+          "height": null,
+          "bytes": null
+        },
+        "provenance": {
+          "source": "synthetic",
+          "licenseRef": "synthetic-v1",
+          "acquiredDate": "2030-01-01"
+        },
+        "consent": {
+          "recordRef": "consent-missing-range",
+          "version": "v1",
+          "purpose": "evaluation",
+          "providerIds": ["synthetic"],
+          "expiresAt": "2030-04-01T00:00:00.000Z",
+          "withdrawn": false
+        },
+        "labelReview": {
+          "annotators": 2,
+          "adjudicated": true
+        },
+        "mainTruthId": "rice",
+        "truth": [
+          {
+            "id": "rice",
+            "ontologyId": "rice",
+            "visibility": "visible",
+            "majorVisible": true,
+            "grams": 100,
+            "weightEligible": true,
+            "preparation": "as-served",
+            "food": {
+              "id": "rice",
+              "name": "rice",
+              "per100g": {
+                "kcal": 130,
+                "protein": 0,
+                "carbs": 0,
+                "fat": 0
+              },
+              "defaultServingGrams": 100,
+              "isCustom": true
+            },
+            "weighing": {
+              "method": "synthetic",
+              "resolutionGrams": 1,
+              "recordRef": "weigh-missing-range-rice",
+              "allocationRange": null
+            }
+          }
+        ]
+      },
+      {
+        "id": "duplicate",
+        "split": "development",
+        "stratum": "mixed",
+        "groups": {
+          "recipeFamily": "duplicate",
+          "batch": "duplicate",
+          "session": "duplicate",
+          "nearDuplicate": "duplicate"
+        },
+        "asset": {
+          "kind": "synthetic-no-image",
+          "id": "duplicate",
+          "sha256": null,
+          "width": null,
+          "height": null,
+          "bytes": null
+        },
+        "provenance": {
+          "source": "synthetic",
+          "licenseRef": "synthetic-v1",
+          "acquiredDate": "2030-01-01"
+        },
+        "consent": {
+          "recordRef": "consent-duplicate",
+          "version": "v1",
+          "purpose": "evaluation",
+          "providerIds": ["synthetic"],
+          "expiresAt": "2030-04-01T00:00:00.000Z",
+          "withdrawn": false
+        },
+        "labelReview": {
+          "annotators": 2,
+          "adjudicated": true
+        },
+        "mainTruthId": "rice",
+        "truth": [
+          {
+            "id": "rice",
+            "ontologyId": "rice",
+            "visibility": "visible",
+            "majorVisible": true,
+            "grams": 100,
+            "weightEligible": true,
+            "preparation": "as-served",
+            "food": {
+              "id": "rice",
+              "name": "rice",
+              "per100g": {
+                "kcal": 130,
+                "protein": 0,
+                "carbs": 0,
+                "fat": 0
+              },
+              "defaultServingGrams": 100,
+              "isCustom": true
+            },
+            "weighing": {
+              "method": "synthetic",
+              "resolutionGrams": 1,
+              "recordRef": "weigh-duplicate-rice",
+              "allocationRange": null
+            }
+          }
+        ]
+      },
+      {
+        "id": "failure",
+        "split": "development",
+        "stratum": "mixed",
+        "groups": {
+          "recipeFamily": "failure",
+          "batch": "failure",
+          "session": "failure",
+          "nearDuplicate": "failure"
+        },
+        "asset": {
+          "kind": "synthetic-no-image",
+          "id": "failure",
+          "sha256": null,
+          "width": null,
+          "height": null,
+          "bytes": null
+        },
+        "provenance": {
+          "source": "synthetic",
+          "licenseRef": "synthetic-v1",
+          "acquiredDate": "2030-01-01"
+        },
+        "consent": {
+          "recordRef": "consent-failure",
+          "version": "v1",
+          "purpose": "evaluation",
+          "providerIds": ["synthetic"],
+          "expiresAt": "2030-04-01T00:00:00.000Z",
+          "withdrawn": false
+        },
+        "labelReview": {
+          "annotators": 2,
+          "adjudicated": true
+        },
+        "mainTruthId": "chicken",
+        "truth": [
+          {
+            "id": "chicken",
+            "ontologyId": "chicken",
+            "visibility": "visible",
+            "majorVisible": true,
+            "grams": 100,
+            "weightEligible": true,
+            "preparation": "as-served",
+            "food": {
+              "id": "chicken",
+              "name": "chicken",
+              "per100g": {
+                "kcal": 165,
+                "protein": 0,
+                "carbs": 0,
+                "fat": 0
+              },
+              "defaultServingGrams": 100,
+              "isCustom": true
+            },
+            "weighing": {
+              "method": "synthetic",
+              "resolutionGrams": 1,
+              "recordRef": "weigh-failure-chicken",
+              "allocationRange": null
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "consents": [
+    {
+      "ref": "consent-rice-oil",
+      "version": "v1",
+      "creatorRef": "synthetic-no-person",
+      "contactRef": "synthetic-no-contact",
+      "licenseRef": "synthetic-v1",
+      "providerIds": ["synthetic"],
+      "grantedAt": "2030-01-01T00:00:00.000Z",
+      "expiresAt": "2030-04-01T00:00:00.000Z",
+      "withdrawnAt": null
+    },
+    {
+      "ref": "consent-chicken",
+      "version": "v1",
+      "creatorRef": "synthetic-no-person",
+      "contactRef": "synthetic-no-contact",
+      "licenseRef": "synthetic-v1",
+      "providerIds": ["synthetic"],
+      "grantedAt": "2030-01-01T00:00:00.000Z",
+      "expiresAt": "2030-04-01T00:00:00.000Z",
+      "withdrawnAt": null
+    },
+    {
+      "ref": "consent-empty",
+      "version": "v1",
+      "creatorRef": "synthetic-no-person",
+      "contactRef": "synthetic-no-contact",
+      "licenseRef": "synthetic-v1",
+      "providerIds": ["synthetic"],
+      "grantedAt": "2030-01-01T00:00:00.000Z",
+      "expiresAt": "2030-04-01T00:00:00.000Z",
+      "withdrawnAt": null
+    },
+    {
+      "ref": "consent-missing-range",
+      "version": "v1",
+      "creatorRef": "synthetic-no-person",
+      "contactRef": "synthetic-no-contact",
+      "licenseRef": "synthetic-v1",
+      "providerIds": ["synthetic"],
+      "grantedAt": "2030-01-01T00:00:00.000Z",
+      "expiresAt": "2030-04-01T00:00:00.000Z",
+      "withdrawnAt": null
+    },
+    {
+      "ref": "consent-duplicate",
+      "version": "v1",
+      "creatorRef": "synthetic-no-person",
+      "contactRef": "synthetic-no-contact",
+      "licenseRef": "synthetic-v1",
+      "providerIds": ["synthetic"],
+      "grantedAt": "2030-01-01T00:00:00.000Z",
+      "expiresAt": "2030-04-01T00:00:00.000Z",
+      "withdrawnAt": null
+    },
+    {
+      "ref": "consent-failure",
+      "version": "v1",
+      "creatorRef": "synthetic-no-person",
+      "contactRef": "synthetic-no-contact",
+      "licenseRef": "synthetic-v1",
+      "providerIds": ["synthetic"],
+      "grantedAt": "2030-01-01T00:00:00.000Z",
+      "expiresAt": "2030-04-01T00:00:00.000Z",
+      "withdrawnAt": null
+    }
+  ],
+  "measurements": [
+    {
+      "ref": "weigh-rice-oil-rice",
+      "mealId": "rice-oil",
+      "ingredientId": "rice",
+      "instrumentRef": "synthetic-scale",
+      "calibrationRef": "synthetic-scale-check",
+      "measuredAt": "2030-01-01T12:00:00.000Z",
+      "method": "direct",
+      "resolutionGrams": 1,
+      "tareGrams": 200,
+      "grossGrams": 351,
+      "transferLossGrams": 1,
+      "batchCookedGrams": null,
+      "portionCookedGrams": null
+    },
+    {
+      "ref": "weigh-rice-oil-oil",
+      "mealId": "rice-oil",
+      "ingredientId": "oil",
+      "instrumentRef": "synthetic-scale",
+      "calibrationRef": "synthetic-scale-check",
+      "measuredAt": "2030-01-01T12:00:00.000Z",
+      "method": "direct",
+      "resolutionGrams": 1,
+      "tareGrams": 200,
+      "grossGrams": 211,
+      "transferLossGrams": 1,
+      "batchCookedGrams": null,
+      "portionCookedGrams": null
+    },
+    {
+      "ref": "weigh-chicken-chicken",
+      "mealId": "chicken",
+      "ingredientId": "chicken",
+      "instrumentRef": "synthetic-scale",
+      "calibrationRef": "synthetic-scale-check",
+      "measuredAt": "2030-01-01T12:00:00.000Z",
+      "method": "excluded",
+      "resolutionGrams": 1,
+      "tareGrams": 200,
+      "grossGrams": 301,
+      "transferLossGrams": 1,
+      "batchCookedGrams": null,
+      "portionCookedGrams": null
+    },
+    {
+      "ref": "weigh-missing-range-rice",
+      "mealId": "missing-range",
+      "ingredientId": "rice",
+      "instrumentRef": "synthetic-scale",
+      "calibrationRef": "synthetic-scale-check",
+      "measuredAt": "2030-01-01T12:00:00.000Z",
+      "method": "direct",
+      "resolutionGrams": 1,
+      "tareGrams": 200,
+      "grossGrams": 301,
+      "transferLossGrams": 1,
+      "batchCookedGrams": null,
+      "portionCookedGrams": null
+    },
+    {
+      "ref": "weigh-duplicate-rice",
+      "mealId": "duplicate",
+      "ingredientId": "rice",
+      "instrumentRef": "synthetic-scale",
+      "calibrationRef": "synthetic-scale-check",
+      "measuredAt": "2030-01-01T12:00:00.000Z",
+      "method": "direct",
+      "resolutionGrams": 1,
+      "tareGrams": 200,
+      "grossGrams": 301,
+      "transferLossGrams": 1,
+      "batchCookedGrams": null,
+      "portionCookedGrams": null
+    },
+    {
+      "ref": "weigh-failure-chicken",
+      "mealId": "failure",
+      "ingredientId": "chicken",
+      "instrumentRef": "synthetic-scale",
+      "calibrationRef": "synthetic-scale-check",
+      "measuredAt": "2030-01-01T12:00:00.000Z",
+      "method": "direct",
+      "resolutionGrams": 1,
+      "tareGrams": 200,
+      "grossGrams": 301,
+      "transferLossGrams": 1,
+      "batchCookedGrams": null,
+      "portionCookedGrams": null
+    }
+  ],
+  "snapshotReviews": [
+    {
+      "mealId": "rice-oil",
+      "ingredientId": "rice",
+      "snapshotSha256": "76cf09d3ac02d2771a1554fe6620b7be9045a9bba430b4cca68acb5ad98efcfd",
+      "reviewerId": "snapshot-reviewer",
+      "source": "synthetic-proxy",
+      "reviewedAt": "2030-01-02T00:00:00.000Z"
+    },
+    {
+      "mealId": "rice-oil",
+      "ingredientId": "oil",
+      "snapshotSha256": "7f7264a183aa72dc76448eeb6621d409ed4df6c8648b6ddc6e1d942b8c150ff2",
+      "reviewerId": "snapshot-reviewer",
+      "source": "synthetic-proxy",
+      "reviewedAt": "2030-01-02T00:00:00.000Z"
+    },
+    {
+      "mealId": "chicken",
+      "ingredientId": "chicken",
+      "snapshotSha256": "515b5bed7d18f23029c190784a481e1a442127eb56c3bf0f1261807cfcf2490a",
+      "reviewerId": "snapshot-reviewer",
+      "source": "synthetic-proxy",
+      "reviewedAt": "2030-01-02T00:00:00.000Z"
+    },
+    {
+      "mealId": "missing-range",
+      "ingredientId": "rice",
+      "snapshotSha256": "76cf09d3ac02d2771a1554fe6620b7be9045a9bba430b4cca68acb5ad98efcfd",
+      "reviewerId": "snapshot-reviewer",
+      "source": "synthetic-proxy",
+      "reviewedAt": "2030-01-02T00:00:00.000Z"
+    },
+    {
+      "mealId": "duplicate",
+      "ingredientId": "rice",
+      "snapshotSha256": "76cf09d3ac02d2771a1554fe6620b7be9045a9bba430b4cca68acb5ad98efcfd",
+      "reviewerId": "snapshot-reviewer",
+      "source": "synthetic-proxy",
+      "reviewedAt": "2030-01-02T00:00:00.000Z"
+    },
+    {
+      "mealId": "failure",
+      "ingredientId": "chicken",
+      "snapshotSha256": "515b5bed7d18f23029c190784a481e1a442127eb56c3bf0f1261807cfcf2490a",
+      "reviewerId": "snapshot-reviewer",
+      "source": "synthetic-proxy",
+      "reviewedAt": "2030-01-02T00:00:00.000Z"
+    }
+  ],
+  "annotations": [
+    {
+      "mealId": "rice-oil",
+      "reviewerId": "annotator-a",
+      "peerBlind": true,
+      "labelsSha256": "5e4d84a8e8250c432d866f685cfe5e1f2d01bd255090afe08cfe62e17a3ac7f9",
+      "measurementsChecked": true,
+      "snapshotsChecked": true,
+      "sealedAt": "2030-01-02T00:00:00.000Z"
+    },
+    {
+      "mealId": "rice-oil",
+      "reviewerId": "annotator-b",
+      "peerBlind": true,
+      "labelsSha256": "5e4d84a8e8250c432d866f685cfe5e1f2d01bd255090afe08cfe62e17a3ac7f9",
+      "measurementsChecked": true,
+      "snapshotsChecked": true,
+      "sealedAt": "2030-01-02T00:00:00.000Z"
+    },
+    {
+      "mealId": "chicken",
+      "reviewerId": "annotator-a",
+      "peerBlind": true,
+      "labelsSha256": "f4ee01c1aa3065d4c11f8df923a3cc1804f65accdcbbea79446f86f3c653c386",
+      "measurementsChecked": true,
+      "snapshotsChecked": true,
+      "sealedAt": "2030-01-02T00:00:00.000Z"
+    },
+    {
+      "mealId": "chicken",
+      "reviewerId": "annotator-b",
+      "peerBlind": true,
+      "labelsSha256": "f4ee01c1aa3065d4c11f8df923a3cc1804f65accdcbbea79446f86f3c653c386",
+      "measurementsChecked": true,
+      "snapshotsChecked": true,
+      "sealedAt": "2030-01-02T00:00:00.000Z"
+    },
+    {
+      "mealId": "empty",
+      "reviewerId": "annotator-a",
+      "peerBlind": true,
+      "labelsSha256": "4ca34a336a555f7c3698567b2d090df69d72db6cc00b3864def33b95f067b567",
+      "measurementsChecked": true,
+      "snapshotsChecked": true,
+      "sealedAt": "2030-01-02T00:00:00.000Z"
+    },
+    {
+      "mealId": "empty",
+      "reviewerId": "annotator-b",
+      "peerBlind": true,
+      "labelsSha256": "4ca34a336a555f7c3698567b2d090df69d72db6cc00b3864def33b95f067b567",
+      "measurementsChecked": true,
+      "snapshotsChecked": true,
+      "sealedAt": "2030-01-02T00:00:00.000Z"
+    },
+    {
+      "mealId": "missing-range",
+      "reviewerId": "annotator-a",
+      "peerBlind": true,
+      "labelsSha256": "4b312ca826138866942c84922ebee091ab16397a900a4af75b78264a865ee06d",
+      "measurementsChecked": true,
+      "snapshotsChecked": true,
+      "sealedAt": "2030-01-02T00:00:00.000Z"
+    },
+    {
+      "mealId": "missing-range",
+      "reviewerId": "annotator-b",
+      "peerBlind": true,
+      "labelsSha256": "4b312ca826138866942c84922ebee091ab16397a900a4af75b78264a865ee06d",
+      "measurementsChecked": true,
+      "snapshotsChecked": true,
+      "sealedAt": "2030-01-02T00:00:00.000Z"
+    },
+    {
+      "mealId": "duplicate",
+      "reviewerId": "annotator-a",
+      "peerBlind": true,
+      "labelsSha256": "2ee44c0e7f870d1178149c5bda5d546e0384ecf01a223c8ecce7ed89c1059122",
+      "measurementsChecked": true,
+      "snapshotsChecked": true,
+      "sealedAt": "2030-01-02T00:00:00.000Z"
+    },
+    {
+      "mealId": "duplicate",
+      "reviewerId": "annotator-b",
+      "peerBlind": true,
+      "labelsSha256": "2ee44c0e7f870d1178149c5bda5d546e0384ecf01a223c8ecce7ed89c1059122",
+      "measurementsChecked": true,
+      "snapshotsChecked": true,
+      "sealedAt": "2030-01-02T00:00:00.000Z"
+    },
+    {
+      "mealId": "failure",
+      "reviewerId": "annotator-a",
+      "peerBlind": true,
+      "labelsSha256": "d89c6a6c662646d4e6af0b639afc1c7c67f9c1b4589ad62665c66f6a2ca8169e",
+      "measurementsChecked": true,
+      "snapshotsChecked": true,
+      "sealedAt": "2030-01-02T00:00:00.000Z"
+    },
+    {
+      "mealId": "failure",
+      "reviewerId": "annotator-b",
+      "peerBlind": true,
+      "labelsSha256": "d89c6a6c662646d4e6af0b639afc1c7c67f9c1b4589ad62665c66f6a2ca8169e",
+      "measurementsChecked": true,
+      "snapshotsChecked": true,
+      "sealedAt": "2030-01-02T00:00:00.000Z"
+    }
+  ],
+  "adjudications": [
+    {
+      "mealId": "rice-oil",
+      "reviewerId": "annotator-b",
+      "annotationSha256s": [
+        "d113dfc5cee9ecea445a6ce9879a1db09801abb71f47c85c0a780ea42f72f98d",
+        "2db049867b9df6f0d7c923f6ac86b6b91d188ec048d9490759bc5572b5a06e45"
+      ],
+      "finalLabelsSha256": "5e4d84a8e8250c432d866f685cfe5e1f2d01bd255090afe08cfe62e17a3ac7f9",
+      "resolution": "agreement"
+    },
+    {
+      "mealId": "chicken",
+      "reviewerId": "annotator-b",
+      "annotationSha256s": [
+        "32da9edcc80e12b95e0e41c948cef59a2a50934d1be02f8b6242d26e51e5105f",
+        "4a4e08bc59081c8c5c15dd8113ffb75aa9fc618d3b13e11260fa897a9c5b6b36"
+      ],
+      "finalLabelsSha256": "f4ee01c1aa3065d4c11f8df923a3cc1804f65accdcbbea79446f86f3c653c386",
+      "resolution": "agreement"
+    },
+    {
+      "mealId": "empty",
+      "reviewerId": "annotator-b",
+      "annotationSha256s": [
+        "57abaaad984a4c20c1f8df7ba2c36287502e2677d1f6cb6ee409f77f2ff5d341",
+        "bb2cf08f58ac0d9f01df7362ef16bc18eed82b799cd1919d4cb2e73d546b01dd"
+      ],
+      "finalLabelsSha256": "4ca34a336a555f7c3698567b2d090df69d72db6cc00b3864def33b95f067b567",
+      "resolution": "agreement"
+    },
+    {
+      "mealId": "missing-range",
+      "reviewerId": "annotator-b",
+      "annotationSha256s": [
+        "9cc17e6d1d08f6c11b2f1b8c738150397abb14d1c6124bb21dfb8ee3922f5511",
+        "4a3aad3321e3c192422fefdc8046c09bbe5572c4abbda40c8aa0e918fdac4d33"
+      ],
+      "finalLabelsSha256": "4b312ca826138866942c84922ebee091ab16397a900a4af75b78264a865ee06d",
+      "resolution": "agreement"
+    },
+    {
+      "mealId": "duplicate",
+      "reviewerId": "annotator-b",
+      "annotationSha256s": [
+        "8273c0908d8128d23da4569e745aa72d000de8f6d0bc461b543999e9cde0d68b",
+        "da921031076da6ab3ee8c71d9622d056e4a4f8c609d43d8d7f2d0d2ef81a3020"
+      ],
+      "finalLabelsSha256": "2ee44c0e7f870d1178149c5bda5d546e0384ecf01a223c8ecce7ed89c1059122",
+      "resolution": "agreement"
+    },
+    {
+      "mealId": "failure",
+      "reviewerId": "annotator-b",
+      "annotationSha256s": [
+        "b5d0d58e0cf60c0007ea29f383fa67ea545b7a4dbeed97a5dfe514993daeeec1",
+        "5899e026029393a77e717c321c899e3ca768edf51f3fb7aeaf82c13666288d65"
+      ],
+      "finalLabelsSha256": "d89c6a6c662646d4e6af0b639afc1c7c67f9c1b4589ad62665c66f6a2ca8169e",
+      "resolution": "agreement"
+    }
+  ]
+}

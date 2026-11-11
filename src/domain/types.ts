@@ -123,3 +123,59 @@ export interface SavedRecipeRecord extends RecipeContent {
   createdAt: number;
   updatedAt: number;
 }
+
+/** M3.1 ephemeral proposals only; never persisted as schema7 records. */
+export interface ScanIngredientProposal {
+  id: string;
+  label: string;
+  visibility: "visible" | "possible-hidden";
+  /** Conditional on ingredient identity; null means the image cannot support a mass range. */
+  gramsRange: { low: number; high: number } | null;
+}
+export interface ScanProposal {
+  version: 1;
+  /** Must identify a visible row, or be null when no main ingredient is identifiable. */
+  mainIngredientId: string | null;
+  ingredients: ScanIngredientProposal[];
+}
+export type VisionResult =
+  | { ok: true; proposal: ScanProposal }
+  | { ok: false; reason: "disabled" | "invalid-output" | "unavailable" | "cancelled" };
+/** Server-side adapter contract. Only sanitized, bounded bytes; no URLs, diary or credentials. */
+export interface VisionProvider {
+  readonly id: string;
+  analyze(
+    input: { jpeg: Uint8Array; promptVersion: "m3-v1" },
+    signal: AbortSignal,
+  ): Promise<VisionResult>;
+}
+
+/** Component-local review state, excluded from persisted diary shapes. */
+export interface IngredientReviewRow {
+  id: string;
+  label: string;
+  visibility: ScanIngredientProposal["visibility"];
+  food: Food | null;
+  quantity: import("./units").QuantityDraft<import("./units").FoodUnit>;
+  low: string;
+  high: string;
+  confirmed: boolean;
+}
+
+/** Frozen, synthetic-only evaluation labels. Ontology identities are adjudicated inputs. */
+export interface SyntheticEvaluationMeal {
+  id: string;
+  evidence: "synthetic";
+  truth: { ontologyId: string; grams: number }[];
+  predictions: {
+    id: string;
+    ontologyId: string | null;
+    visibility: "visible" | "possible-hidden";
+    gramsRange: { low: number; high: number } | null;
+  }[];
+  /** Scenario inputs, never claimed as measured latency/cost or model output. */
+  scenario: { latencyMs: number; costMicrodollars: number; successfulLog: boolean };
+}
+
+/** Ephemeral saved-library origins, keyed by submitted diary entry ID. */
+export type IngredientEntrySources = Record<string, "manual" | "usda">;

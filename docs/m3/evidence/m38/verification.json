@@ -1,0 +1,37 @@
+{
+  "milestone": "M3.8",
+  "scope": "local-only",
+  "baseline": "4e1f18d",
+  "transportCommit": "bbb723e",
+  "evaluationCommit": "18898a8",
+  "verification": {
+    "generatedGatewayTypes": "passed",
+    "applicationTypeScript": "passed",
+    "gatewayTypeScript": "passed",
+    "eslintWarnings": 0,
+    "productionBuild": "passed",
+    "wranglerDryRuns": 4,
+    "automatedTestsPassed": 607,
+    "testFilesPassed": 60,
+    "testDurationSeconds": 77.47,
+    "runtimeAndSecurityChecks": "passed within full suite",
+    "loopbackNetworkTestsPassed": 2,
+    "evaluationFocusedTestsPassed": 22,
+    "browserChecks": {
+      "desktop1280x800": 9,
+      "mobile390x844": 9
+    },
+    "additionalClientAssetsInspected": 16,
+    "additionalClientMarkerHits": 0,
+    "benchmarkRepeatIdentical": true,
+    "benchmarkStdoutSha256": "a0316aa2eb8aef51b1de55480732929f64f25e70e3529e53a8be0012e5502b9f"
+  },
+  "externalImageCalls": 0,
+  "hostedActivation": false,
+  "realModelMeasurements": false,
+  "knownLimits": [
+    "hosted compatibility and historical usage not reverified",
+    "synthetic figures are not model accuracy or billed costs",
+    "statistical confidence intervals and measured user study deferred"
+  ]
+}

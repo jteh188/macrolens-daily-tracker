@@ -1,0 +1,88 @@
+{
+  "milestone": "M3.7G.2",
+  "outcome": "full-local-gate-passed",
+  "baseline": "8c03caa",
+  "branch": "milestone/m3.1-foundation",
+  "recoveredStash": "e6f5a5bbd37471e5b4108b2e0ab54587c6f4b611",
+  "stashInspectedBeforeApply": true,
+  "stashPreserved": true,
+  "historicalEvidenceSha256": {
+    "M3.7G-local-gate-stop.json": "b8eedbba969678060fa7f048d6d6381fe4053f706c88b77ae44845867766e3b0",
+    "M3.7G.1-local-verification-stop.json": "c4bfe64856c9e41c33378c9e5d661b498cf125a42452c42d8b90002324078732"
+  },
+  "implementationCommits": [
+    "79b6cb5",
+    "09af045"
+  ],
+  "firstFocused": {
+    "tests": 15,
+    "passed": 15,
+    "failed": 0,
+    "files": 2,
+    "durationSeconds": 7.71,
+    "testExecutionSeconds": 6.16
+  },
+  "fullGate": {
+    "command": "bun run verify --maxWorkers=1",
+    "exitCode": 0,
+    "generatedCloudflareTypes": "passed",
+    "gatewayTypescript": "passed",
+    "applicationTypescript": "passed",
+    "eslint": "passed --max-warnings 0",
+    "productionBuild": "passed",
+    "localWranglerDryRuns": 4,
+    "tests": 583,
+    "passed": 583,
+    "failed": 0,
+    "skipped": 0,
+    "files": 57,
+    "durationSeconds": 78.06,
+    "testExecutionSeconds": 42.68,
+    "nativeWorkerdSqlite": "passed",
+    "clientGatewaySecurityChecks": "passed"
+  },
+  "architecture": {
+    "responseHelper": "src/gateway/image-delivery-response.server.ts",
+    "platformImportsInHelper": false,
+    "responseBody": "explicit owned ArrayBuffer snapshot",
+    "sourceAndScratchCleared": true,
+    "appCompilerGlobalsChanged": false,
+    "unsafeCastsAdded": false,
+    "jpegAcceptanceChanged": false,
+    "signatureChecksChanged": false,
+    "deliveryContextCharacters": 76,
+    "fixtureDigestCharacters": 64,
+    "tagLimit": 80
+  },
+  "constraints": {
+    "outputBytes": 1048576,
+    "dispatchReservations": 5,
+    "unfinishedOperations": 1,
+    "requestSlots": 100,
+    "maximumWindowMilliseconds": 900000,
+    "automaticRetries": 0,
+    "persistentImageStorage": false
+  },
+  "coverage": [
+    "all seven prior native delivery failures",
+    "complete delivered sequence and retirement",
+    "independent local JPEG decoding",
+    "successful replay and persisted restart rejection",
+    "expiry and late-completion uncertainty",
+    "owned buffer clearing and sliced/shared backing copy",
+    "real signer boundary and signature tampering",
+    "unchanged ordinary gateway default-deny"
+  ],
+  "hosted": {
+    "authorizedByThisMilestone": false,
+    "accountQueriesPerformed": false,
+    "serviceChangesPerformed": false,
+    "deployed": false,
+    "imagesTransmitted": false,
+    "inference": false,
+    "newUsageObservation": null,
+    "localBlockersResolved": true,
+    "freshAccountPreflightAndSeparateApprovalStillRequired": true
+  },
+  "uncertainAccounting": "no historical ledger changes, retries, refunds or releases"
+}

@@ -1,0 +1,300 @@
+{
+  "milestone": "M3.7D",
+  "scope": "Sanitized synthetic reconciliation fixture",
+  "applicationSnapshot": {
+    "dispatches": 3,
+    "used": 35,
+    "uncertain": 1,
+    "operations": [
+      {
+        "operationId": "aa6173bc9c0e006217422a9c35555c274c234e2a4f9eedcbf1afa0572c9652d2",
+        "fixture": "clean",
+        "status": "complete"
+      },
+      {
+        "operationId": "313266e6956a6baa243ba9721f325bd37e03dce035c8a38567e00e15361a569f",
+        "fixture": "metadata",
+        "status": "complete"
+      },
+      {
+        "operationId": "be7180d4df0842ebc00629f2330f44983e29d161c3da35851230ac4109dd0cb1",
+        "fixture": "wide",
+        "status": "uncertain"
+      }
+    ],
+    "results": [
+      {
+        "operationId": "313266e6956a6baa243ba9721f325bd37e03dce035c8a38567e00e15361a569f",
+        "outcome": "validated"
+      },
+      {
+        "operationId": "aa6173bc9c0e006217422a9c35555c274c234e2a4f9eedcbf1afa0572c9652d2",
+        "outcome": "validated"
+      },
+      {
+        "operationId": "be7180d4df0842ebc00629f2330f44983e29d161c3da35851230ac4109dd0cb1",
+        "outcome": "output"
+      }
+    ],
+    "usageEvidence": {
+      "actualProviderTransformations": null
+    }
+  },
+  "requests": [
+    {
+      "path": "/trial/status",
+      "status": 401,
+      "requestId": "d001"
+    },
+    {
+      "path": "/trial/status",
+      "status": 401,
+      "requestId": "d002"
+    },
+    {
+      "path": "/trial/status",
+      "status": 400,
+      "requestId": "d003"
+    },
+    {
+      "path": "/trial/status",
+      "status": 400,
+      "requestId": "d004"
+    },
+    {
+      "path": "/trial/permits/clean",
+      "status": 403,
+      "requestId": "d005"
+    },
+    {
+      "path": "/trial/status",
+      "status": 200,
+      "requestId": "d006"
+    },
+    {
+      "path": "/trial/status",
+      "status": 200,
+      "requestId": "d007"
+    },
+    {
+      "path": "/trial/status",
+      "status": 200,
+      "requestId": "d008"
+    },
+    {
+      "path": "/trial/status",
+      "status": 200,
+      "requestId": "d010"
+    },
+    {
+      "path": "/trial/status",
+      "status": 200,
+      "requestId": "d009"
+    },
+    {
+      "path": "/trial/status",
+      "status": 200,
+      "requestId": "d011"
+    },
+    {
+      "path": "/trial/status",
+      "status": 200,
+      "requestId": "d012"
+    },
+    {
+      "path": "/trial/images/truncated",
+      "status": 400,
+      "requestId": "d013"
+    },
+    {
+      "path": "/trial/images/oversized",
+      "status": 400,
+      "requestId": "d014"
+    },
+    {
+      "path": "/trial/images/bad-crc",
+      "status": 400,
+      "requestId": "d015"
+    },
+    {
+      "path": "/trial/images/overpixels",
+      "status": 400,
+      "requestId": "d016"
+    },
+    {
+      "path": "/trial/images/overdimension",
+      "status": 400,
+      "requestId": "d017"
+    },
+    {
+      "path": "/trial/images/too-many-chunks",
+      "status": 400,
+      "requestId": "d018"
+    },
+    {
+      "path": "/trial/images/animated",
+      "status": 400,
+      "requestId": "d019"
+    },
+    {
+      "path": "/trial/permits/clean",
+      "operationId": "aa6173bc9c0e006217422a9c35555c274c234e2a4f9eedcbf1afa0572c9652d2",
+      "status": 200,
+      "requestId": "d020"
+    },
+    {
+      "path": "/trial/images/metadata",
+      "status": 403,
+      "requestId": "d021"
+    },
+    {
+      "path": "/trial/images/clean",
+      "status": 403,
+      "requestId": "d022"
+    },
+    {
+      "path": "/trial/images/clean",
+      "status": 403,
+      "requestId": "d024"
+    },
+    {
+      "path": "/trial/images/clean",
+      "status": 403,
+      "requestId": "d025"
+    },
+    {
+      "path": "/trial/images/clean",
+      "status": 403,
+      "requestId": "d026"
+    },
+    {
+      "path": "/trial/images/clean",
+      "status": 403,
+      "requestId": "d027"
+    },
+    {
+      "path": "/trial/images/clean",
+      "operationId": "aa6173bc9c0e006217422a9c35555c274c234e2a4f9eedcbf1afa0572c9652d2",
+      "status": 200,
+      "requestId": "d023"
+    },
+    {
+      "path": "/trial/status",
+      "status": 200,
+      "requestId": "d028"
+    },
+    {
+      "path": "/trial/images/clean",
+      "status": 403,
+      "requestId": "d029"
+    },
+    {
+      "path": "/trial/permits/metadata",
+      "operationId": "313266e6956a6baa243ba9721f325bd37e03dce035c8a38567e00e15361a569f",
+      "status": 200,
+      "requestId": "d030"
+    },
+    {
+      "path": "/trial/images/metadata",
+      "operationId": "313266e6956a6baa243ba9721f325bd37e03dce035c8a38567e00e15361a569f",
+      "status": 200,
+      "requestId": "d031"
+    },
+    {
+      "path": "/trial/permits/wide",
+      "operationId": "be7180d4df0842ebc00629f2330f44983e29d161c3da35851230ac4109dd0cb1",
+      "status": 200,
+      "requestId": "d032"
+    },
+    {
+      "path": "/trial/images/wide",
+      "operationId": "be7180d4df0842ebc00629f2330f44983e29d161c3da35851230ac4109dd0cb1",
+      "status": 503,
+      "requestId": "d033"
+    },
+    {
+      "path": "/trial/status",
+      "status": 200,
+      "requestId": "d034"
+    },
+    {
+      "path": "/trial/close",
+      "status": 200,
+      "requestId": "d035"
+    },
+    {
+      "path": "/trial/status",
+      "status": 410,
+      "requestId": "d036"
+    },
+    {
+      "path": "/trial/status",
+      "status": 410,
+      "requestId": "d037"
+    },
+    {
+      "path": "/trial/status",
+      "status": 410,
+      "requestId": "d038"
+    },
+    {
+      "path": "/trial/permits/clean",
+      "status": 410,
+      "requestId": "d039"
+    },
+    {
+      "path": "/trial/permits/clean",
+      "status": 410,
+      "requestId": "d040"
+    },
+    {
+      "path": "/trial/permits/clean",
+      "status": 410,
+      "requestId": "d041"
+    },
+    {
+      "path": "/trial/images/clean",
+      "status": 410,
+      "requestId": "d042"
+    },
+    {
+      "path": "/trial/images/clean",
+      "status": 410,
+      "requestId": "d043"
+    },
+    {
+      "path": "/trial/images/clean",
+      "status": 410,
+      "requestId": "d044"
+    }
+  ],
+  "controlCounterEvidence": {
+    "before": 7,
+    "after": 13
+  },
+  "independentClosure": {
+    "probes": [
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {}
+    ]
+  },
+  "accountUsage": {
+    "before": {
+      "transformations": 0,
+      "workerRequestsToday": 177
+    },
+    "after": {
+      "transformations": 3,
+      "workerRequestsToday": 226
+    },
+    "settledMonetaryCost": null
+  }
+}

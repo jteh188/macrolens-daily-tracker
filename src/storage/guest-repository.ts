@@ -27,6 +27,7 @@ import {
   type DiaryEntry,
   type Food,
   type FoodDiaryEntry,
+  type IngredientEntrySources,
   type Goals,
   type Meal,
   type RecipeDiaryEntry,
@@ -43,6 +44,7 @@ import {
   type CustomFoodRecord,
   type SavedUsdaFoodRecord,
   type DiaryEntryRecord,
+  type FoodEntryRecord,
   type InitializationRecord,
   type MacroLensDB,
   type SettingsRecord,
@@ -411,6 +413,89 @@ export function createGuestRepository(db: MacroLensDB, now: () => number = Date.
               }
             }
             await db.diaryEntries.add(record);
+          },
+        ),
+      );
+    },
+
+    /** Atomic snapshot-only batch. No library writes or new persisted representation.
+     * Stable row IDs belong to one frozen submission. Complete identical retries succeed;
+     * partial overlaps reject rather than treating independent entries as a batch receipt. */
+    addIngredientEntries: (
+      inputs: FoodDiaryEntry[],
+      opts: { sources?: IngredientEntrySources } = {},
+    ) => {
+      if (!Array.isArray(inputs) || inputs.length < 1 || inputs.length > 30)
+        return Promise.reject(new ValidationError("Choose 1–30 ingredients."));
+      const ids = new Set<string>();
+      const records: FoodEntryRecord[] = [];
+      const ts = now();
+      for (const input of inputs) {
+        const problem = entryProblem(input ?? {});
+        if (problem) return Promise.reject(new ValidationError(`Entry rejected: ${problem}.`));
+        if (ids.has(input.id)) return Promise.reject(new ValidationError("Duplicate entry id."));
+        if (input.date !== inputs[0]!.date || input.meal !== inputs[0]!.meal)
+          return Promise.reject(new ValidationError("Ingredients must share a date and meal."));
+        ids.add(input.id);
+        records.push({
+          id: input.id,
+          date: input.date,
+          meal: input.meal,
+          grams: input.grams,
+          food: pickFood(input.food),
+          ...pickMeasure(input.measure),
+          createdAt: ts,
+        });
+      }
+      const sources = { ...opts.sources };
+      if (
+        Object.entries(sources).some(
+          ([id, source]) => !ids.has(id) || (source !== "manual" && source !== "usda"),
+        )
+      )
+        return Promise.reject(new ValidationError("Invalid ingredient library origin."));
+      return serial(() =>
+        db.transaction(
+          "rw",
+          [db.diaryEntries, db.meta, db.customFoods, db.savedUsdaFoods],
+          async () => {
+            await requireMarker();
+            const existing = await db.diaryEntries.bulkGet(records.map((r) => r.id));
+            for (let i = 0; i < records.length; i++) {
+              const next = records[i]!;
+              if (await db.meta.get(deletedEntryKey(next.id)))
+                throw new EntryMissingError(
+                  "An ingredient was deleted or cleared. Nothing was added.",
+                );
+              const prior = existing[i];
+              if (prior && recordProblem(prior))
+                throw new IntegrityError("Stored ingredient is invalid.");
+              if (prior && !sameEntry(prior, next))
+                throw new EntryConflictError("An ingredient changed. Nothing was added.");
+            }
+            if (existing.every(Boolean)) return;
+            if (existing.some(Boolean))
+              throw new EntryConflictError("Partial ingredient batch. Nothing was added.");
+            for (const next of records) {
+              const source = sources[next.id];
+              if (!source) continue;
+              const current =
+                source === "manual"
+                  ? await db.customFoods.get(next.food.id)
+                  : await db.savedUsdaFoods.get(next.food.id);
+              if (!current) throw new FoodMissingError("Saved ingredient is no longer available.");
+              const problem =
+                source === "manual" ? customFoodProblem(current) : savedUsdaFoodProblem(current);
+              if (problem) throw new IntegrityError("Stored saved ingredient is invalid.");
+              if (!sameFood(current, next.food))
+                throw new EntryConflictError("Saved ingredient changed. Nothing was added.");
+            }
+            // Validate against the progressively written day INSIDE the same transaction. A later
+            // overflow/failure rolls all prior inserts back; no partial meal becomes observable.
+            for (const next of records) {
+              await requireFiniteDayNutrition(db, next);
+              await db.diaryEntries.add(next);
+            }
           },
         ),
       );

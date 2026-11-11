@@ -26,4 +26,11 @@ describe("client build assets", () => {
     });
     expect(hits).toEqual([]);
   });
+  it("never ships inference configuration, server boundaries, test stores or private build canaries", () => {
+    const assets = CLIENT_DIRS.flatMap(files).filter((f) => /\.(?:[cm]?js|map)$/.test(f));
+    expect(assets.length).toBeGreaterThan(0);
+    const forbidden =
+      /ImageTrialLedger|IMAGE_TRIAL_SIGNING_KEY|m37b_private_auth_canary|m37b_private_signing_canary|m37b-isolated-image-trial-once-v1|m37-synthetic-consent-v1|ImageTrialStore|LocalImageTrialLedger|MACROLENS_M37A_LOCAL_IMAGE_TRIAL|IMAGE_TRIAL_AUTH_KEY|m37_private_image_canary|VERIFY_AUTH_KEY|m36b_private_verifier_canary|SyntheticVerificationLedger|MACROLENS_M36B_ISOLATED_PERMITS_V1|GATEWAY_SIGNING_KEY|m36a_private_signing_canary|macrolens-scan-project-v1|TestGatewayLedger|MACROLENS_GATEWAY_SERVER_BOUNDARY_V1|macrolens-m35:|m35_private_signing_canary|MACROLENS_GATEWAY_SIGNING_SECRET|signVerifiedConsent|PRIVATE SQL CREDENTIAL PHOTO|MACROLENS_INFERENCE_SERVER_BOUNDARY_V1|MACROLENS_IMAGE_SERVER_BOUNDARY_V1|MACROLENS_VISION_API_KEY|MACROLENS_INFERENCE_BUDGET_CONFIG|m33_private_build_canary|m33_private_budget_canary|class TestBudgetStore|SENSITIVE_ADAPTER_FAILURE/;
+    expect(assets.filter((f) => forbidden.test(readFileSync(f, "utf8")))).toEqual([]);
+  });
 });

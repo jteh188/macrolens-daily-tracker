@@ -1,0 +1,36 @@
+{
+  "name": "macrolens-scan-gateway-dev",
+  "account_id": "00000000000000000000000000000003",
+  "main": "worker.ts",
+  "compatibility_date": "2026-11-04",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": {
+    "enabled": false,
+    "logs": {
+      "enabled": false,
+      "invocation_logs": false,
+    },
+    "traces": {
+      "enabled": false,
+    },
+  },
+  "vars": {
+    "GATEWAY_MODE": "disabled",
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "GATEWAY_LEDGER",
+        "class_name": "GatewayLedger",
+      },
+    ],
+  },
+  "migrations": [
+    {
+      "tag": "m36a-local-v1",
+      "new_sqlite_classes": ["GatewayLedger"],
+    },
+  ],
+  "$schema": "./tools/node_modules/wrangler/config-schema.json",
+}

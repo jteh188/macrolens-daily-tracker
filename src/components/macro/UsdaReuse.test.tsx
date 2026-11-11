@@ -1,3 +1,4 @@
+import Dexie from "dexie";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { asFood } from "@/test/entries";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -167,9 +168,24 @@ describe("USDA ingredients and explicit saved-food actions", () => {
     expect(screen.getByLabelText("Recipe name")).toHaveValue("Retained draft");
     expect(await db.savedUsdaFoods.count()).toBe(0);
     const save = screen.getByRole("button", { name: "Save to My foods" });
+    const gate = deferred<void>();
+    const put = db.meta.put.bind(db.meta);
+    // Keep the real write transaction pending while asserting the transient UI state.
+    // Waiting for a label alone races a fast IndexedDB commit and can return a stale node.
+    const pendingPut = vi
+      .spyOn(db.meta, "put")
+      .mockClear()
+      .mockImplementationOnce((...args) =>
+        Dexie.Promise.resolve(Dexie.waitFor(gate.promise)).then(() => put(...args)),
+      );
     fireEvent.click(save);
     fireEvent.click(save);
-    expect(await screen.findByRole("button", { name: "Saving to My foods…" })).toBeDisabled();
+    try {
+      await waitFor(() => expect(pendingPut).toHaveBeenCalledTimes(1));
+      expect(screen.getByRole("button", { name: "Saving to My foods…" })).toBeDisabled();
+    } finally {
+      await act(async () => gate.resolve());
+    }
     await screen.findByText("Saved to My foods.");
     expect(await db.savedUsdaFoods.count()).toBe(1);
     expect(await db.diaryEntries.count()).toBe(0);

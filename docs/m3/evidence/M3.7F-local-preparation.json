@@ -1,0 +1,71 @@
+{
+  "milestone": "M3.7F-local-preparation",
+  "baseline": "6075948",
+  "implementationCommits": [
+    "8378868",
+    "3a256e3"
+  ],
+  "historicalEvidenceSha256": {
+    "M3.7D-hosted-trial.json": "558022e1a04ef253af3ee5f866578142003946f7b3fb0b0dc00d834c8ae70eaa",
+    "M3.7E-offline-reconciliation.json": "ffca97c6562f74a16a14eb4eb85433e1001bbeb4f21359ad58424cbfb34424ea"
+  },
+  "hostedActions": {
+    "accountQueries": 0,
+    "imageTransmissions": 0,
+    "provisioning": 0,
+    "deployments": 0,
+    "inference": 0
+  },
+  "verification": {
+    "fullTests": 567,
+    "fullFiles": 55,
+    "durationSeconds": 74.72,
+    "focusedTests": 59,
+    "focusedFiles": 4,
+    "focusedDurationSeconds": 15.61,
+    "typescript": "passed",
+    "eslint": "passed --max-warnings 0",
+    "productionBuild": "passed",
+    "localDryRuns": 4,
+    "nativeWorkerdAndSqlite": "passed",
+    "clientGatewaySecurityScans": "passed"
+  },
+  "diagnostics": {
+    "form": "fixed allowlisted category only",
+    "observedPayloadValues": false,
+    "logs": false,
+    "changesAcceptance": false,
+    "maximumCategories": 28
+  },
+  "proposedLimits": {
+    "windowMilliseconds": 180000,
+    "absoluteMaximumWindowMilliseconds": 900000,
+    "requestSlots": 100,
+    "dispatchReservations": 5,
+    "unfinishedOperations": 1,
+    "automaticRetries": 0
+  },
+  "proposedTransparencyFixture": {
+    "id": "transparency",
+    "sha256": "9c61593c3d82ffaa62faf4c6e0127e16ee8c1a2ad521ea529c38316818375159",
+    "description": "48x16 RGBA PNG: 16-column transparent black, alpha-128 black, opaque red bands",
+    "hostedApproval": false
+  },
+  "deploymentConfig": {
+    "path": "gateway/wrangler.image-targeted.jsonc",
+    "mode": "disabled",
+    "windowStart": 0,
+    "windowEnd": 0,
+    "workersDev": false,
+    "imagesBinding": false,
+    "accountConfigured": false,
+    "secretsConfigured": false
+  },
+  "knownGaps": [
+    "Historical wide rejection still unknown; no new hosted attempt.",
+    "Current adapter is metadata-only; independent hosted decoding needs separately approved delivery preparation.",
+    "No fresh account eligibility, permission, billing or usage observation.",
+    "Historical extra slot and absent namespace telemetry unresolved."
+  ],
+  "uncertainAccounting": "No hold release, refund, reset or retry; prior hosted ledgers untouched."
+}

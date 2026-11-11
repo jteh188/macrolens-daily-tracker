@@ -30,3 +30,9 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Generated local gateway runtime types (regenerate with gateway:types)
+gateway/runtime.generated.d.ts
+
+# Defense in depth only: genuine evaluation workspace must be outside this repository.
+.macrolens-evaluation-private/

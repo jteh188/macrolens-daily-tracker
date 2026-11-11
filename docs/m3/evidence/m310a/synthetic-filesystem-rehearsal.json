@@ -1,0 +1,15 @@
+{
+  "evidence": "SYNTHETIC FILESYSTEM REHEARSAL ONLY — NO GENUINE DATA",
+  "collectionEnabled": false,
+  "simulatedPixelReview": true,
+  "acceptedAssets": 6,
+  "persistedAcrossRestart": true,
+  "datasetSha256": "b5d7c91c5926effc9b2c1d76f5c56d736428b39bbb28166a609ac4f3eddacba3",
+  "rawOutputExpired": true,
+  "withdrawnAcrossRestart": true,
+  "invalidatedRuns": 1,
+  "pendingErasure": 0,
+  "noRetainedImageOrArtifactFiles": true,
+  "noManagedOriginalFiles": true,
+  "temporaryDirectoryRemovedOnReturn": true
+}

@@ -1,0 +1,143 @@
+{
+  "milestone": "M3.7E",
+  "scope": "offline-only analysis of existing evidence; no new account observation",
+  "source": "docs/m3/evidence/M3.7D-hosted-trial.json",
+  "sourceSha256": "558022e1a04ef253af3ee5f866578142003946f7b3fb0b0dc00d834c8ae70eaa",
+  "operations": [
+    {
+      "operationId": "aa6173bc9c0e006217422a9c35555c274c234e2a4f9eedcbf1afa0572c9652d2",
+      "fixture": "clean",
+      "reservationState": "complete",
+      "outcome": "validated",
+      "acceptedOutputBytes": 268,
+      "requests": [
+        {
+          "requestId": "d020",
+          "path": "/trial/permits/clean",
+          "status": 200,
+          "latencyMs": 188
+        },
+        {
+          "requestId": "d023",
+          "path": "/trial/images/clean",
+          "status": 200,
+          "latencyMs": 668
+        }
+      ],
+      "managedBindingAttemptsInferredFromReviewedCodeAndOutcome": 1,
+      "providerMeteredOperationLink": null
+    },
+    {
+      "operationId": "313266e6956a6baa243ba9721f325bd37e03dce035c8a38567e00e15361a569f",
+      "fixture": "metadata",
+      "reservationState": "complete",
+      "outcome": "validated",
+      "acceptedOutputBytes": 342,
+      "requests": [
+        {
+          "requestId": "d030",
+          "path": "/trial/permits/metadata",
+          "status": 200,
+          "latencyMs": 164
+        },
+        {
+          "requestId": "d031",
+          "path": "/trial/images/metadata",
+          "status": 200,
+          "latencyMs": 293
+        }
+      ],
+      "managedBindingAttemptsInferredFromReviewedCodeAndOutcome": 1,
+      "providerMeteredOperationLink": null
+    },
+    {
+      "operationId": "be7180d4df0842ebc00629f2330f44983e29d161c3da35851230ac4109dd0cb1",
+      "fixture": "wide",
+      "reservationState": "uncertain",
+      "outcome": "output",
+      "acceptedOutputBytes": null,
+      "requests": [
+        {
+          "requestId": "d032",
+          "path": "/trial/permits/wide",
+          "status": 200,
+          "latencyMs": 160
+        },
+        {
+          "requestId": "d033",
+          "path": "/trial/images/wide",
+          "status": 503,
+          "latencyMs": 305
+        }
+      ],
+      "managedBindingAttemptsInferredFromReviewedCodeAndOutcome": 1,
+      "providerMeteredOperationLink": null
+    }
+  ],
+  "totals": {
+    "durableReservations": 3,
+    "validatedOutputs": 2,
+    "retainedUncertainReservations": 1,
+    "bindingAttemptsInferredFromCodeAndOutcomes": 3,
+    "dashboardUniqueTransformationDelta": 3,
+    "perOperationProviderMetering": null,
+    "settledMonetaryCost": null
+  },
+  "requestAccounting": {
+    "tracedOperatorRequests": 44,
+    "tracedThroughFirstSnapshot": 6,
+    "firstObservedUsed": 7,
+    "firstSnapshotUnattributedExcess": 1,
+    "tracedThroughBurstFinalSnapshot": 12,
+    "burstFinalUsed": 13,
+    "tracedThroughLastPreCloseSnapshot": 34,
+    "lastPreCloseUsed": 35,
+    "laterObservedDelta": 28,
+    "laterTracedDelta": 28,
+    "tracedActiveIncludingClose": 35,
+    "operatorRetiredProbes": 9,
+    "operatorOrdinaryProbes": 3,
+    "independentCleanupProbes": 10,
+    "explainedTotalAttempts": 57,
+    "sampledAccountRequestDelta": 49,
+    "finalPersistedSqlCounter": null,
+    "unattributedOrigin": null
+  },
+  "telemetry": {
+    "lastCapturedQueryAt": "2026-11-08T18:08:53.770Z",
+    "newNamespacePresent": false,
+    "graphqlErrors": null,
+    "storageDataset": [],
+    "meaning": "absent in recorded dataset, not zero usage or zero storage"
+  },
+  "wideFailure": {
+    "knownStage": "output-response validation; permit and envelope already accepted",
+    "exactPredicate": null,
+    "responseStatus": null,
+    "responseHeaders": null,
+    "bytesRead": null,
+    "chunksRead": null,
+    "jpegMarkers": null,
+    "encodedDimensions": null,
+    "independentHostedDecode": null,
+    "failureZerosAreSentinels": true
+  },
+  "accountingAction": "retain uncertain reservation; no retry, refund, reset, reconciliation write or provider charge inference",
+  "verification": {
+    "tests": 547,
+    "files": 54,
+    "durationSeconds": 72.42,
+    "focusedTests": 13,
+    "focusedFiles": 1,
+    "focusedDurationSeconds": 0.501,
+    "gatewayAndAppTypescript": "passed",
+    "eslint": "passed --max-warnings 0",
+    "productionBuild": "passed",
+    "localWranglerDryRuns": 3,
+    "nativeRuntimeAndSecurityScans": "passed",
+    "liveAccountQueries": 0,
+    "hostedRequests": 0,
+    "productionChanges": false,
+    "testCommit": "824a7f8"
+  }
+}

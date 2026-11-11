@@ -1,5 +1,41 @@
 # MacroLens Daily Tracker
 
+## M3.7C — controlled attempt stopped and retired
+
+The isolated hosted trial was stopped before any managed image dispatch because an operator counter check incorrectly expected unique concurrent status snapshots. Mandatory retirement, Images/secret removal and independent closed-route/default-deny checks passed. The check is fixed locally; the trial was not reactivated. Actual Images output verification remains incomplete. See [the controlled-stop report and usage discrepancies](docs/m3/M3.7C-controlled-stop.md).
+
+## M3.7B — hosted synthetic adapter prepared locally
+
+The authenticated fixed-fixture Worker/SQLite adapter is implemented and tested locally, with strict request/dispatch limits, uncertainty holds and an independently closed retirement entry. Its manifest remains disabled with no Images binding or hosted secrets. Hosted verification has not run. See [the preparation report](docs/m3/M3.7B-preparation.md) and [the exact proposed configuration and activation approval gates](docs/m3/ADR-007-hosted-synthetic-image-preparation.md).
+
+## M3.7A — local managed-image verification foundation
+
+A fixed synthetic PNG catalogue, injected image-processing double, bounded baseline JPEG output checks and isolated SQLite trial limits are implemented locally. No Images binding or hosted image interface is active. The ordinary gateway and retired M3.6B verifier remain unchanged; inference stays disabled. See [the completion report](docs/m3/M3.7A-completion.md) and [ADR-006, including the proposed hosted configuration and approval gates](docs/m3/ADR-006-local-managed-image-trial.md).
+
+## M3.6B — disabled Free-tier development gateway
+
+The account-owned [development gateway](https://macrolens-scan-gateway-dev.retired-worker-1.invalid) is deployed on confirmed Workers Free with a SQLite Durable Object namespace. All public requests are denied; images and inference remain disabled. Hosted synthetic verification completed in a separate namespace with a fixed two-minute window and 100 durable slots. The temporary interface is now retired (410) and its secret deleted. See [the final results and cleanup evidence](docs/m3/M3.6B-hosted-verification.md) and [the earlier readiness checkpoint](docs/m3/M3.6B-readiness-and-deployment.md).
+
+## M3.6A — local Cloudflare runtime integration
+
+The separate gateway now has actual Worker and SQLite Durable Object entry points, with local workerd tests and deployment dry-run checks. Public requests, images and inference remain disabled; no infrastructure was provisioned. See [runtime setup](gateway/README.md), [ADR-004](docs/m3/ADR-004-local-cloudflare-runtime.md) and [completion results](docs/m3/M3.6A-completion.md).
+
+## M3.5 — local Cloudflare gateway foundation
+
+A SQLite Durable Object-compatible budget adapter, signed single-use permits and bounded global/session/invite admission are implemented for local simulation. The separate Worker entry, managed image processing and all inference remain disabled, with zero spending authorized. No services or deployments were created. See [the local architecture and approval gates](docs/m3/ADR-003-local-cloudflare-gateway.md) and [completion results](docs/m3/M3.5-completion.md).
+
+## M3.3 — server privacy and budget foundations
+
+Strict bounded image validation and a shared-store budget protocol are implemented with deterministic test doubles. Production remains unconfigured: no real decoder, durable ledger service, upload route or inference provider is active. See [ADR-002 and approval alternatives](docs/m3/ADR-002-server-privacy-and-budget.md) and the [completion report with exact checks and limitations](docs/m3/M3.3-completion.md). Schema7 and the M3.2 offline review are preserved; planning budgets authorize no spending.
+
+## M3.2 — offline ingredient review
+
+**Scan meal → Try offline ingredient review** opens explicitly synthetic predictions for correction, editable ranges, precise confirmed quantities and optional hidden ingredients. Logging saves ordinary ingredient snapshots atomically in the local diary, preserving schema7. Real camera/photo scanning and all vision providers remain disabled. See the [completion report, validation and limitations](docs/m3/M3.2-completion.md). Run `bun run eval:synthetic` for clearly labelled synthetic scorer output; it is not measured model accuracy.
+
+## M3.1 architecture foundation (review only)
+
+The M2 app behavior and schema7 remain intact. Meal scanning is still unavailable; inference is disabled, with no provider calls or image transmission. See [ADR-001](docs/m3/ADR-001-meal-scan.md), the [80-meal evaluation protocol and proposed gates](docs/m3/evaluation.md), [candidate research and next decision](docs/m3/research.md), and [verification report](docs/m3/verification.md). All model candidates are researched, not tested. Planning budgets are not spending authorization.
+
 ## Current milestone: 2.8 — mass units and weighed recipe portions
 
 - **Foods (diary log/edit) and recipe ingredients** use one shared Amount + unit control: g, kg, oz, lb, or **Default portion (N g)** — the exact frozen `defaultServingGrams` of that food snapshot (USDA's 100 g fallback is only a default portion, not a household serving). Works for example foods, My foods (manual and USDA) and USDA details. Manual food nutrition stays per 100 g.

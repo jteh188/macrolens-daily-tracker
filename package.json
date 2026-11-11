@@ -14,7 +14,15 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "verify": "bun run typecheck && bun run lint && bun run build && bun run test"
+    "eval:synthetic": "bun run src/evaluation/run-synthetic.ts",
+    "verify": "bun run gateway:types && bun run gateway:typecheck && bun run gateway:dry-run && bun run typecheck && bun run lint && bun run build && bun run test",
+    "gateway:types": "node gateway/tools/run.mjs types",
+    "gateway:typecheck": "tsc --noEmit -p gateway/tsconfig.json",
+    "gateway:dry-run": "node gateway/tools/run.mjs dry-run",
+    "eval:benchmark": "bun run src/evaluation/run-benchmark.ts",
+    "eval:pilot": "bun run src/evaluation/run-pilot.ts",
+    "eval:compare": "bun run src/evaluation/run-comparison.ts",
+    "eval:local": "node gateway/tools/local-evaluation.mjs"
   },
   "overrides": {
     "rolldown": "1.2.1"

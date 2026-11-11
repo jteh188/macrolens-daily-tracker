@@ -1,4 +1,8 @@
 // @vitest-environment node
+import ts from "typescript";
+import { IngredientReview } from "@/components/macro/IngredientReview";
+import { FOODS } from "@/data/fixtures";
+import { SYNTHETIC_SCAN } from "@/data/synthetic-scan";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { renderToString } from "react-dom/server";
 import type { ReactNode } from "react";
@@ -84,6 +88,7 @@ const state: GuestState = {
   saveRecipe: notUsed,
   deleteRecipe: notUsed,
   addEntry: notUsed,
+  addIngredientEntries: notUsed,
   logSavedFood: notUsed,
   logRecipe: notUsed,
   removeCustomFood: notUsed,
@@ -204,6 +209,56 @@ beforeAll(async () => {
       </GuestContext.Provider>,
     )}</body></html>`;
   server = createServer((req, res) => {
+    if (req.url === "/privacy.js") {
+      res.setHeader("Content-Type", "application/javascript");
+      res.end(
+        ts.transpileModule(readFileSync("src/lib/image-privacy.ts", "utf8"), {
+          compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
+        }).outputText,
+      );
+      return;
+    }
+    if (req.url === "/synthetic.png") {
+      res.setHeader("Content-Type", "image/png");
+      res.end(readFileSync("src/test/fixtures/images/synthetic-metadata.png"));
+      return;
+    }
+    if (req.url?.startsWith("/review")) {
+      const long = req.url.includes("long");
+      const foods = FOODS.map((f) => ({
+        ...f,
+        name: long
+          ? `${f.name} with an unusually long descriptive ingredient name for narrow screens`
+          : f.name,
+      }));
+      const proposal = {
+        ...SYNTHETIC_SCAN,
+        ingredients: SYNTHETIC_SCAN.ingredients.map((r) => ({
+          ...r,
+          label:
+            foods.find((f) => f.id === (r.id === "chicken" ? "chicken-breast" : r.id))?.name ??
+            r.label,
+        })),
+      };
+      const review = renderToString(
+        <main className="mx-auto w-full max-w-xl px-5 py-4">
+          <IngredientReview
+            proposal={proposal}
+            foods={foods}
+            date="2026-11-07"
+            initialMeal="lunch"
+            onSave={async () => {}}
+            onSaved={() => {}}
+            onCancel={() => {}}
+          />
+        </main>,
+      );
+      res.setHeader("Content-Type", "text/html");
+      res.end(
+        `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${styles.map((f) => `<link rel="stylesheet" href="/assets/${f}">`).join("")}</head><body>${review}</body></html>`,
+      );
+      return;
+    }
     if (req.url?.startsWith("/assets/") && path.basename(req.url) === req.url.slice(8)) {
       const file = path.join(publicDir, "assets", path.basename(req.url));
       if (existsSync(file)) {
@@ -349,4 +404,111 @@ describe("production diary layout", () => {
       expect(result.clipped).toEqual([]);
     },
   );
+});
+
+describe("offline ingredient review browser layout and image privacy", () => {
+  it.each(
+    [320, 375, 390, 768, 1280].flatMap((width) =>
+      ["short", "long"].map((names) => ({ width, names })),
+    ),
+  )(
+    "review fits $width px with $names labels and native accessible controls",
+    async ({ width, names }) => {
+      await call("Emulation.setDeviceMetricsOverride", {
+        width,
+        height: 900,
+        deviceScaleFactor: 1,
+        mobile: width < 768,
+      });
+      const loaded = new Promise<void>((r) => events.set("Page.loadEventFired", r));
+      await call("Page.navigate", { url: `${origin}/review?names=${names}` });
+      await loaded;
+      const evaluation = await call<{
+        exceptionDetails?: unknown;
+        result: {
+          value: {
+            scroll: number;
+            width: number;
+            rows: number;
+            clipped: string[];
+            unlabelled: string[];
+            focused: boolean;
+          };
+        };
+      }>("Runtime.evaluate", {
+        expression: `(async()=>{await document.fonts.ready;const controls=[...document.querySelectorAll('input,select,button')];const amount=document.querySelector('input[id$="-amount"]');amount.focus();return {scroll:document.documentElement.scrollWidth,width:document.documentElement.clientWidth,rows:document.querySelectorAll('[data-testid="ingredient-row"]').length,clipped:controls.filter(e=>{const r=e.getBoundingClientRect();return r.left<0||r.right>document.documentElement.clientWidth+.5||r.width<=0}).map(e=>e.outerHTML.slice(0,120)),unlabelled:controls.filter(e=>!e.getAttribute('aria-label')&&!e.labels?.length&&!e.textContent.trim()).map(e=>e.outerHTML.slice(0,120)),focused:document.activeElement===amount};})()`,
+        awaitPromise: true,
+        returnByValue: true,
+      });
+      expect(evaluation.exceptionDetails).toBeUndefined();
+      const r = evaluation.result.value;
+      expect(r.rows).toBe(3);
+      expect(r.scroll).toBeLessThanOrEqual(r.width);
+      expect(r.clipped).toEqual([]);
+      expect(r.unlabelled).toEqual([]);
+      expect(r.focused).toBe(true);
+      await call("Input.dispatchKeyEvent", {
+        type: "keyDown",
+        key: "Tab",
+        code: "Tab",
+        windowsVirtualKeyCode: 9,
+      });
+      await call("Input.dispatchKeyEvent", {
+        type: "keyUp",
+        key: "Tab",
+        code: "Tab",
+        windowsVirtualKeyCode: 9,
+      });
+      const tab = await call<{ result: { value: string } }>("Runtime.evaluate", {
+        expression: "document.activeElement.tagName",
+        returnByValue: true,
+      });
+      expect(tab.result.value).toBe("SELECT");
+      const artifacts = process.env["MACROLENS_LAYOUT_ARTIFACTS"];
+      if (artifacts && (width === 390 || width === 1280) && names === "short") {
+        const shot = await call<{ data: string }>("Page.captureScreenshot", {
+          format: "png",
+          captureBeyondViewport: true,
+        });
+        writeFileSync(
+          path.join(artifacts, `ingredient-review-${width}.png`),
+          Buffer.from(shot.data, "base64"),
+        );
+      }
+    },
+  );
+  it("strips synthetic PNG text/EXIF metadata using the actual bounded rasterization module", async () => {
+    const evaluation = await call<{
+      exceptionDetails?: unknown;
+      result: {
+        value: {
+          type: string;
+          width: number;
+          height: number;
+          originalSentinel: boolean;
+          sentinel: boolean;
+          privateMarkers: number[];
+          rejectedAnimation: boolean;
+          rejectedDimensions: boolean;
+          cancelled: boolean;
+        };
+      };
+    }>("Runtime.evaluate", {
+      expression: `(async()=>{const {sanitizeReviewPng,inspectReviewPng}=await import('/privacy.js');const raw=await (await fetch('/synthetic.png')).blob();const bytes=new Uint8Array(await raw.arrayBuffer());const originalSentinel=new TextDecoder().decode(bytes).includes('SYNTHETIC_LOCATION_NOT_REAL');const output=await sanitizeReviewPng(raw);const data=new Uint8Array(await output.arrayBuffer());const bitmap=await createImageBitmap(output);const width=bitmap.width,height=bitmap.height;bitmap.close();let at=2;const privateMarkers=[];while(at<data.length){if(data[at]!==255)throw Error('bad JPEG');const marker=data[at+1];if(marker===218||marker===217)break;const size=data[at+2]*256+data[at+3];if(size<2)throw Error('bad segment');if([225,237,254].includes(marker))privateMarkers.push(marker);at+=size+2;}const modified=bytes.slice();new DataView(modified.buffer).setUint32(16,100000);let rejectedDimensions=false;try{inspectReviewPng(modified)}catch{rejectedDimensions=true}const animation=bytes.slice();animation.set([97,99,84,76],37);let rejectedAnimation=false;try{inspectReviewPng(animation)}catch{rejectedAnimation=true}const control=new AbortController();control.abort();let cancelled=false;try{await sanitizeReviewPng(raw,control.signal)}catch{cancelled=true}return {type:output.type,width,height,originalSentinel,sentinel:new TextDecoder().decode(data).includes('SYNTHETIC_'),privateMarkers,rejectedAnimation,rejectedDimensions,cancelled};})()`,
+      awaitPromise: true,
+      returnByValue: true,
+    });
+    expect(evaluation.exceptionDetails).toBeUndefined();
+    expect(evaluation.result.value).toEqual({
+      type: "image/jpeg",
+      width: 2,
+      height: 2,
+      originalSentinel: true,
+      sentinel: false,
+      privateMarkers: [],
+      rejectedAnimation: true,
+      rejectedDimensions: true,
+      cancelled: true,
+    });
+  });
 });

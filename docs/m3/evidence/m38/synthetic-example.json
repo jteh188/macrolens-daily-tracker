@@ -1,0 +1,167 @@
+{
+  "notice": "SYNTHETIC ONLY \u2014 NOT REAL MODEL ACCURACY",
+  "results": [
+    {
+      "evidence": "synthetic",
+      "datasetId": "synthetic-contract-v1",
+      "datasetSha256": "eed61e44fb005d267487e1e6a75a6b00c30e9af084b520cfac48d424536d1596",
+      "model": "synthetic-reference",
+      "aggregate": {
+        "meals": 6,
+        "successfulScans": 6,
+        "requestSuccessRate": 1,
+        "major": {
+          "tp": 5,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "hidden": {
+          "truth": 1,
+          "matched": 1,
+          "suggestions": 1
+        },
+        "visible": {
+          "tp": 5,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "weights": {
+          "maeGrams": 0,
+          "medianAbsoluteRelativeError": 0,
+          "massWeightedAbsoluteRelativeError": 0,
+          "measuredRows": 6,
+          "unestimatedTruthGrams": 0
+        },
+        "ranges": {
+          "conditionalCoverage": 1,
+          "unconditionalCoverage": 1,
+          "meanWidthGrams": 18.666666666666675,
+          "meanRelativeWidth": 0.2000000000000001,
+          "meanIntervalScore80": 18.666666666666675,
+          "calibrated": false
+        },
+        "calories": {
+          "knownAbsoluteErrorKcal": 0,
+          "knownTruthKcal": 873.4,
+          "knownCalorieWeightedRelativeError": 0,
+          "completeMeals": 6,
+          "missingHighCalorie": 0,
+          "totalCalorieUncertainty": null
+        },
+        "corrections": {
+          "proxyCount": 0,
+          "meanEstimatedSeconds": 1,
+          "measuredCorrectionCount": null,
+          "confirmedEntries": 0,
+          "meanCaptureToConfirmedMs": null
+        },
+        "latency": {
+          "p50Ms": 120,
+          "p95Ms": 120,
+          "meanMs": 120,
+          "unknown": 0
+        },
+        "cost": {
+          "unit": "microdollars",
+          "knownActual": 900,
+          "unknownActualRequests": 0,
+          "estimated": 1200,
+          "unknownEstimates": 0,
+          "reserved": 1800,
+          "unknownReservations": 0,
+          "actualPerSuccessfulScan": 150,
+          "actualPerConfirmedEntry": null
+        },
+        "failureCounts": {}
+      }
+    },
+    {
+      "evidence": "synthetic",
+      "datasetId": "synthetic-contract-v1",
+      "datasetSha256": "eed61e44fb005d267487e1e6a75a6b00c30e9af084b520cfac48d424536d1596",
+      "model": "synthetic-stress",
+      "aggregate": {
+        "meals": 6,
+        "successfulScans": 5,
+        "requestSuccessRate": 0.8333333333333334,
+        "major": {
+          "tp": 4,
+          "fp": 1,
+          "fn": 1,
+          "precision": 0.8,
+          "recall": 0.8,
+          "f1": 0.8
+        },
+        "hidden": {
+          "truth": 1,
+          "matched": 0,
+          "suggestions": 0
+        },
+        "visible": {
+          "tp": 4,
+          "fp": 1,
+          "fn": 1,
+          "precision": 0.8,
+          "recall": 0.8,
+          "f1": 0.8
+        },
+        "weights": {
+          "maeGrams": 0,
+          "medianAbsoluteRelativeError": 0,
+          "massWeightedAbsoluteRelativeError": 0,
+          "measuredRows": 3,
+          "unestimatedTruthGrams": 210
+        },
+        "ranges": {
+          "conditionalCoverage": 1,
+          "unconditionalCoverage": 0.5,
+          "meanWidthGrams": 23.33333333333334,
+          "meanRelativeWidth": 0.20000000000000004,
+          "meanIntervalScore80": 23.33333333333334,
+          "calibrated": false
+        },
+        "calories": {
+          "knownAbsoluteErrorKcal": 383.4,
+          "knownTruthKcal": 743.4,
+          "knownCalorieWeightedRelativeError": 0.5157384987893462,
+          "completeMeals": 5,
+          "missingHighCalorie": 2,
+          "totalCalorieUncertainty": null
+        },
+        "corrections": {
+          "proxyCount": 4,
+          "meanEstimatedSeconds": 6.833333333333333,
+          "measuredCorrectionCount": null,
+          "confirmedEntries": 0,
+          "meanCaptureToConfirmedMs": null
+        },
+        "latency": {
+          "p50Ms": 120,
+          "p95Ms": 120,
+          "meanMs": 120,
+          "unknown": 0
+        },
+        "cost": {
+          "unit": "microdollars",
+          "knownActual": 900,
+          "unknownActualRequests": 0,
+          "estimated": 1200,
+          "unknownEstimates": 0,
+          "reserved": 1800,
+          "unknownReservations": 0,
+          "actualPerSuccessfulScan": 180,
+          "actualPerConfirmedEntry": null
+        },
+        "failureCounts": {
+          "timeout": 1
+        }
+      }
+    }
+  ]
+}
